@@ -6,6 +6,7 @@ Tesseract OCR. Equations are not returned: neither route yields usable LaTeX.
 import logging
 import re
 import statistics
+import threading
 from collections import Counter
 from dataclasses import dataclass
 from itertools import groupby
@@ -22,6 +23,11 @@ logging.getLogger("pdfminer").setLevel(logging.ERROR)  # noisy on valid files
 
 MIN_CHARS_PER_PAGE = 100  # fewer than this means the page is probably a scan
 OCR_DPI = 300
+VISIBLE_SCALE = 2  # pixels per point when checking that text can be seen
+VISIBLE_CONTRAST = 20  # out of 255
+
+# PDFium is not thread-safe. One PDF at a time also keeps memory use low.
+_pdfium_lock = threading.Lock()
 
 KNOWN_HEADINGS = {
     "abstract", "introduction", "background", "related work", "preliminaries",
@@ -63,7 +69,8 @@ class PdfExtractor:
         self.max_ocr_pages = max_ocr_pages
 
     def extract_sections_from_file(self, file_path, file_name):
-        lines, page_count, ocr_pages = self._read_lines(file_path)
+        with _pdfium_lock:
+            lines, page_count, ocr_pages = self._read_lines(file_path)
         if not lines:
             raise PdfError("No readable text was found in this PDF.")
 
@@ -102,7 +109,9 @@ class PdfExtractor:
             lines, ocr_pages = [], []
             try:
                 for number, layout in enumerate(extract_pages(path), start=1):
-                    page_lines = self._text_layer(layout, number)
+                    page_lines = self._text_layer(
+                        layout, number, self._visibility(doc[number - 1])
+                    )
                     if sum(len(x.text) for x in page_lines) < MIN_CHARS_PER_PAGE:
                         if self._is_scan(doc[number - 1]):
                             if len(ocr_pages) >= self.max_ocr_pages:
@@ -131,7 +140,32 @@ class PdfExtractor:
         return False
 
     @staticmethod
-    def _text_layer(layout, number):
+    def _visibility(page):
+        """Return a check that something is drawn where a character should be.
+
+        Hidden text (white, transparent, covered) could carry instructions for
+        the model that no reader of the paper would notice.
+        """
+        # pdfminer measures from the media box, PDFium from the crop box.
+        page.set_cropbox(*page.get_mediabox())
+        image = page.render(scale=VISIBLE_SCALE, grayscale=True).to_pil().convert("L")
+
+        def visible(char):
+            box = (
+                max(int(char.x0 * VISIBLE_SCALE), 0),
+                max(int(image.height - char.y1 * VISIBLE_SCALE), 0),
+                min(int(char.x1 * VISIBLE_SCALE) + 1, image.width),
+                min(int(image.height - char.y0 * VISIBLE_SCALE) + 1, image.height),
+            )
+            if box[0] >= box[2] or box[1] >= box[3]:
+                return False  # outside the page
+            darkest, lightest = image.crop(box).getextrema()
+            return lightest - darkest >= VISIBLE_CONTRAST
+
+        return visible
+
+    @staticmethod
+    def _text_layer(layout, number, visible):
         lines = []
         for box in layout:
             if not isinstance(box, LTTextBox):
@@ -140,9 +174,18 @@ class PdfExtractor:
                 # Horizontal only: skips the arXiv stamp in the margin.
                 if not isinstance(line, LTTextLineHorizontal):
                     continue
-                text = re.sub(r"\(cid:\d+\)", " ", line.get_text())
+                # Letters and digits only: math symbols such as the slash of "≠"
+                # are often drawn outside their box, and dropping one changes
+                # the meaning.
+                words = [c for c in line if isinstance(c, LTChar) and c.get_text().isalnum()]
+                hidden = {id(c) for c in words if not visible(c)}
+                if hidden and len(hidden) == len(words):
+                    continue
+                kept = [c for c in line if id(c) not in hidden]
+                text = "".join(c.get_text() for c in kept)
+                text = re.sub(r"\(cid:\d+\)", " ", text)
                 text = re.sub(r"\s+", " ", text).strip()
-                chars = [c for c in line if isinstance(c, LTChar) and c.upright]
+                chars = [c for c in kept if isinstance(c, LTChar) and c.upright]
                 if not text or not chars:
                     continue
                 bold = sum(

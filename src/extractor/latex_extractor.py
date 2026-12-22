@@ -12,6 +12,8 @@ DISPLAY = re.compile(
     re.DOTALL,
 )
 MAX_EQUATION_CHARS = 1500
+MAX_DOCUMENT_CHARS = 3_000_000  # the largest of 57 real papers has 440,000
+MAX_INCLUDE_DEPTH = 20
 STATEMENTS = {
     "theorem", "lemma", "proposition", "corollary", "definition", "remark",
     "example", "proof", "conjecture",
@@ -23,8 +25,40 @@ class LatexError(ValueError):
 
 
 def strip_comments(text):
-    text = re.sub(r"\\begin\{comment\}.*?\\end\{comment\}", "", text, flags=re.DOTALL)
-    return re.sub(r"(?<!\\)((?:\\\\)*)%.*", r"\1", text)
+    """Remove everything the compiled paper does not show to its readers."""
+    text = re.sub(r"(?<!\\)((?:\\\\)*)%.*", r"\1", text)
+    text = _drop_blocks(text, r"\\begin\{comment\}", r"\\end\{comment\}")
+    text = _drop_blocks(text, r"\\iffalse(?![a-zA-Z])", r"\\(?:else|fi)(?![a-zA-Z])")
+    return _drop_white_text(text)
+
+
+def _drop_blocks(text, start, end):
+    start, end = re.compile(start), re.compile(end)
+    out, pos = [], 0
+    while (opened := start.search(text, pos)) and (closed := end.search(text, opened.end())):
+        out.append(text[pos:opened.start()])
+        pos = closed.end()
+    return "".join(out) + text[pos:]
+
+
+WHITE = r"(?:\{\s*white\s*\}|\[(?:rgb|RGB|gray|HTML)\]\s*\{\s*(?:1(?:\.0*)?|255|FFFFFF|[,\s])+\})"
+WHITE_TEXT = re.compile(
+    rf"\\textcolor\s*{WHITE}\s*(?=\{{)|(?=\{{\s*\\color\s*{WHITE})", re.IGNORECASE
+)
+
+
+def _drop_white_text(text):
+    out, pos, unbalanced = [], 0, 0
+    # Each unbalanced group is read to the end of the file, so stop after a few.
+    while unbalanced < 20 and (m := WHITE_TEXT.search(text, pos)):
+        content, end = read_group(text, m.end())
+        out.append(text[pos:m.start()])
+        if content is None:  # keep the text and move on
+            unbalanced += 1
+            end = max(m.end(), m.start() + 1)
+            out.append(text[m.start():end])
+        pos = end
+    return "".join(out) + text[pos:]
 
 
 def merge_project(files):
@@ -41,22 +75,29 @@ def merge_project(files):
         raise LatexError("No main LaTeX document was found.")
     main = max(mains, key=lambda k: len(files[k]))
     root = posixpath.dirname(main)
+    size = 0
 
-    def include(text, seen):
+    def include(path, seen):
+        # Files that include each other many times could grow without end.
+        nonlocal size
+        size += len(files[path])
+        if size > MAX_DOCUMENT_CHARS or len(seen) > MAX_INCLUDE_DEPTH:
+            raise LatexError("This LaTeX project is too large.")
+
         def replace(match):
             name = (match.group(1) or match.group(2)).strip()
             for candidate in (name, name + ".tex"):
                 path = posixpath.normpath(posixpath.join(root, candidate))
                 if path in files and path not in seen:
-                    return include(files[path], seen | {path})
+                    return include(path, seen | {path})
             return ""
 
         return re.sub(
             r"\\(?:input|include|subfile)(?:\s*\{([^}]*)\}|\s+([^\s\\{}]+))",
-            replace, text,
+            replace, files[path],
         )
 
-    document = include(files[main], {main})
+    document = include(main, {main})
     styles = "\n".join(v for k, v in files.items() if k.endswith((".sty", ".cls")))
     return styles + "\n" + document if styles else document
 
@@ -78,6 +119,8 @@ class LatexExtractor:
 
     def extract(self, content, file_name):
         """`content` is one document with comments already removed."""
+        if len(content) > MAX_DOCUMENT_CHARS:
+            raise LatexError("This LaTeX document is too large.")
         macros = read_macros(content)
         content = content[max(content.rfind("\\documentclass"), 0):]
         body = content.split("\\begin{document}", 1)[-1].split("\\end{document}", 1)[0]
@@ -212,7 +255,13 @@ KATEX_SUBSTITUTES = [
     (r"\\label\s*\{[^}]*\}", ""),
     (r"\\(?:nonumber|notag|qedhere|centering|ensuremath|displaylimits|xspace"
      r"|allowbreak|noindent|small|footnotesize)(?![a-zA-Z])", ""),
-    (r"\\[mh]space\*?\s*\{[^}]*\}", " "),
+    (r"\\[mhv]space\*?\s*\{[^}]*\}", " "),
+    (r"\\(?:eq|c|C|auto)?ref\*?\s*\{[^{}]*\}", r"\\text{[ref]}"),
+    (r"\\footnote\s*\{[^{}]*\}", ""),
+    (r"\\mathbbm(?![a-zA-Z])", r"\\mathbb"),
+    # Names that style files often generate, such as \calN and \bbZ.
+    (r"\\(cal|bb|frak|scr)([A-Z])(?![a-zA-Z])", r"\\math\1{\2}"),
+    (r"\\mathhyphen(?![a-zA-Z])", r"\\text{-}"),
     (r"\\(?:mbox|textsc|textnormal|textup)(?![a-zA-Z])", r"\\text"),
     (r"\\(Tilde|Hat|Bar|Vec|Dot)(?![a-zA-Z])", lambda m: "\\" + m[1].lower()),
 ]
@@ -229,7 +278,10 @@ def to_katex(raw, env, macros):
     if env == "alignat":
         raw = re.sub(r"^\s*\{\d+\}", "", raw)
     raw = _substitute(expand(raw, macros))
-    raw = re.sub(r"\n\s*\n", "\n", raw).strip().rstrip(",.;").strip()
+    raw = re.sub(r"\n\s*\n", "\n", raw).strip()
+    if not re.search(r"\\(?:right|[bB]igg?[rlm]?)\s*\.$", raw):  # "\right." is one unit
+        raw = raw.rstrip(",.;").strip()
+    raw = re.sub(r"(?<!\\)((?:\\\\)*)\\$", r"\1", raw).strip()  # half of a final "\ "
     if len(raw) < 3 or re.search(r"\\(?:xymatrix|begin\{(?:tikz|picture)|includegraphics)", raw):
         return ""
     if env in ("align", "alignat", "flalign"):

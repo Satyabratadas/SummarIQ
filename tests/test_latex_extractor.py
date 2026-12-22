@@ -1,6 +1,12 @@
 import pytest
 
-from src.extractor.latex_extractor import LatexError, LatexExtractor, merge_project
+from src.extractor.latex_extractor import (
+    LatexError,
+    LatexExtractor,
+    merge_project,
+    strip_comments,
+    to_katex,
+)
 from src.extractor.latex_macros import expand, read_macros
 
 MAIN = r"""
@@ -64,3 +70,38 @@ def test_macro_name_that_starts_like_its_body():
 def test_growing_macros_are_stopped():
     text = "".join(rf"\def\{a}{{\{b}\{b}\{b}\{b}\{b}\{b}\{b}\{b}}}" for a, b in ["ab", "bc", "cd", "de", "ef", "fg"])
     assert len(expand(r"\a", read_macros(text))) <= 20_000
+
+
+def test_files_that_multiply_are_stopped():
+    files = {f"f{i}.tex": rf"\input{{f{i + 1}}}" * 10 for i in range(9)}
+    files["main.tex"] = r"\documentclass{a}\begin{document}\input{f0}"
+    with pytest.raises(LatexError, match="too large"):
+        merge_project(files)
+
+
+def test_large_macro_is_stopped():
+    macros = read_macros(r"\newcommand{\a}{" + "x" * 1000 + "}")
+    assert expand(r"\a" * 1000, macros) == r"\a" * 1000
+
+
+def test_hidden_text_is_removed():
+    text = strip_comments(
+        r"A 5\% rise % note" "\n"
+        r"\iffalse SECRET \fi \begin{comment}SECRET\end{comment}"
+        r"\textcolor{white}{SECRET {x}} {\color{white} SECRET} \color[rgb]{1,1,1}"
+        r"\textcolor[rgb]{1,1,1}{SECRET} \textcolor{red}{seen}"
+    )
+    assert "SECRET" not in text and "note" not in text
+    assert r"A 5\% rise" in text and r"\textcolor{red}{seen}" in text
+
+
+@pytest.mark.parametrize("macros, raw, expected", [
+    (r"\newcommand{\Q}{Q}", r"h\sim\Q", r"h\sim Q"),
+    (r"\newcommand{\ideal}[1]{\langle#1\rangle}", r"\ideal{A}", r"\langle A\rangle"),
+    (r"\newcommand{\by}[1]{#1x}", r"\by{\alpha}", r"\alpha x"),
+    ("", r"\left\{ x \right.", r"\left\{ x \right."),
+    ("", "a = 0\\ ", "a = 0"),
+    ("", r"\calN \to \bbZ_p", r"\mathcal{N} \to \mathbb{Z}_p"),
+])
+def test_equations_stay_valid(macros, raw, expected):
+    assert to_katex(raw, "", read_macros(macros)) == expected

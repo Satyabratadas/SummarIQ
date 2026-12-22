@@ -80,3 +80,44 @@ def test_table_of_contents_is_not_content():
 
 def test_joins_words_split_across_lines():
     assert PdfExtractor._join(["a hyphen-", "ated word"]) == "a hyphenated word"
+
+
+def make_pdf(path, content):
+    """A one-page PDF with the given drawing commands."""
+    objects = [
+        b"<</Type/Catalog/Pages 2 0 R>>",
+        b"<</Type/Pages/Kids[3 0 R]/Count 1>>",
+        b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R"
+        b"/Resources<</Font<</F 5 0 R>>>>>>",
+        b"<</Length %d>>stream\n%s\nendstream" % (len(content), content),
+        b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
+    ]
+    data, offsets = b"%PDF-1.4\n", []
+    for i, body in enumerate(objects, 1):
+        offsets.append(len(data))
+        data += b"%d 0 obj\n%s\nendobj\n" % (i, body)
+    table = b"".join(b"%010d 00000 n \n" % o for o in offsets)
+    data += b"xref\n0 6\n0000000000 65535 f \n%strailer\n<</Size 6/Root 1 0 R>>\n" % table
+    path.write_bytes(data + b"startxref\n%d\n%%%%EOF" % data.index(b"xref\n"))
+    return str(path)
+
+
+def test_hidden_text_is_ignored(tmp_path):
+    def text(y, words, style=b""):
+        return b"q %s BT /F 11 Tf 72 %d Td (%s) Tj ET Q\n" % (style, y, words)
+
+    content = b"".join(
+        text(700 - 20 * i, b"Visible sentence about the topic of this paper.")
+        for i in range(5)
+    )
+    content += text(500, b"HIDDEN white", b"1 1 1 rg")
+    content += text(480, b"HIDDEN invisible", b"3 Tr")
+    content += text(460, b"HIDDEN covered") + b"q 1 1 1 rg 60 450 300 25 re f Q\n"
+    content += text(900, b"HIDDEN outside the page")
+    content += b"q 0 0 0.5 rg 60 390 300 25 re f Q\n" + text(400, b"Light on dark 97", b"1 1 1 rg")
+    paper = PdfExtractor().extract_sections_from_file(
+        make_pdf(tmp_path / "hidden.pdf", content), "hidden.pdf"
+    )
+    assert "Visible sentence" in paper["full_text"]
+    assert "Light on dark 97" in paper["full_text"]
+    assert "HIDDEN" not in paper["full_text"]
