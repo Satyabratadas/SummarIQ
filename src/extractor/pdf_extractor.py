@@ -8,6 +8,7 @@ import re
 import statistics
 from collections import Counter
 from dataclasses import dataclass
+from itertools import groupby
 
 import pypdfium2 as pdfium
 import pytesseract
@@ -240,7 +241,7 @@ class PdfExtractor:
             # "Abstract. We show ..." and "Abstract—We show ..." on one line
             inline = re.match(r"^abstract\s*[.:—–-]+\s*(\S.*)$", line.text, re.I)
             if inline and abstract is None:
-                abstract = current = [inline.group(1)]
+                abstract = current = [Line(inline.group(1), page=line.page)]
                 continue
             name = names.get(i)
             if name is None or name in END_HEADINGS or (
@@ -248,7 +249,7 @@ class PdfExtractor:
                 and name in TABLE_HEADERS
                 and not NUMBERED.match(line.text)
             ):
-                current.append(line.text)
+                current.append(line)
                 continue
             if name == "abstract" and abstract is None:
                 abstract = current = []
@@ -259,7 +260,7 @@ class PdfExtractor:
 
         result = []
         for name, content in sections:
-            text = self._join(content)
+            text = self._text(content)
             if not text:
                 continue
             # A repeated name means the first one was a table-of-contents entry.
@@ -267,22 +268,32 @@ class PdfExtractor:
                 x for x in result
                 if x["name"].lower() != name.lower() or len(x["content"]) > len(text)
             ]
-            result.append({"name": name, "content": text})
+            result.append(self._section(name, content))
         if not result:
-            text = self._join(preamble)
-            if text:
-                result = [{"name": "Full text", "content": text}]
+            if self._text(preamble):
+                result = [self._section("Full text", preamble)]
         if abstract is None and sections:
             abstract = self._unlabelled_abstract(preamble)
-        return self._join(abstract or []), result
+        return self._text(abstract or []), result
 
     @staticmethod
     def _unlabelled_abstract(preamble):
         """The first run of full-width lines, which skips title and authors."""
         for i in range(len(preamble) - 2):
-            if all(len(x) > 45 for x in preamble[i:i + 3]):
+            if all(len(x.text) > 45 for x in preamble[i:i + 3]):
                 return preamble[i:]
         return []
+
+    @classmethod
+    def _text(cls, lines):
+        return cls._join(x.text for x in lines)
+
+    @classmethod
+    def _section(cls, name, lines):
+        pages = [
+            (page, cls._text(group)) for page, group in groupby(lines, lambda x: x.page)
+        ]
+        return {"name": name, "content": cls._text(lines), "pages": pages}
 
     @staticmethod
     def _join(texts):

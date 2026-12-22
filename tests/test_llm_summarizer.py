@@ -6,18 +6,27 @@ from src.models.errors import ModelUnavailable
 from src.models.llm_summarizer import (
     LlmSummarizer, build_prompt, parse_answer, section_limit,
 )
+from src.passages import number_passages
 
 PAPER = {
-    "title": "T", "authors": ["A"], "abstract": "Abs",
+    "title": "T", "authors": ["A"], "abstract": "The abstract of this paper.",
     "sections": [
-        {"name": "Intro", "content": "", "latex": "short"},
-        {"name": "Proof", "content": "", "latex": "y" * 5000},
+        {"name": "Intro", "content": "", "latex": "We reach 28.4 BLEU here."},
+        {"name": "Proof", "content": "", "latex": "\n\n".join(["word " * 200] * 9)},
     ],
     "equations": ["a = b", "c = d"],
 }
 ANSWER = {
-    "tldr": "Done",
-    "sections": [{"section": 1, "summary": "S1"}, {"section": 9, "summary": "bad"}],
+    "tldr": [{"text": "It reaches 28.4 BLEU.", "sources": [2]}],
+    "results": [
+        {"text": "It reaches 99.9 BLEU.", "sources": ["P2"]},
+        {"text": "Nobody said this.", "sources": [500]},
+    ],
+    "method": "A plain string",
+    "sections": [
+        {"section": 1, "summary": [{"text": "S1", "sources": 1}]},
+        {"section": 9, "summary": []},
+    ],
     "equations": [
         {"equation": 2, "explanation": "E", "symbols": [{"symbol": "$c$", "meaning": "m"}]},
         {"equation": 7, "explanation": "bad"},
@@ -33,29 +42,51 @@ def llm(monkeypatch):
     return llm
 
 
+def test_statements_point_to_passages(llm):
+    result = llm.summarize(PAPER)
+    assert result["tldr"] == [
+        {"text": "It reaches 28.4 BLEU.", "sources": [2], "warning": None}
+    ]
+    assert result["passages"]["2"] == {
+        "section": "Intro", "page": None, "text": "We reach 28.4 BLEU here.",
+    }
+    assert set(result["passages"]) == {"1", "2"}  # only the cited ones
+
+
+def test_doubtful_statements_are_marked(llm):
+    result = llm.summarize(PAPER)
+    wrong_number, no_source = result["results"]
+    assert "99.9" in wrong_number["warning"]
+    assert no_source["sources"] == [] and "No source" in no_source["warning"]
+    assert "No source" in result["method"][0]["warning"]
+
+
 def test_keeps_only_what_the_paper_has(llm):
     result = llm.summarize(PAPER)
-    assert result["sections"] == [{"section_name": "Intro", "section_summary": "S1"}]
+    assert [s["section_name"] for s in result["sections"]] == ["Intro"]
     assert [e["latex"] for e in result["important_equations"]] == ["c = d"]
     assert result["truncated"] is False
 
 
 def test_retries_once(llm):
     llm.answers.insert(0, "not json")
-    assert llm.summarize(PAPER)["tldr"] == "Done"
+    assert llm.summarize(PAPER)["tldr"]
     llm.answers = ["{}", "{}"]
     with pytest.raises(ModelUnavailable):
         llm.summarize(PAPER)
 
 
 def test_unescaped_latex_is_repaired():
-    assert parse_answer('```json\n{"tldr": "$\\alpha$ \\\\gamma"}\n```').tldr == r"$\alpha$ \gamma"
+    answer = parse_answer('```json\n{"tldr": "$\\alpha$ \\\\gamma"}\n```')
+    assert answer.tldr[0].text == r"$\alpha$ \gamma"
 
 
 def test_long_sections_are_cut_first():
-    prompt, truncated = build_prompt(PAPER, ["a = b"], 2000)
-    assert truncated
-    assert "short" in prompt and len(prompt) < 2200
+    passages = number_passages(PAPER)
+    prompt, sent, truncated = build_prompt(PAPER, passages, ["a = b"], 4000)
+    assert truncated and len(prompt) < 4200
+    assert "28.4 BLEU" in prompt and "[...]" in prompt
+    assert len(sent) < len(passages)
     assert section_limit([10, 100, 100], 110) == 50
     assert section_limit([10, 20], 100) == 20
 

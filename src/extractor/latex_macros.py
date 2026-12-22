@@ -51,7 +51,7 @@ def read_macros(text):
                 if optional:
                     default, pos = optional[1], optional.end()
         body, _ = read_group(text, pos)
-        if body is None:
+        if body is None or "@" in body:  # "@" means page layout, not notation
             continue
         if m["kind"] == "DeclareMathOperator":
             star = "*" if text[m.start():m.end()].count("*") else ""

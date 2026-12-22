@@ -1,0 +1,89 @@
+"""Split a paper into numbered passages that a summary can point to."""
+import re
+
+from src.extractor.latex_extractor import readable
+from src.extractor.latex_macros import expand
+
+MIN_CHARS = 200
+MAX_CHARS = 1200
+
+
+def number_passages(paper):
+    """Return [{id, section, page, text, display}], section 0 being the abstract."""
+    macros = paper.get("macros", {})
+    abstract = paper.get("abstract_latex") or paper.get("abstract", "")
+    sections = [{"name": "Abstract", "latex": abstract}, *paper["sections"]]
+
+    passages = []
+    for index, section in enumerate(sections):
+        for text, page in _split(section):
+            shown = text
+            if "latex" in section:
+                shown = readable(expand(text, macros))
+            if not re.search(r"\w{3}", shown):
+                continue  # only layout commands
+            passages.append({
+                "id": len(passages) + 1,
+                "section": index,
+                "section_name": section["name"],
+                "page": page,
+                "text": text,
+                "display": shown,
+            })
+    return passages
+
+
+def _split(section):
+    if "pages" in section:  # PDF: [(page number, text)]
+        for page, text in section["pages"]:
+            for chunk in _pack(_sentences(text), " "):
+                yield chunk, page
+        return
+    text = section.get("latex") or section.get("content", "")
+    paragraphs = []
+    for paragraph in re.split(r"\n\s*\n", text):
+        paragraph = paragraph.strip()
+        if len(paragraph) > MAX_CHARS:
+            paragraphs += _pack(_sentences(paragraph), " ")
+        elif paragraph:
+            paragraphs.append(paragraph)
+    for chunk in _pack(paragraphs, "\n\n", MIN_CHARS):
+        yield chunk, None
+
+
+def _sentences(text):
+    return re.split(r"(?<=[.!?])\s+(?=[A-Z\\$])", text)
+
+
+def _pack(parts, joiner, enough=MAX_CHARS // 2):
+    """Join neighbours until a chunk is long enough, without passing MAX_CHARS."""
+    chunks, current = [], ""
+    for part in parts:
+        if current and (
+            len(current) >= enough or len(current) + len(part) > MAX_CHARS
+        ):
+            chunks.append(current)
+            current = ""
+        current = current + joiner + part if current else part
+    if current:
+        chunks.append(current)
+    return chunks
+
+
+NUMBER = re.compile(r"(?<![\w.])\d+(?:[.,]\d+)*(?![\w])")
+
+
+def check_claim(text, cited):
+    """Return a warning for the reader, or None. A cheap check, not a proof."""
+    if not cited:
+        return "No source given for this statement."
+    source = " ".join(p["text"] for p in cited).replace("{,}", ",")
+    known = {n.replace(",", "") for n in re.findall(r"\d+(?:[.,]\d+)*", source)}
+    missing = [
+        n for n in dict.fromkeys(NUMBER.findall(text))
+        # Single digits are often written as words, or only count things.
+        if len(n) > 1 and n.replace(",", "") not in known
+    ]
+    if missing:
+        return f"Not found in the source: {', '.join(missing)}."
+    return None

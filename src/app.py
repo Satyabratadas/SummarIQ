@@ -111,7 +111,7 @@ def metrics():
 get_summarizer = lru_cache(maxsize=1)(create_summarizer)
 
 # Part of the cache key: raise it when a change should refresh old summaries.
-PIPELINE_VERSION = "2"
+PIPELINE_VERSION = "3"
 
 EXTRACTORS = {".tex": LatexExtractor(), ".pdf": PdfExtractor()}
 

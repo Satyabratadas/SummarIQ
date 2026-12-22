@@ -12,6 +12,10 @@ DISPLAY = re.compile(
     re.DOTALL,
 )
 MAX_EQUATION_CHARS = 1500
+STATEMENTS = {
+    "theorem", "lemma", "proposition", "corollary", "definition", "remark",
+    "example", "proof", "conjecture",
+}
 
 
 class LatexError(ValueError):
@@ -96,6 +100,7 @@ class LatexExtractor:
             "abstract_latex": abstract,
             "sections": self._sections(body),
             "equations": self._equations(body, macros),
+            "macros": macros,
         }
 
     @staticmethod
@@ -165,6 +170,43 @@ class LatexExtractor:
         return list(dict.fromkeys(latex for *_, latex in sorted(found)))
 
 
+def readable(latex):
+    """LaTeX prose as text with $math$, close enough to compare with the paper."""
+    math = []
+
+    def keep(m):
+        raw = next((g for g in (
+            m.group("body"), m.group("bracket"), m.group("dollars")) if g), None)
+        if raw is None:
+            inline = _substitute(m.group("inline") or m.group("paren") or "").strip()
+            math.append(f"${inline}$" if inline else "")
+        else:
+            shown = to_katex(raw, m.group("env") or "", {})
+            math.append(f" $${shown}$$ " if shown else " [formula] ")
+        return f"\0{len(math) - 1}\0"
+
+    text = re.sub(
+        DISPLAY.pattern
+        + r"|(?<!\\)\$(?P<inline>[^$]+?)(?<!\\)\$|\\\((?P<paren>.+?)\\\)",
+        keep, latex, flags=re.DOTALL,
+    )
+    text = re.sub(r"\\(?:label|vspace|hspace|input|includegraphics|bibitem)\*?"
+                  r"\s*(?:\[[^\]]*\])?\s*\{[^{}]*\}", "", text)
+    text = re.sub(r"\\(?:(?:sub)+section|(?:sub)?paragraph)\*?\s*\{([^{}]*)\}",
+                  r" \1. ", text)
+    text = re.sub(r"~?\\[cC]ite\w*\*?\s*(?:\[[^\]]*\]\s*)*\{[^{}]*\}", " [citation]", text)
+    text = re.sub(r"\\\w*ref\*?\s*\{[^{}]*\}", "[ref]", text)
+    text = re.sub(r"\\begin\{(\w+)\*?\}(?:\[[^\]]*\])?",
+                  lambda m: f" {m[1].capitalize()}: " if m[1] in STATEMENTS else " ", text)
+    text = re.sub(r"\\end\{\w+\*?\}", " ", text)
+    text = re.sub(r"\\item(?![a-zA-Z])", " • ", text)
+    text = re.sub(r"\\([%&#_$ ])", r"\1", text).replace("\\\\", " ").replace("~", " ")
+    text = re.sub(r"\\[a-zA-Z]+\*?|[{}]", "", text)
+    text = text.replace("``", "“").replace("''", "”")
+    text = re.sub(r"\0(\d+)\0", lambda m: math[int(m[1])], text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
 # Commands KaTeX lacks, with the closest thing it has.
 KATEX_SUBSTITUTES = [
     (r"\\label\s*\{[^}]*\}", ""),
@@ -176,13 +218,17 @@ KATEX_SUBSTITUTES = [
 ]
 
 
+def _substitute(latex):
+    for pattern, replacement in KATEX_SUBSTITUTES:
+        latex = re.sub(pattern, replacement, latex)
+    return latex
+
+
 def to_katex(raw, env, macros):
     env = env.rstrip("*")
     if env == "alignat":
         raw = re.sub(r"^\s*\{\d+\}", "", raw)
-    raw = expand(raw, macros)
-    for pattern, replacement in KATEX_SUBSTITUTES:
-        raw = re.sub(pattern, replacement, raw)
+    raw = _substitute(expand(raw, macros))
     raw = re.sub(r"\n\s*\n", "\n", raw).strip().rstrip(",.;").strip()
     if len(raw) < 3 or re.search(r"\\(?:xymatrix|begin\{(?:tikz|picture)|includegraphics)", raw):
         return ""
