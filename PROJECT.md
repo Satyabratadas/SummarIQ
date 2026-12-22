@@ -258,10 +258,12 @@ evaluation then guides the improvements.
 Sections 2.1 to 2.4 describe the project before this phase.
 
 **Phase 2 — Small public version**
-- arXiv link or ID as input, using the LaTeX source when it exists.
-- LLM backend with structured output, replacing T5-small as the default.
-- Results cached per paper, so each paper is processed once.
-- Equations rendered in the browser instead of with `pdflatex`.
+- [x] arXiv link or ID as input, using the LaTeX source when it exists.
+- [x] LLM backend with structured output; T5-small stays as the baseline.
+- [x] Results cached per paper; daily limit on new papers.
+- [x] Equations rendered in the browser instead of with `pdflatex`.
+- [ ] Check summaries from a real model on a few known papers.
+- [ ] Deploy the API and UI to a public URL.
 - *Done when:* a stranger can paste an arXiv link on a public URL and get a summary.
 
 **Phase 3 — Trust**

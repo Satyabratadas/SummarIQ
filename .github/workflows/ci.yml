@@ -27,10 +27,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -f deployment/Dockerfile -t summariq .
-      - name: OCR and equation rendering work in the image
+      - name: The API answers and OCR is installed
         run: |
           docker run --rm summariq tesseract --version
-          docker run --rm summariq python -c "
-          from src.equation_renderer.renderer import latex_to_png_base64
-          assert latex_to_png_base64('E = mc^2')
-          import src.app"
+          docker run -d --name api -p 8000:8000 summariq
+          curl --fail --silent --retry 20 --retry-delay 1 --retry-all-errors http://localhost:8000/
+          curl --fail --silent -H 'Content-Type: application/json' -d '{"rating": 5}' http://localhost:8000/feedback

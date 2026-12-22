@@ -1,124 +1,141 @@
-import base64
-import io
 import os
+import re
 from html import escape
 
 import gradio as gr
 import requests
-from PIL import Image
 
 API_URL = os.getenv("SUMMARIQ_API_URL", "http://localhost:8000").rstrip("/")
+MATH = [
+    {"left": "$$", "right": "$$", "display": True},
+    {"left": "$", "right": "$", "display": False},
+]
+PARTS = [
+    ("tldr", "In short"),
+    ("abstract_summary", "Abstract summary"),
+    ("problem", "Problem"),
+    ("contributions", "Contributions"),
+    ("method", "Method"),
+    ("results", "Results"),
+    ("limitations", "Limitations"),
+]
 
 
-def send_feedback_to_api(name, rating, comments):
-    payload = {"name": name, "rating": int(rating), "comments": comments}
+def post(path, timeout, **kwargs):
     try:
-        response = requests.post(f"{API_URL}/feedback", json=payload, timeout=10)
-        response.raise_for_status()
-    except requests.RequestException:
-        return "❌ Error: Feedback not sent!"
-    return "✅ Thank you! Your rating was recorded."
-
-
-def base64_to_image(b64):
-    return Image.open(io.BytesIO(base64.b64decode(b64)))
-
-
-def summarize_via_api(path):
-    if not path:
-        raise gr.Error("Please choose a file first.")
-    try:
-        with open(path, "rb") as f:
-            response = requests.post(
-                f"{API_URL}/summarize",
-                files={"file": (os.path.basename(path), f)},
-                timeout=900,
-            )
+        response = requests.post(API_URL + path, timeout=timeout, **kwargs)
     except requests.RequestException as e:
         raise gr.Error("The SummarIQ API is not reachable.") from e
+    if response.ok:
+        return response.json()
+    try:
+        message = response.json()["detail"]
+    except (ValueError, KeyError):
+        message = f"Error from backend: {response.status_code}"
+    raise gr.Error(message if isinstance(message, str) else "The input is not valid.")
 
-    if response.status_code != 200:
-        try:
-            message = response.json()["detail"]
-        except (ValueError, KeyError):
-            message = f"Error from backend: {response.status_code}"
-        raise gr.Error(str(message))
 
-    return render(response.json())
+def summarize(link, path):
+    if path:
+        with open(path, "rb") as f:
+            data = post("/summarize", 900, files={"file": (os.path.basename(path), f)})
+    elif link and link.strip():
+        data = post("/summarize-arxiv", 900, json={"paper": link})
+    else:
+        raise gr.Error("Paste an arXiv link or choose a file first.")
+    return render(data)
+
+
+def send_feedback(name, rating, comments):
+    post("/feedback", 10, json={
+        "name": name, "rating": int(rating), "comments": comments,
+    })
+    return "✅ Thank you! Your feedback was recorded."
+
+
+def safe(text):
+    """Escape text from papers and models, leaving $math$ for KaTeX."""
+    parts = re.split(r"(\$[^$]+\$)", text)
+    for i, part in enumerate(parts):
+        parts[i] = safe_math(part) if i % 2 else re.sub(
+            r"([\\`*_\[\]#|~])", r"\\\1", escape(part, quote=False)
+        )
+    return "".join(parts)
+
+
+def safe_math(latex):
+    return latex.replace("<", r"\lt ").replace(">", r"\gt ")
 
 
 def render(data):
-    """Build the page. Everything from the paper is escaped before it goes in."""
-    html = f"<h2>{escape(data.get('title') or 'Untitled')}</h2>"
+    out = [f"## {safe(data.get('title') or 'Untitled')}"]
     if data.get("authors"):
-        html += f"<p><b>Authors:</b> {escape(', '.join(data['authors']))}</p>"
+        out.append(safe(", ".join(data["authors"])))
+    if data.get("source_url"):
+        out.append(f"[Open on arXiv]({data['source_url']})")
     if data.get("ocr_pages"):
         pages = ", ".join(map(str, data["ocr_pages"]))
-        html += f"<p><i>Read with OCR, so it may contain errors: page {pages}.</i></p>"
-    if data.get("abstract_summary"):
-        html += f"<h3>Abstract Summary</h3><p>{escape(data['abstract_summary'])}</p>"
+        out.append(f"*Read with OCR, so it may contain errors: page {pages}.*")
+    if data.get("truncated"):
+        out.append("*This paper is long, so the ends of some sections were not read.*")
 
-    html += "<hr/><h3>Section Summaries</h3>"
-    for sec in data.get("sections", []):
-        html += (
-            f"<h4>{escape(sec['section_name'])}</h4>"
-            f"<p>{escape(sec['section_summary'])}</p>"
+    for key, heading in PARTS:
+        value = data.get(key)
+        if isinstance(value, list):
+            value = "\n".join(f"- {safe(x)}" for x in value)
+        elif value:
+            value = safe(value)
+        if value:
+            out += [f"### {heading}", value]
+
+    equations = data.get("important_equations", [])
+    if equations:
+        out.append("### Key equations")
+    elif data.get("source_type") == "pdf":
+        out.append("*Equations are available for arXiv links and LaTeX files, not PDFs.*")
+    for eq in equations:
+        # A blank line would end the math block.
+        latex = re.sub(r"\n\s*\n", "\n", safe_math(eq["latex"])).replace("$$", "")
+        out.append(f"$$\n{latex}\n$$")
+        if eq.get("explanation"):
+            out.append(safe(eq["explanation"]))
+        if eq.get("symbols"):
+            out.append("\n".join(
+                f"- {safe(s['symbol'])}: {safe(s['meaning'])}" for s in eq["symbols"]
+            ))
+
+    if data.get("sections"):
+        out.append("### Section by section")
+    for section in data.get("sections", []):
+        out += [f"#### {safe(section['section_name'])}", safe(section["section_summary"])]
+    return "\n\n".join(out)
+
+
+with gr.Blocks(title="SummarIQ") as demo:
+    gr.Markdown("# 📘 SummarIQ\nUnderstand a paper, including its equations.")
+
+    with gr.Tab("Summarizer"):
+        link = gr.Textbox(
+            label="arXiv link or ID", placeholder="https://arxiv.org/abs/1706.03762"
+        )
+        file = gr.File(label="Or upload a paper", file_types=[".pdf", ".tex"])
+        gr.Markdown(
+            "Text is sent to an external AI service. "
+            "Do not upload unpublished or confidential work."
+        )
+        submit = gr.Button("Summarize", variant="primary")
+        output = gr.Markdown(latex_delimiters=MATH, min_height=80)
+        gr.on(
+            [submit.click, link.submit], summarize, inputs=[link, file], outputs=output
         )
 
-    images = []
-    html += "<h3>Important Equations</h3>"
-    if data.get("source_type") == "pdf":
-        html += "<p>Equations are only available for LaTeX uploads.</p>"
-    for eq in data.get("important_equations", []):
-        html += f"<p><b>{eq['equation_number']}</b>: {escape(eq['latex'])}</p>"
-        if eq.get("raw_image_base64"):
-            images.append(base64_to_image(eq["raw_image_base64"]))
-
-    return html, images
-
-
-# ===============================
-#        GRADIO UI LAYOUT
-# ===============================
-with gr.Blocks() as demo:
-    
-    gr.Markdown("# 📘 SummarIQ ")
-
-    with gr.Tabs():
-
-        # -------------------- TAB 1 — SUMMARIZER --------------------
-        with gr.Tab("Summarizer"):
-
-            file = gr.File(
-                label="Upload a paper (.pdf or .tex)", file_types=[".pdf", ".tex"]
-            )
-            html_output = gr.HTML()
-            img_output = gr.Gallery()
-            submit = gr.Button("Summarize")
-
-            submit.click(
-                summarize_via_api,
-                inputs=file,
-                outputs=[html_output, img_output]
-            )
-
-        # -------------------- TAB 2 — FEEDBACK ----------------------
-        with gr.Tab("Feedback"):
-
-            gr.Markdown("### 📝 Share Your Experience With SummarIQ")
-
-            name = gr.Textbox(label="Your Name (optional)")
-            rating = gr.Slider(minimum=1, maximum=5, step=1, value=5, label="Rate the Summarizer (1 - 5)")
-            comments = gr.Textbox(label="Feedback", lines=5, placeholder="Write your thoughts...")
-
-            submit_fb = gr.Button("Submit Feedback")
-            fb_response = gr.HTML()
-
-            submit_fb.click(
-                send_feedback_to_api,
-                inputs=[name, rating, comments],
-                outputs=fb_response
-            )
+    with gr.Tab("Feedback"):
+        name = gr.Textbox(label="Your name (optional)")
+        rating = gr.Slider(1, 5, value=5, step=1, label="Rating")
+        comments = gr.Textbox(label="Comments", lines=5)
+        send = gr.Button("Send feedback")
+        status = gr.Markdown()
+        send.click(send_feedback, inputs=[name, rating, comments], outputs=status)
 
 if __name__ == "__main__":
-    demo.launch(server_name="0.0.0.0", server_port=7860)
+    demo.launch(server_name="0.0.0.0", server_port=int(os.getenv("PORT", "7860")))

@@ -2,21 +2,25 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src import app as api
-from src import config
-from src.models.summarizer import ModelUnavailable, RemoteSummarizer, Summarizer
+from src import arxiv_client, config
+from src.arxiv_client import ArxivPaper
+from src.models.errors import ModelUnavailable
+from src.models.summarizer import RemoteSummarizer, Summarizer
 
 SAMPLES = "src/data/Test_pdf"
 
 
 class EchoSummarizer(Summarizer):
+    name = "echo"
+
     def t5_generate(self, prompt, max_len=150):
         return "A short result."
 
 
 @pytest.fixture
-def client(monkeypatch):
+def client(monkeypatch, tmp_path):
+    monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "test.db"))
     monkeypatch.setattr(api, "get_summarizer", EchoSummarizer)
-    monkeypatch.setattr(api, "latex_to_png_base64", lambda latex: None)
     return TestClient(api.app)
 
 
@@ -44,7 +48,7 @@ def test_latex(client, url):
     assert res.status_code == 200
     body = res.json()
     assert body["title"] == "Computations and ML for surjective rational maps"
-    assert body["important_equations"][0]["equation_number"] == 1
+    assert body["important_equations"][0]["latex"]
 
 
 def test_rejects_bad_uploads(client, monkeypatch):
@@ -76,3 +80,39 @@ def test_metrics_and_feedback(client):
     text = client.get("/metrics").text
     assert "summariq_request_count_total{" in text
     assert "/no-such-page" not in text
+
+
+@pytest.fixture
+def arxiv(monkeypatch):
+    meta = ArxivPaper("2510.00001v1", "API title", ["A One"], "Abs")
+    monkeypatch.setattr(arxiv_client, "fetch_metadata", lambda i: meta)
+    monkeypatch.setattr(
+        arxiv_client, "fetch_source", lambda i: {"main.tex": sample("sm.tex").decode()}
+    )
+    monkeypatch.setattr(arxiv_client, "fetch_pdf", lambda i: sample("tower.pdf"))
+
+
+def test_arxiv_source(client, arxiv):
+    body = client.post("/summarize-arxiv", json={"paper": "2510.00001"}).json()
+    assert body["title"] == "API title"
+    assert body["source_type"] == "tex"
+    assert body["source_url"] == "https://arxiv.org/abs/2510.00001v1"
+
+
+@pytest.mark.parametrize("source", [None, {"a.tex": "no main file"}])
+def test_arxiv_falls_back_to_pdf(client, arxiv, monkeypatch, source):
+    monkeypatch.setattr(arxiv_client, "fetch_source", lambda i: source)
+    body = client.post("/summarize-arxiv", json={"paper": "2510.00001"}).json()
+    assert body["source_type"] == "pdf"
+
+
+def test_bad_arxiv_link(client):
+    assert client.post("/summarize-arxiv", json={"paper": "hello"}).status_code == 422
+
+
+def test_cached_papers_do_not_use_the_daily_limit(client, monkeypatch):
+    monkeypatch.setattr(config, "DAILY_LIMIT", 1)
+    first = upload(client, "sm.tex", sample("sm.tex"))
+    assert first.status_code == 200
+    assert upload(client, "tower.pdf", sample("tower.pdf")).status_code == 429
+    assert upload(client, "sm.tex", sample("sm.tex")).json() == first.json()

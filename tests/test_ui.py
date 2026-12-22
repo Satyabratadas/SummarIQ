@@ -2,14 +2,17 @@ from deployment.gradio_app import render
 
 
 def test_paper_text_is_escaped():
-    html, images = render({
+    page = render({
         "title": "<script>alert(1)</script>",
-        "sections": [{"section_name": "<b>x", "section_summary": "a < b"}],
-        "important_equations": [
-            {"equation_number": 1, "latex": "<img src=x>", "raw_image_base64": None}
-        ],
+        "tldr": "[click](javascript:x) and $a < b$",
+        "sections": [{"section_name": "<b>x", "section_summary": "ok"}],
+        "important_equations": [{"latex": "x <img src=y>\n\n+ 1"}],
     })
-    assert "<script>" not in html
-    assert "<img" not in html
-    assert "a &lt; b" in html
-    assert images == []
+    assert "<script" not in page and "<b>" not in page and "<img" not in page
+    assert "[click](" not in page
+    assert r"$a \lt  b$" in page
+    assert "+ 1\n$$" in page
+
+
+def test_pdf_without_equations_says_so():
+    assert "not PDFs" in render({"title": "T", "source_type": "pdf"})

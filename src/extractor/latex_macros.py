@@ -1,0 +1,108 @@
+"""Expand a paper's own simple macros, which KaTeX does not know about."""
+import re
+from dataclasses import dataclass
+
+MAX_PASSES = 8
+MAX_CHARS = 20_000  # stops macros that expand into ever larger text
+
+DEFINITION = re.compile(
+    r"\\(?P<kind>(?:re)?newcommand|providecommand|DeclareRobustCommand"
+    r"|DeclareMathOperator|def)\*?\s*"
+    r"(?:\{\s*(?P<braced>\\(?:[a-zA-Z]+|.))\s*\}|(?P<bare>\\(?:[a-zA-Z]+|.)))\s*"
+)
+
+
+@dataclass
+class Macro:
+    body: str
+    args: int = 0
+    default: str | None = None
+
+
+def read_group(text, start):
+    """Read the {group} at `start`. Returns (content, end) or (None, start)."""
+    if start >= len(text) or text[start] != "{":
+        return None, start
+    depth, i = 0, start
+    while i < len(text):
+        if text[i] == "\\":
+            i += 2
+            continue
+        depth += {"{": 1, "}": -1}.get(text[i], 0)
+        i += 1
+        if depth == 0:
+            return text[start + 1:i - 1], i
+    return None, start
+
+
+def read_macros(text):
+    macros = {}
+    for m in DEFINITION.finditer(text):
+        name, pos = m["braced"] or m["bare"], m.end()
+        args, default = 0, None
+        if m["kind"] == "def":
+            params = re.compile(r"(?:#\d)*").match(text, pos)
+            args, pos = len(params[0]) // 2, params.end()
+        elif m["kind"] != "DeclareMathOperator":
+            count = re.compile(r"\[(\d)\]\s*").match(text, pos)
+            if count:
+                args, pos = int(count[1]), count.end()
+                optional = re.compile(r"\[([^\]]*)\]\s*").match(text, pos)
+                if optional:
+                    default, pos = optional[1], optional.end()
+        body, _ = read_group(text, pos)
+        if body is None:
+            continue
+        if m["kind"] == "DeclareMathOperator":
+            star = "*" if text[m.start():m.end()].count("*") else ""
+            body = rf"\operatorname{star}{{{body}}}"
+        if re.search(re.escape(name) + r"(?![a-zA-Z])", body):  # self-reference would never finish expanding
+            continue
+        macros[name] = Macro(body, args, default)
+    return macros
+
+
+def expand(text, macros, max_chars=MAX_CHARS):
+    if not macros:
+        return text
+    names = sorted(map(re.escape, macros), key=len, reverse=True)
+    pattern = re.compile("|".join(
+        n + r"(?![a-zA-Z])" if n[-1].isalpha() else n for n in names
+    ))
+    for _ in range(MAX_PASSES):
+        expanded = _expand_once(text, macros, pattern)
+        if expanded == text or len(expanded) > max_chars:
+            break
+        text = expanded
+    return text
+
+
+def _expand_once(text, macros, pattern):
+    out, pos = [], 0
+    while m := pattern.search(text, pos):
+        macro, end, values = macros[m[0]], m.end(), []
+        if macro.default is not None:
+            optional = re.compile(r"\s*\[([^\]]*)\]").match(text, end)
+            values.append(optional[1] if optional else macro.default)
+            end = optional.end() if optional else end
+        while len(values) < macro.args:
+            end += len(text[end:]) - len(text[end:].lstrip())
+            value, after = read_group(text, end)
+            if value is None:  # \foo x takes a single token
+                token = re.compile(r"\\[a-zA-Z]+|\\.|[^\\]").match(text, end)
+                if not token:
+                    break
+                value, after = token[0], token.end()
+            values.append(value)
+            end = after
+        body = re.sub(
+            r"#(\d)",
+            lambda a: values[int(a[1]) - 1] if 0 < int(a[1]) <= len(values) else "",
+            macro.body,
+        )
+        # {} keeps a macro name from running into the next letter
+        if re.search(r"\\[a-zA-Z]+$", body) and text[end:end + 1].isalpha():
+            body += " "
+        out += [text[pos:m.start()], body]
+        pos = end
+    return "".join(out) + text[pos:]
