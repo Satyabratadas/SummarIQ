@@ -1,0 +1,78 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from src import app as api
+from src import config
+from src.models.summarizer import ModelUnavailable, RemoteSummarizer, Summarizer
+
+SAMPLES = "src/data/Test_pdf"
+
+
+class EchoSummarizer(Summarizer):
+    def t5_generate(self, prompt, max_len=150):
+        return "A short result."
+
+
+@pytest.fixture
+def client(monkeypatch):
+    monkeypatch.setattr(api, "get_summarizer", EchoSummarizer)
+    monkeypatch.setattr(api, "latex_to_png_base64", lambda latex: None)
+    return TestClient(api.app)
+
+
+def upload(client, name, data, url="/summarize"):
+    return client.post(url, files={"file": (name, data)})
+
+
+def sample(name):
+    with open(f"{SAMPLES}/{name}", "rb") as f:
+        return f.read()
+
+
+def test_pdf(client):
+    res = upload(client, "tower.PDF", sample("tower.pdf"))
+    assert res.status_code == 200
+    body = res.json()
+    assert body["source_type"] == "pdf"
+    assert body["abstract_summary"] == "A short result."
+    assert len(body["sections"]) == 5
+
+
+@pytest.mark.parametrize("url", ["/summarize", "/summarize-latex"])
+def test_latex(client, url):
+    res = upload(client, "sm.tex", sample("sm.tex"), url)
+    assert res.status_code == 200
+    body = res.json()
+    assert body["title"] == "Computations and ML for surjective rational maps"
+    assert body["important_equations"][0]["equation_number"] == 1
+
+
+def test_rejects_bad_uploads(client, monkeypatch):
+    assert upload(client, "notes.docx", b"x").status_code == 415
+    assert upload(client, "bad.pdf", b"not a pdf").status_code == 422
+    monkeypatch.setattr(config, "MAX_UPLOAD_MB", 0)
+    assert upload(client, "big.tex", b"x").status_code == 413
+
+
+def test_missing_model_is_reported(client, monkeypatch):
+    def unavailable():
+        raise ModelUnavailable("No model is configured")
+
+    monkeypatch.setattr(api, "get_summarizer", unavailable)
+    res = upload(client, "sm.tex", sample("sm.tex"))
+    assert res.status_code == 503
+    assert "No model" in res.json()["detail"]
+
+
+def test_remote_model_failure():
+    with pytest.raises(ModelUnavailable):
+        RemoteSummarizer("http://127.0.0.1:9", timeout=1).t5_generate("hi")
+
+
+def test_metrics_and_feedback(client):
+    assert client.post("/feedback", json={"rating": 5}).status_code == 200
+    assert client.post("/feedback", json={"rating": 9}).status_code == 422
+    client.get("/no-such-page")
+    text = client.get("/metrics").text
+    assert "summariq_request_count_total{" in text
+    assert "/no-such-page" not in text

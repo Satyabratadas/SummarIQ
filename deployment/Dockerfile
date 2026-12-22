@@ -1,65 +1,28 @@
-FROM python:3.10-slim
+FROM python:3.11-slim
 
 WORKDIR /app
 
-# -----------------------------
-# Install OS dependencies
-# -----------------------------
+# tesseract: OCR for scanned PDFs. texlive, ghostscript, imagemagick: equation images.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc \
-    g++ \
-    libffi-dev \
-    libopenblas-dev \
+    tesseract-ocr \
     texlive-latex-extra \
     texlive-fonts-recommended \
-    dvipng \
+    texlive-pictures \
     ghostscript \
     imagemagick \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    # Debian blocks ImageMagick from reading PDFs, which breaks equation images.
+    && find /etc/ImageMagick-* -name policy.xml \
+       -exec sed -i 's/rights="none" pattern="PDF"/rights="read" pattern="PDF"/' {} +
 
-# -----------------------------
-# Install PyTorch (CPU-only)
-# -----------------------------
-RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
-# -----------------------------
-# Install required Python libraries
-# -----------------------------
-RUN pip install --no-cache-dir \
-    numpy \
-    transformers \
-    sentencepiece \
-    fastapi \
-    uvicorn \
-    python-multipart \
-    prometheus_client \
-    gradio
+COPY src ./src
+COPY deployment/gradio_app.py ./deployment/gradio_app.py
 
-# Copy src folder
-COPY src /app/src
+RUN useradd --create-home app
+USER app
 
-# Copy deployment folder
-COPY deployment /app/deployment
-
-COPY requirements.txt /app/requirements.txt
-
-# Python path so imports work
-ENV PYTHONPATH="/app/src"
-
-# -----------------------------
-# Expose API port
-# -----------------------------
 EXPOSE 8000
-
-# -----------------------------
-# Start FastAPI server
-# -----------------------------
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
-
-
-
-
-
-
-
-
+CMD ["uvicorn", "src.app:app", "--host", "0.0.0.0", "--port", "8000"]

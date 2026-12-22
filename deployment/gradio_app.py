@@ -1,104 +1,78 @@
-import requests
-import gradio as gr
 import base64
-from PIL import Image
 import io
-import json
 import os
+from html import escape
 
-FASTAPI_URL = "http://summar_api:8000/summarize-latex"
-FEEDBACK_FILE = "feedback_store.json"
+import gradio as gr
+import requests
+from PIL import Image
 
+API_URL = os.getenv("SUMMARIQ_API_URL", "http://localhost:8000").rstrip("/")
 
-# Helper: ensure feedback file exists
-def init_feedback_file():
-    if not os.path.exists(FEEDBACK_FILE):
-        with open(FEEDBACK_FILE, "w") as f:
-            json.dump([], f)
-
-
-# def save_feedback(name, rating, comments):
-#     init_feedback_file()
-
-#     entry = {
-#         "name": name,
-#         "rating": rating,
-#         "comments": comments
-#     }
-
-#     with open(FEEDBACK_FILE, "r") as f:
-#         data = json.load(f)
-
-#     data.append(entry)
-
-#     with open(FEEDBACK_FILE, "w") as f:
-#         json.dump(data, f, indent=4)
-
-#     return "✅ Thank you! Your feedback has been recorded."
 
 def send_feedback_to_api(name, rating, comments):
-    payload = {
-        "name": name,
-        "rating": int(rating),
-        "comments": comments
-    }
-    response = requests.post("http://summar_api:8000/feedback", json=payload)
-
-    if response.status_code == 200:
-        return "✅ Thank you! Your feedback was sent to the backend and recorded in metrics."
-    else:
+    payload = {"name": name, "rating": int(rating), "comments": comments}
+    try:
+        response = requests.post(f"{API_URL}/feedback", json=payload, timeout=10)
+        response.raise_for_status()
+    except requests.RequestException:
         return "❌ Error: Feedback not sent!"
+    return "✅ Thank you! Your rating was recorded."
 
 
-
-# Convert base64 → image
 def base64_to_image(b64):
-    img_bytes = base64.b64decode(b64)
-    return Image.open(io.BytesIO(img_bytes))
+    return Image.open(io.BytesIO(base64.b64decode(b64)))
 
 
-# Summarizer function
-def summarize_via_api(file_obj):
-    if isinstance(file_obj, str):
-        with open(file_obj, "rb") as f:
-            files = {"file": ("uploaded.tex", f, "application/octet-stream")}
-            response = requests.post(FASTAPI_URL, files=files)
-    else:
-        file_obj.seek(0)
-        files = {"file": ("uploaded.tex", file_obj, "application/octet-stream")}
-        response = requests.post(FASTAPI_URL, files=files)
+def summarize_via_api(path):
+    if not path:
+        raise gr.Error("Please choose a file first.")
+    try:
+        with open(path, "rb") as f:
+            response = requests.post(
+                f"{API_URL}/summarize",
+                files={"file": (os.path.basename(path), f)},
+                timeout=900,
+            )
+    except requests.RequestException as e:
+        raise gr.Error("The SummarIQ API is not reachable.") from e
 
     if response.status_code != 200:
-        return f"Error from backend: {response.status_code}", None
+        try:
+            message = response.json()["detail"]
+        except (ValueError, KeyError):
+            message = f"Error from backend: {response.status_code}"
+        raise gr.Error(str(message))
 
-    data = response.json()
+    return render(response.json())
 
-    title = data.get("title", "")
-    authors = ", ".join(data.get("authors", []))
-    abs_sum = data.get("abstract_summary", "")
 
-    html = f"""
-    <h2>{title}</h2>
-    <p><b>Authors:</b> {authors}</p>
-    <h3>Abstract Summary</h3>
-    <p>{abs_sum}</p>
-    <hr/>
-    """
+def render(data):
+    """Build the page. Everything from the paper is escaped before it goes in."""
+    html = f"<h2>{escape(data.get('title') or 'Untitled')}</h2>"
+    if data.get("authors"):
+        html += f"<p><b>Authors:</b> {escape(', '.join(data['authors']))}</p>"
+    if data.get("ocr_pages"):
+        pages = ", ".join(map(str, data["ocr_pages"]))
+        html += f"<p><i>Read with OCR, so it may contain errors: page {pages}.</i></p>"
+    if data.get("abstract_summary"):
+        html += f"<h3>Abstract Summary</h3><p>{escape(data['abstract_summary'])}</p>"
 
-    html += "<h3>Section Summaries</h3>"
+    html += "<hr/><h3>Section Summaries</h3>"
     for sec in data.get("sections", []):
-        html += f"<h4>{sec['section_name']}</h4><p>{sec['section_summary']}</p>"
+        html += (
+            f"<h4>{escape(sec['section_name'])}</h4>"
+            f"<p>{escape(sec['section_summary'])}</p>"
+        )
 
-    html += "<h3>Important Equations</h3>"
     images = []
-
+    html += "<h3>Important Equations</h3>"
+    if data.get("source_type") == "pdf":
+        html += "<p>Equations are only available for LaTeX uploads.</p>"
     for eq in data.get("important_equations", []):
-        latex = eq.get("latex") or eq.get("equation")
-        html += f"<p><b>{eq['equation_number']}</b>: {latex}</p>"
-
-        b64 = eq.get("raw_image_base64")
-        if b64:
-            images.append(base64_to_image(b64))
+        html += f"<p><b>{eq['equation_number']}</b>: {escape(eq['latex'])}</p>"
+        if eq.get("raw_image_base64"):
+            images.append(base64_to_image(eq["raw_image_base64"]))
 
     return html, images
 
@@ -115,7 +89,9 @@ with gr.Blocks() as demo:
         # -------------------- TAB 1 — SUMMARIZER --------------------
         with gr.Tab("Summarizer"):
 
-            file = gr.File(label="Upload LaTeX (.tex)")
+            file = gr.File(
+                label="Upload a paper (.pdf or .tex)", file_types=[".pdf", ".tex"]
+            )
             html_output = gr.HTML()
             img_output = gr.Gallery()
             submit = gr.Button("Summarize")
@@ -132,7 +108,7 @@ with gr.Blocks() as demo:
             gr.Markdown("### 📝 Share Your Experience With SummarIQ")
 
             name = gr.Textbox(label="Your Name (optional)")
-            rating = gr.Slider(minimum=1, maximum=5, step=1, label="Rate the Summarizer (1 - 5)")
+            rating = gr.Slider(minimum=1, maximum=5, step=1, value=5, label="Rate the Summarizer (1 - 5)")
             comments = gr.Textbox(label="Feedback", lines=5, placeholder="Write your thoughts...")
 
             submit_fb = gr.Button("Submit Feedback")
@@ -144,5 +120,5 @@ with gr.Blocks() as demo:
                 outputs=fb_response
             )
 
-
-demo.launch(server_name="0.0.0.0", server_port=7860)
+if __name__ == "__main__":
+    demo.launch(server_name="0.0.0.0", server_port=7860)

@@ -22,7 +22,8 @@ groups:
           summary: "Low User Feedback"
 
       - alert: APIErrorRate
-        expr: rate(summariq_request_count{http_status=~"5.."}[5m]) > 0.1
+        expr: sum(rate(summariq_request_count_total{http_status=~"5.."}[5m]))
+              / sum(rate(summariq_request_count_total[5m])) > 0.1
         for: 1m
         labels:
           severity: critical

@@ -1,52 +1,59 @@
-from fastapi import FastAPI, UploadFile, File, Request, Response
-from fastapi.middleware.cors import CORSMiddleware
-from src.models.summarizer_remote import SummarizerRemote
-from prometheus_client import Counter, Histogram, generate_latest, Gauge
-# from summarizer_local import SummarizerLocal
-from src.extractor.latex_extractor import LatexExtractor
-import tempfile
+import logging
 import os
-from pydantic import BaseModel
-from src.equation_renderer.renderer import latex_to_png_base64
+import tempfile
 import time
-import json
-import gradio as gr
+from functools import lru_cache
+
+from fastapi import FastAPI, File, HTTPException, Request, Response, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
+from pydantic import BaseModel, Field
+
+from src import config
+from src.equation_renderer.renderer import latex_to_png_base64
+from src.extractor.latex_extractor import LatexExtractor
+from src.extractor.pdf_extractor import PdfError, PdfExtractor
+from src.models.summarizer import ModelUnavailable, create_summarizer
+
+logger = logging.getLogger("summariq")
 
 app = FastAPI(
     title="SummarIQ API",
     version="1.0",
-    description="AI-powered summarization system for scientific LaTeX research papers."
+    description="Summarization of scientific papers from LaTeX or PDF files."
 )
 
-## CORS
-app.add_middleware( CORSMiddleware,
-    allow_origins=["*"],allow_credentials=True,
-    allow_methods=["*"],allow_headers=["*"],
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=config.CORS_ORIGINS,
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
 )
 
-##   Prometheus Metrics calculate
+
 @app.middleware("http")
 async def prometheus_metrics(request: Request, call_next):
     start_time = time.time()
     response = await call_next(request)
-    process_time = time.time() - start_time
 
-    REQUEST_LATENCY.labels(
-        endpoint=request.url.path
-    ).observe(process_time)
-
+    # Route path, not the raw URL, so random URLs cannot create endless series.
+    route = request.scope.get("route")
+    endpoint = route.path if route else "unmatched"
+    REQUEST_LATENCY.labels(endpoint=endpoint).observe(time.time() - start_time)
     PREDICTION_COUNTER.labels(
         method=request.method,
-        endpoint=request.url.path,
+        endpoint=endpoint,
         http_status=str(response.status_code)
     ).inc()
 
     return response
 
+
 class FeedbackModel(BaseModel):
     name: str | None = None
-    rating: int
+    rating: int = Field(ge=1, le=5)
     comments: str | None = None
+
 
 PREDICTION_COUNTER = Counter(
     "summariq_request_count",
@@ -90,29 +97,14 @@ FEEDBACK_NO_COMMENTS = Counter(
 
 
 @app.get("/metrics")
-async def metrics():
-    return Response(generate_latest(), media_type="text/plain")
+def metrics():
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
+# Created on first use, so the API starts even when no model is configured.
+get_summarizer = lru_cache(maxsize=1)(create_summarizer)
 
-## MODEL_PATH = "/content/drive/MyDrive/Summar_IQ_T5Model/t5_large"           ## need to change accordingly
-
-## Load summarizer remote model from kaggle ONCE at server startup
-summarizer = SummarizerRemote()
-
-## Load summarizer local model ONCE at server startup
-# summarizer = SummarizerLocal(model_name="t5-small")
-
-## Load LatexExtractor
-extractor = LatexExtractor()
-
-
-##   Equation Render function 
-def get_equation_image(latex: str):
-    """Return raw base64 for a LaTeX equation."""
-    return latex_to_png_base64(latex)
-
-
+EXTRACTORS = {".tex": LatexExtractor(), ".pdf": PdfExtractor()}
 
 
 @app.post("/feedback")
@@ -131,55 +123,56 @@ async def feedback_endpoint(fb: FeedbackModel):
     return {"status": "ok", "msg": "Feedback recorded"}
 
 
-## Summarization Endpoint
-@app.post("/summarize-latex")
-async def summarize_latex(file: UploadFile = File(...)):
-    """
-    Step 1: User uploads .tex file
-    Step 2: Extract LaTeX → JSON (title, authors, sections, equations)
-    Step 3: Summarize abstract
-    Step 4: Summarize sections
-    Step 5: Explain equations
-    Step 6: Return FINAL JSON to user
-    """
+# Plain "def": the work is blocking, so FastAPI runs it in a thread and the
+# server keeps answering other requests.
+@app.post("/summarize")
+def summarize(file: UploadFile = File(...)):
+    """Summarize an uploaded .tex or .pdf paper."""
+    name = os.path.basename(file.filename or "")
+    suffix = os.path.splitext(name)[1].lower()
+    if suffix not in EXTRACTORS:
+        raise HTTPException(415, "Please upload a .tex or .pdf file.")
 
-    ## Save uploaded file temporarily
-
-    with tempfile.NamedTemporaryFile(delete=False, suffix=".tex") as tmp:
-        tmp.write(await file.read())
-        tmp_path = tmp.name
-
-    file_name = os.path.basename(tmp_path)
-
-    ## Extract LaTeX content → JSON
-    paper = extractor.extract_sections_from_file(tmp_path, file_name)
-
-    final_json = summarizer.summarize(paper)
-
-    important_eqs = final_json.get("important_equations", [])
-    enhanced_eqs = []
-
-    for idx, eq_item in enumerate(important_eqs, start=1):
-
-        latex_code = eq_item["equation"]
-        raw_b64 = get_equation_image(latex_code)
-        enhanced_eqs.append({
-            "equation_number": idx,
-            "latex": latex_code,
-            "raw_image_base64": raw_b64
-        })
-
-    final_json["important_equations"] = enhanced_eqs
+    limit = config.MAX_UPLOAD_MB * 1024 * 1024
+    data = file.file.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(413, f"The file is larger than {config.MAX_UPLOAD_MB} MB.")
 
     try:
-        os.remove(tmp_path)
-    except:
-        pass
+        summarizer = get_summarizer()
+        paper = _extract(data, suffix, name)
+        result = summarizer.summarize(paper)
+    except PdfError as e:
+        raise HTTPException(422, str(e)) from e
+    except ModelUnavailable as e:
+        logger.exception("Model unavailable")
+        raise HTTPException(503, str(e)) from e
 
-    return final_json
+    result["important_equations"] = [
+        {
+            "equation_number": i,
+            "latex": item["equation"],
+            "raw_image_base64": latex_to_png_base64(item["equation"]),
+        }
+        for i, item in enumerate(result.get("important_equations", []), start=1)
+    ]
+    result["source_type"] = suffix[1:]
+    result["ocr_pages"] = paper.get("ocr_pages", [])
+    return result
+
+
+# Old name, kept so existing clients keep working.
+app.post("/summarize-latex", include_in_schema=False)(summarize)
+
+
+def _extract(data, suffix, name):
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "paper" + suffix)
+        with open(path, "wb") as f:
+            f.write(data)
+        return EXTRACTORS[suffix].extract_sections_from_file(path, name)
+
 
 @app.get("/")
 def home():
     return {"status": "OK", "message": "SummarIQ API is running!"}
-
-

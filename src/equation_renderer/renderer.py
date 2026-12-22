@@ -3,7 +3,26 @@ import subprocess
 import base64
 import os
 
-def latex_to_png_base64(latex_code: str) -> str:
+# The LaTeX comes from strangers: no shell commands, and no reading or writing
+# files outside the temporary directory.
+TEX_ENV = {**os.environ, "openin_any": "p", "openout_any": "p"}
+TIMEOUT = 20
+
+
+def _run(command, cwd):
+    """Return False when the tool is missing or takes too long."""
+    try:
+        subprocess.run(
+            command, cwd=cwd, env=TEX_ENV, timeout=TIMEOUT,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return False
+    return True
+
+
+def latex_to_png_base64(latex_code: str) -> str | None:
     """
     Convert ANY latex equation → PNG → base64
     Supports: xymatrix, amsmath, diagrams, etc.
@@ -35,24 +54,21 @@ def latex_to_png_base64(latex_code: str) -> str:
             f.write(TEX_TEMPLATE)
 
         # compile latex into pdf
-        subprocess.run(
-            ["pdflatex", "-interaction=nonstopmode", tex_file],
-            cwd=tmpdir,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL
+        ran = _run(
+            ["pdflatex", "-no-shell-escape", "-interaction=nonstopmode", "eq.tex"],
+            tmpdir,
         )
 
-        if not os.path.exists(pdf_file):
+        if not ran or not os.path.exists(pdf_file):
             return None
 
         # pdf → png
-        subprocess.run(
+        ran = _run(
             ["convert", "-density", "300", pdf_file, "-quality", "100", png_file],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL
+            tmpdir,
         )
 
-        if not os.path.exists(png_file):
+        if not ran or not os.path.exists(png_file):
             return None
 
         # read image bytes → base64

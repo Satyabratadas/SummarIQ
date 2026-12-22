@@ -246,51 +246,35 @@ pyproject.toml         one pinned dependency source, ruff + pytest config
 
 ## 7. Roadmap
 
-Each phase ends with something that runs and a number that improved.
+Each phase ends with something that runs. A small public version ships early, and
+evaluation then guides the improvements.
 
-**Phase 0 — Hygiene (1–2 days)**
-- Revoke the ngrok token; strip notebook outputs; add `nbstripout`.
-- `.gitignore` for `__pycache__`, data, env files; remove tracked caches.
-- `pyproject.toml` with pinned deps, `ruff`, `pytest`, GitHub Actions.
-- Move to the package layout; delete the duplicated summarizer; settings module.
-- Mount `alert_rules.yml`; remove the constant confidence gauge.
-- Correct the README so it only claims what works.
-- *Done when:* `docker compose up` works from a clean clone and CI is green.
+**Phase 1 — Cleanup and PDF input (done)**
+- PDF upload with OCR for scanned pages; one `/summarize` endpoint.
+- One summarizer with remote and local backends; settings from the environment.
+- Upload checks, timeouts, sandboxed LaTeX rendering, tests and CI.
+- Fixed alerts and dashboard queries; secret removed from the notebook.
 
-**Phase 1 — Evaluation set and baseline (about a week)**
-- Paired PDF + LaTeX fetch script, manifest, frozen splits.
-- Eval harness with the metrics in section 5.
-- Record the current pipeline's scores as the baseline to beat.
-- *Done when:* one command prints the baseline table.
+Sections 2.1 to 2.4 describe the project before this phase.
 
-**Phase 2 — Ingestion (1–2 weeks)**
-- `Paper` schema; proper LaTeX parser with multi-file projects.
-- arXiv ID input.
-- Benchmark PDF parsers on the paired set; integrate the winner.
-- *Done when:* PDF parsing reaches the agreed section-F1 and equation-recall
-  targets on `dev`, and all three inputs return the same schema.
+**Phase 2 — Small public version**
+- arXiv link or ID as input, using the LaTeX source when it exists.
+- LLM backend with structured output, replacing T5-small as the default.
+- Results cached per paper, so each paper is processed once.
+- Equations rendered in the browser instead of with `pdflatex`.
+- *Done when:* a stranger can paste an arXiv link on a public URL and get a summary.
 
-**Phase 3 — Summary quality (1–2 weeks)**
-- `Summarizer` interface, LLM backend, long-input seq2seq baseline.
-- Section-aware pipeline with structured, cited output.
-- New equation ranking and explanations; faithfulness check.
-- *Done when:* faithfulness and rubric scores clearly beat the Phase 1 baseline
-  on `test`, with a comparison table across backends.
+**Phase 3 — Trust**
+- Each summary point links to its source passage.
+- Equation X-ray: click a symbol to see its meaning and where it was defined.
+- Evaluation set (section 4) and a score table against the T5 baseline.
 
-**Phase 4 — Production serving (1–2 weeks)**
-- Async jobs, caching, database, feedback storage.
-- Auth, rate limits, upload validation, timeouts.
-- Slim multi-stage image, health checks, per-stage metrics and cost tracking,
-  dashboards and alerts that reflect them.
-- Deploy to one cloud target with a public demo URL.
-- *Done when:* a stranger can submit an arXiv ID on the hosted demo and get a
-  result, and a failed job is visible on the dashboard.
+**Phase 4 — Equations from PDFs**
+- Benchmark formula-aware PDF parsers on the paired set; integrate the winner.
 
-**Phase 5 — Product polish**
-- Side-by-side reader: summary on the left, source passage highlighted on click.
-- Export to Markdown / BibTeX note; shareable result links.
-- Multi-paper comparison and "what is new versus paper X".
-- Use stored feedback to pick evaluation cases and prompt changes.
+**Phase 5 — Growth**
+- Beginner / student / expert levels, paper comparison, stored feedback,
+  shareable links, export.
 
 ## 8. Decisions still open
 

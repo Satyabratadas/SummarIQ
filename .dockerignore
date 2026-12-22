@@ -1,11 +1,12 @@
-__pycache__/
+.git
+.github
+**/__pycache__/
+**/.env
 Notebooks/
 App design/
-Project Report/
+documentation/
+monitoring/
+tests/
+src/data/
 *.ipynb
 *.pdf
-*.png
-*.jpg
-*.jpeg
-Dockerfile
-.git

@@ -27,7 +27,7 @@
             "datasource": {"type": "prometheus", "uid": "Prometheus"},
             "targets": [
             {
-                "expr": "sum(rate(summariq_request_count[1m]))",
+                "expr": "sum(rate(summariq_request_count_total[1m]))",
                 "refId": "A"
             }
             ],
@@ -63,7 +63,7 @@
             "datasource": {"type": "prometheus", "uid": "Prometheus"},
             "targets": [
             {
-                "expr": "sum by (http_status) (summariq_request_count)",
+                "expr": "sum by (http_status) (summariq_request_count_total)",
                 "refId": "A"
             }
             ],

@@ -1,9 +1,9 @@
-# import torch
-
-# from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
-import requests
 import re
-from prometheus_client import Counter, Gauge
+
+import requests
+from prometheus_client import Counter
+
+from src import config
 
 PREDICTION_COUNTER = Counter(
     "summariq_predictions_total",
@@ -11,17 +11,16 @@ PREDICTION_COUNTER = Counter(
     ["prediction_type"]
 )
 
-CONFIDENCE_GAUGE = Gauge(
-    "summariq_prediction_confidence",
-    "Confidence score of the summarizer prediction"
-)
+
+class ModelUnavailable(RuntimeError):
+    """The summarization model cannot be reached or loaded."""
 
 
-class SummarizerRemote:
+class Summarizer:
+    """Shared pipeline. Subclasses only decide where T5 runs."""
 
-    def __init__(self, model_path="google-t5/t5-small"):
-
-        self.NGROK_URL = "https://lakisha-deltaic-conception.ngrok-free.dev"
+    def t5_generate(self, prompt, max_len=150):
+        raise NotImplementedError
 
     ##  EQUATION SCORING
     
@@ -85,20 +84,6 @@ class SummarizerRemote:
         cleaned["sections"] = cleaned_secs
         return cleaned
 
-    ## T5 GENERATE 
-
-    def t5_generate(self, prompt, max_len=150):
-         ## use kaggle T5 api
-        url = self.NGROK_URL + "/generate"
-        res = requests.post(url, json={"prompt": prompt})
-        try:
-            return res.json().get("text", "")
-        except:
-            print("Remote server error:", res.text)
-            return ""
-
-   
-
     ## Remove summary promt after summarise the chunk
     def strip_prompt_artifacts(self, text):
         patterns = [
@@ -152,9 +137,7 @@ class SummarizerRemote:
         )
         abs_summary = self.t5_generate(prompt)
 
-        # PROMETHEUS METRICS HERE
         PREDICTION_COUNTER.labels("abstract_summary").inc()
-        CONFIDENCE_GAUGE.set(1.0)   # static for now
 
         return self.strip_prompt_artifacts(abs_summary)
 
@@ -192,9 +175,7 @@ class SummarizerRemote:
         section_text = sec["content"]
         summary = self.summarize_section_t5(section_text)
 
-        # PROMETHEUS METRICS HERE
-        PREDICTION_COUNTER.labels("abstract_summary").inc()
-        CONFIDENCE_GAUGE.set(1.0)   # static for now
+        PREDICTION_COUNTER.labels("section_summary").inc()
         return {
             "section_name": section_name,
             "summary": summary
@@ -234,17 +215,16 @@ class SummarizerRemote:
         equations = paper.get("equations", [])
 
         important_top5 = self.get_top5_from_extracted(equations)
-        PREDICTION_COUNTER.labels("abstract_summary").inc()
-        CONFIDENCE_GAUGE.set(1.0)   # static for now
 
-        abstract_summary = self.summarize_abstract(cleaned_paper)
+        abstract_summary = ""
+        if cleaned_paper["abstract"]:
+            abstract_summary = self.summarize_abstract(cleaned_paper)
 
         section_summaries = []
         for sec in cleaned_paper["sections"]:
             section_summaries.append(self.summarize_section(sec))
 
         PREDICTION_COUNTER.labels("final_summary").inc()
-        CONFIDENCE_GAUGE.set(1.0)
 
         final_json = self.build_final_json(
             abstract_summary=abstract_summary,
@@ -254,3 +234,55 @@ class SummarizerRemote:
         )
 
         return final_json
+
+
+class RemoteSummarizer(Summarizer):
+    """Calls the model server (see src/summarizer_kaggle.py)."""
+
+    def __init__(self, url=config.MODEL_URL, timeout=config.MODEL_TIMEOUT):
+        if not url:
+            raise ModelUnavailable("SUMMARIQ_MODEL_URL is not set.")
+        self.url = url
+        self.timeout = timeout
+
+    def t5_generate(self, prompt, max_len=150):
+        try:
+            res = requests.post(
+                self.url + "/generate", json={"prompt": prompt}, timeout=self.timeout
+            )
+            res.raise_for_status()
+            return res.json()["text"]
+        except (requests.RequestException, ValueError, KeyError) as e:
+            raise ModelUnavailable("The model server is not responding.") from e
+
+
+class LocalSummarizer(Summarizer):
+    """Runs T5 in this process. Needs requirements-local.txt."""
+
+    def __init__(self, model_name=config.MODEL_NAME):
+        try:
+            from transformers import T5ForConditionalGeneration, T5Tokenizer
+        except ImportError as e:
+            raise ModelUnavailable(
+                "No model is configured: set SUMMARIQ_MODEL_URL or install "
+                "requirements-local.txt."
+            ) from e
+        self.tokenizer = T5Tokenizer.from_pretrained(model_name)
+        self.model = T5ForConditionalGeneration.from_pretrained(model_name)
+
+    def t5_generate(self, prompt, max_len=150):
+        inputs = self.tokenizer(
+            prompt, return_tensors="pt", truncation=True, max_length=512
+        )
+        out_ids = self.model.generate(
+            inputs["input_ids"], num_beams=4, max_length=max_len, do_sample=False
+        )
+        return self.tokenizer.decode(out_ids[0], skip_special_tokens=True)
+
+
+def create_summarizer():
+    if config.BACKEND == "remote":
+        return RemoteSummarizer()
+    if config.BACKEND == "local":
+        return LocalSummarizer()
+    raise ModelUnavailable(f"Unknown SUMMARIQ_BACKEND: {config.BACKEND!r}")

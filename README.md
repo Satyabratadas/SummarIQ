@@ -1,10 +1,13 @@
 ## 🚀 **SummarIQ – AI-Powered Scientific Paper Summarizer**
 **Extract** • **Understand** • **Summarize** • **Visualize (PDF + LaTeX)**
-SummarIQ is an AI-powered system designed to summarize scientific research papers written in PDF or LaTeX. It extracts sections, equations, metadata, and produces structured summaries using transformer-based models like **T5-small** and **BART-large**.
+SummarIQ summarizes scientific papers from **PDF** or **LaTeX** files. It extracts the title, abstract and sections, summarizes each part with **T5-small**, and shows the key equations of LaTeX papers. Scanned PDFs are read with OCR.
+
+> **Status:** a prototype being turned into a real product. See [PROJECT.md](PROJECT.md) for known limits and the plan.
 
 This project includes:
 
--  **AI summarization models (T5, BART)**
+-  **PDF input, with OCR for scanned pages**
+-  **Summarization with T5-small** (BART was fine-tuned in the notebooks but is not served)
 -  **LaTeX equation extraction & rendering**
 -  **FastAPI backend**
 -  **Gradio UI**
@@ -25,121 +28,37 @@ Watch the system in action:
 
 ## Project Structure
 ```
-├── App design
-│   ├── Purple Pink Gradient Login Page Mobile Prototype (3)
-│   │   ├── 1.jpg
-│   │   ├── 2.jpg
-│   │   └── 3.jpg
-│   ├── Screen_1.png
-│   ├── Screen_2.png
-│   └── Screen_3.png
-├── deployment
-│   ├── docker-compose.yml
-│   ├── Dockerfile
-│   └── gradio_app.py
-├── documentation
-│   ├── plot_images
-│   │   ├── Architechture_diagram.png
-│   │   ├── fairness_explainability.png
-│   │   ├── githubrepo.png
-│   │   ├── sample_equation_output.png
-│   │   ├── sample_summary_output.png
-│   │   └── shap_summary.png
-│   ├── Poster.pdf
-│   ├── Project_report.pdf
-│   └── SummarIQ_project_template.pdf
-├── monitoring
-│   ├── grafana
-│   │   └── summariq_graphana_dashboard.json
-│   ├── metrices_report
-│   │   ├── metrics_report_valset.csv
-│   │   ├── monitoring_images
-│   │   │   ├── cpu_usage.png
-│   │   │   ├── Fairlear_matrices.png
-│   │   │   ├── feedback_latest_rating.png
-│   │   │   ├── feedback_no_comments_total.png
-│   │   │   ├── feedback_rating.png
-│   │   │   ├── feedback_total.png
-│   │   │   ├── feedback_with_comments_total.png
-│   │   │   ├── localhost_metrices_log.png
-│   │   │   ├── request_count.png
-│   │   │   ├── request_latency_seconds.png
-│   │   │   └── shap_values.png
-│   │   └── structured_summary.csv
-│   └── prometheus
-│       ├── alert_rules.yml
-│       └── prometheus.yml
-├── Notebooks
-│   ├── bart_train.ipynb
-│   ├── kaggle_server_run.ipynb
-│   ├── risk_management.ipynb
-│   ├── t5_model_test.ipynb
-│   ├── test_summarize.ipynb
-│   ├── test_t5_small.ipynb
-│   ├── training.ipynb
-│   └── valset_test.ipynb
-├── README.md
-├── requirements_projects.txt
-├── requirements.txt
 ├── src
-    ├── __pycache__
-    │   └── app.cpython-310.pyc
-    ├── app.py
-    ├── data
-    │   ├── latex_extracted.json
-    │   └── Test_pdf
-    │       ├── 2404.08534v2.pdf
-    │       ├── sm.pdf
-    │       ├── sm.tex
-    │       ├── Tower_V3.tex
-    │       └── tower.pdf
-    ├── equation_renderer
-    │   ├── __pycache__
-    │   │   ├── app.cpython-310.pyc
-    │   │   ├── eqapp.cpython-310.pyc
-    │   │   ├── quicklatex_app.cpython-310.pyc
-    │   │   ├── quicklatex_renderer.cpython-310.pyc
-    │   │   └── renderer.cpython-310.pyc
-    │   ├── eqapp.py
-    │   └── renderer.py
-    ├── extractor
-    │   ├── __pycache__
-    │   │   └── latex_extractor.cpython-310.pyc
-    │   ├── extract_usingcv.py
-    │   └── latex_extractor.py
-    ├── models
-    │   ├── __pycache__
-    │   │   └── summarizer_remote.cpython-310.pyc
-    │   └── summarizer_remote.py
-    ├── summarizer_kaggle.py
-    ├── summarizer_local.py
-    └── utils
-        ├── load_data.py
-        └── response_server
-            ├── api_response.json
-            └── response_without_T5server.json
-
+│   ├── app.py                 FastAPI app
+│   ├── config.py              settings from environment variables
+│   ├── extractor/             pdf_extractor.py (text + OCR), latex_extractor.py
+│   ├── models/summarizer.py   summarization, remote or local T5
+│   ├── equation_renderer/     LaTeX equation to image
+│   └── summarizer_kaggle.py   model server, run on a GPU machine
+├── deployment                 Dockerfile, docker-compose.yml, Gradio UI
+├── monitoring                 Prometheus and Grafana config, past reports
+├── tests
+├── Notebooks                  training and experiments
+├── documentation              report, poster, figures
+└── App design                 iOS prototype screens
 ```
 
 ## Features
 
-### AI Summarization
+### What each input supports
 
-- T5-small (fast, lightweight)
-- BART-large (high accuracy)
-- Section-wise summarization
-- Handles long scientific text
+| | LaTeX (.tex) | PDF with text | Scanned PDF |
+|---|---|---|---|
+| Title, abstract, sections | Yes | Yes | Yes, with OCR errors |
+| Authors | Yes | No | No |
+| Equations | Yes | No | No |
 
-### LaTeX Equation Handling
-
-- Detects inline & block equations
-- Renders equations as images
-- Ranks important equations
+A PDF can have up to 100 pages, of which 20 can be scans.
 
 ### FastAPI Backend
 
-- ```/summarize-latex``` endpoint
-- PDF/LaTeX processing
+- ```/summarize``` endpoint for `.pdf` and `.tex`
+- Upload size and type checks
 - JSON structured output
 
 ### Gradio UI
@@ -177,25 +96,27 @@ source venv/bin/activate
 ```
 
 ### 3. Install dependencies
-This project uses two separate requirements files:
+Python 3.11 or newer is required.
+```
+pip install -r requirements-dev.txt
+```
+Also install [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html) for scanned PDFs. Equation images need `pdflatex`, ImageMagick and Ghostscript; without them you still get the LaTeX.
 
-- #### requirements_projects.txt(local development)
-  ```
-  pip install -r requirements_projects.txt
-  ```
-- #### requirements.txt(Docker/production)
-  ```
-  pip install -r requirements.txt
-  ```
+`requirements_projects.txt` is the old environment used by the notebooks.
+
+### 4. Choose where the model runs
+- **Remote:** run `Notebooks/kaggle_server_run.ipynb` with your own `NGROK_AUTHTOKEN`, then set `SUMMARIQ_MODEL_URL` to its public URL.
+- **Local:** `pip install -r requirements-local.txt` and leave `SUMMARIQ_MODEL_URL` empty.
+
+All settings are listed in [.env.example](.env.example).
+
 ## Run with Docker
-- #### Build containers
-  ```
-  docker-compose build
-  ```
-- #### Start services
-  ```
-  docker-compose up
-  ```
+Docker uses the remote model.
+```
+cp .env.example deployment/.env    # then set SUMMARIQ_MODEL_URL
+cd deployment
+docker compose up --build
+```
 This starts:
 - **FastAPI** → http://localhost:8000
 - **Gradio UI** → http://localhost:7860
@@ -205,25 +126,29 @@ This starts:
 ## Run Locally (without Docker)
 ### Start FastAPI server
 ```
-uvicorn app:app --reload --port 8000
+uvicorn src.app:app --reload --port 8000
 ```
 ## Start Gradio UI
 ```
-python gradio_app.py
+python deployment/gradio_app.py
 ```
 
 ## API Usage
 ### Endpoint
 ```
-POST /summarize-latex
+POST /summarize
 ```
 ### Example (cURL)
 ```
-curl -X POST -F "file=@sample.tex" http://localhost:8000/summarize-latex
+curl -X POST -F "file=@paper.pdf" http://localhost:8000/summarize
 ```
 ### Output Example
+See [api_response.json](src/utils/response_server/api_response.json).
+
+## Tests
 ```
-utils/response_server/api_response.json
+pytest
+ruff check .
 ```
 
 ## Model Pipeline
@@ -231,7 +156,7 @@ utils/response_server/api_response.json
 - Receive LaTeX/PDF
 - Extract sections & equations
 - Preprocess scientific text
-- Summarize using T5/BART
+- Summarize using T5
 - Produce structured JSON output
 - Render LaTeX equations
 - Display summary in Gradio / iOS UI
@@ -242,7 +167,6 @@ Metrics collected:
 - Total requests
 - Feedback count ```summariq_feedback_total```
 - CPU/RAM usage
-- Docker container performance
 - Error rates
 Dashboards:
 - Grafana → http://localhost:3000
@@ -266,6 +190,3 @@ Powered by SwiftUI (planned for Phase 2 deployment).
 - Advanced Grafana dashboards
 - Semantic equation understanding
 - User accounts + authentication
-  
-
-
