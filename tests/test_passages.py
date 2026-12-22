@@ -1,0 +1,45 @@
+import pytest
+
+from src.extractor.latex_extractor import LatexExtractor, readable
+from src.extractor.pdf_extractor import PdfExtractor
+from src.passages import MAX_CHARS, check_claim, number_passages
+
+
+def test_pdf_passages_know_their_page():
+    paper = PdfExtractor().extract_sections_from_file("src/data/Test_pdf/tower.pdf", "x")
+    passages = number_passages(paper)
+    assert [p["id"] for p in passages] == list(range(1, len(passages) + 1))
+    assert passages[0]["section_name"] == "Abstract"
+    pages = [p["page"] for p in passages[1:]]
+    assert pages == sorted(pages) and pages[0] == 1 and pages[-1] > 4
+
+
+def test_latex_passages_expand_macros():
+    source = (
+        r"\newcommand{\R}{\mathbb{R}}\begin{document}\section{One}"
+        "\nFirst point about $\\R$.\n\n" + "Long sentence here. " * 200
+    )
+    passages = number_passages(LatexExtractor().extract(source, "x"))
+    assert passages[0]["display"].startswith(r"First point about $\mathbb{R}$.")
+    assert len(passages) > 3
+    assert all(len(p["text"]) <= MAX_CHARS for p in passages)
+
+
+def test_readable():
+    text = readable(
+        r"\begin{theorem}\label{t} Let $x<1$ \emph{be} 5\% \cite{a,b} by \eqref{e}."
+        r"\subsection{Next}"
+        r"\[ y = 2 \]\end{theorem}"
+    )
+    assert text == "Theorem: Let $x<1$ be 5% [citation] by [ref]. Next. $$y = 2$$"
+
+
+@pytest.mark.parametrize("claim, source, warns", [
+    ("It scores 28.4.", "a score of 28.4 points", False),
+    ("It scores 28.5.", "a score of 28.4 points", True),
+    ("It uses 1,000 papers.", "we use 1000 papers", False),
+    ("It uses 1000 papers.", "we use 1{,}000 papers", False),
+    ("It has 3 parts.", "it has three parts", False),
+])
+def test_numbers_are_checked(claim, source, warns):
+    assert bool(check_claim(claim, [{"text": source}])) is warns

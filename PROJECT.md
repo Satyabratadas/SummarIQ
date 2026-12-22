@@ -267,9 +267,10 @@ Sections 2.1 to 2.4 describe the project before this phase.
 - *Done when:* a stranger can paste an arXiv link on a public URL and get a summary.
 
 **Phase 3 — Trust**
-- Each summary point links to its source passage.
-- Equation X-ray: click a symbol to see its meaning and where it was defined.
-- Evaluation set (section 4) and a score table against the T5 baseline.
+- [x] Each summary point links to its source passage; missing sources and
+  numbers are flagged.
+- [ ] Equation X-ray: click a symbol to see its meaning and where it was defined.
+- [ ] Evaluation set (section 4) and a score table against the T5 baseline.
 
 **Phase 4 — Equations from PDFs**
 - Benchmark formula-aware PDF parsers on the paired set; integrate the winner.

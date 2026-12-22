@@ -8,6 +8,7 @@ This project includes:
 
 -  **arXiv, PDF and LaTeX input, with OCR for scanned pages**
 -  **Summaries from any OpenAI-compatible LLM**, with T5-small kept as a baseline
+-  **Click to verify:** every sentence opens to the passage it came from
 -  **Equation extraction, rendered in the browser**
 -  **FastAPI backend**
 -  **Gradio UI**
@@ -33,6 +34,7 @@ Watch the system in action:
 │   ├── arxiv_client.py        metadata, LaTeX source and PDF from arXiv
 │   ├── extractor/             PDF (text + OCR) and LaTeX, with macro expansion
 │   ├── models/                LLM backend and the T5 baseline
+│   ├── passages.py            numbered passages and the check on each statement
 │   ├── storage.py             SQLite: finished summaries, daily limit, feedback
 │   └── summarizer_kaggle.py   model server, run on a GPU machine
 ├── deployment                 Dockerfile, docker-compose.yml, Gradio UI
@@ -54,6 +56,12 @@ Watch the system in action:
 | Equations | Yes, if arXiv has the source | Yes | No | No |
 
 A PDF can have up to 100 pages, of which 20 can be scans.
+
+### Click to verify
+
+The paper is split into numbered passages, and the model must cite them for every sentence. Click a sentence to read its source, with the page number for PDFs. A ⚠️ marks a sentence that cites no passage, or that has a number of two or more digits its source does not contain.
+
+This check is simple. A sentence without a warning can still be wrong, so read the source when it matters. The T5 baseline does not cite sources.
 
 ### FastAPI Backend
 

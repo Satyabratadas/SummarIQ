@@ -67,7 +67,31 @@ def safe_math(latex):
     return latex.replace("<", r"\lt ").replace(">", r"\gt ")
 
 
+def claims(value, passages):
+    """Each statement opens to show the passages it came from."""
+    if isinstance(value, str):  # T5 baseline: no sources
+        return safe(value)
+    return "\n".join(claim(c, passages) for c in value)
+
+
+def claim(item, passages):
+    # One HTML block without blank lines, so Markdown leaves it alone.
+    mark = " ⚠️" if item["warning"] else ""
+    body = f"<p><b>Check this:</b> {escape(item['warning'])}</p>" if item["warning"] else ""
+    for number in item["sources"]:
+        source = passages[str(number)]
+        place = escape(source["section"])
+        if source["page"]:
+            place += f", page {source['page']}"
+        body += f"<p><b>{place}</b></p><blockquote>{escape(source['text'])}</blockquote>"
+    text = f"{escape(item['text'])}{mark}"
+    return re.sub(
+        r"\s*\n\s*", " ", f"<details><summary>{text}</summary>{body}</details>"
+    )
+
+
 def render(data):
+    passages = data.get("passages", {})
     out = [f"## {safe(data.get('title') or 'Untitled')}"]
     if data.get("authors"):
         out.append(safe(", ".join(data["authors"])))
@@ -79,14 +103,16 @@ def render(data):
     if data.get("truncated"):
         out.append("*This paper is long, so the ends of some sections were not read.*")
 
+    if passages:
+        out.append(
+            "*Click any sentence to see where it comes from. "
+            "⚠️ marks a sentence to check yourself.*"
+        )
+
     for key, heading in PARTS:
         value = data.get(key)
-        if isinstance(value, list):
-            value = "\n".join(f"- {safe(x)}" for x in value)
-        elif value:
-            value = safe(value)
         if value:
-            out += [f"### {heading}", value]
+            out += [f"### {heading}", claims(value, passages)]
 
     equations = data.get("important_equations", [])
     if equations:
@@ -98,7 +124,7 @@ def render(data):
         latex = re.sub(r"\n\s*\n", "\n", safe_math(eq["latex"])).replace("$$", "")
         out.append(f"$$\n{latex}\n$$")
         if eq.get("explanation"):
-            out.append(safe(eq["explanation"]))
+            out.append(claims(eq["explanation"], passages))
         if eq.get("symbols"):
             out.append("\n".join(
                 f"- {safe(s['symbol'])}: {safe(s['meaning'])}" for s in eq["symbols"]
@@ -107,7 +133,10 @@ def render(data):
     if data.get("sections"):
         out.append("### Section by section")
     for section in data.get("sections", []):
-        out += [f"#### {safe(section['section_name'])}", safe(section["section_summary"])]
+        out += [
+            f"#### {safe(section['section_name'])}",
+            claims(section["section_summary"], passages),
+        ]
     return "\n\n".join(out)
 
 
