@@ -1,3 +1,4 @@
+import hashlib
 import logging
 import os
 import tempfile
@@ -9,18 +10,19 @@ from fastapi.middleware.cors import CORSMiddleware
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
 from pydantic import BaseModel, Field
 
-from src import config
-from src.equation_renderer.renderer import latex_to_png_base64
-from src.extractor.latex_extractor import LatexExtractor
+from src import arxiv_client, config, storage
+from src.arxiv_client import ArxivError
+from src.extractor.latex_extractor import LatexError, LatexExtractor, merge_project
 from src.extractor.pdf_extractor import PdfError, PdfExtractor
-from src.models.summarizer import ModelUnavailable, create_summarizer
+from src.models.errors import ModelUnavailable
+from src.models.summarizer import create_summarizer
 
 logger = logging.getLogger("summariq")
 
 app = FastAPI(
     title="SummarIQ API",
     version="1.0",
-    description="Summarization of scientific papers from LaTeX or PDF files."
+    description="Summarization of scientific papers from arXiv, LaTeX or PDF."
 )
 
 app.add_middleware(
@@ -53,6 +55,10 @@ class FeedbackModel(BaseModel):
     name: str | None = None
     rating: int = Field(ge=1, le=5)
     comments: str | None = None
+
+
+class ArxivRequest(BaseModel):
+    paper: str = Field(max_length=300, description="arXiv link or ID")
 
 
 PREDICTION_COUNTER = Counter(
@@ -104,11 +110,15 @@ def metrics():
 # Created on first use, so the API starts even when no model is configured.
 get_summarizer = lru_cache(maxsize=1)(create_summarizer)
 
+# Part of the cache key: raise it when a change should refresh old summaries.
+PIPELINE_VERSION = "2"
+
 EXTRACTORS = {".tex": LatexExtractor(), ".pdf": PdfExtractor()}
 
 
 @app.post("/feedback")
-async def feedback_endpoint(fb: FeedbackModel):
+def feedback_endpoint(fb: FeedbackModel):
+    storage.save_feedback(fb.name, fb.rating, fb.comments)
 
     # Update Prometheus metrics
     FEEDBACK_COUNT.inc()
@@ -138,31 +148,50 @@ def summarize(file: UploadFile = File(...)):
     if len(data) > limit:
         raise HTTPException(413, f"The file is larger than {config.MAX_UPLOAD_MB} MB.")
 
+    return _summarize_cached(
+        hashlib.sha256(data).hexdigest() + suffix,
+        lambda: _extract(data, suffix, name),
+    )
+
+
+# Old name, kept so existing clients keep working.
+app.post("/summarize-latex", include_in_schema=False)(summarize)
+
+
+@app.post("/summarize-arxiv")
+def summarize_arxiv(request: ArxivRequest):
+    """Summarize an arXiv paper, from its LaTeX source when there is one."""
+    try:
+        meta = arxiv_client.fetch_metadata(arxiv_client.parse_id(request.paper))
+    except ArxivError as e:
+        raise HTTPException(422, str(e)) from e
+    return _summarize_cached("arxiv:" + meta.id, lambda: _extract_arxiv(meta))
+
+
+def _summarize_cached(source_key, extract):
     try:
         summarizer = get_summarizer()
-        paper = _extract(data, suffix, name)
+        key = f"{PIPELINE_VERSION}|{summarizer.name}|{source_key}"
+        if cached := storage.get_summary(key):
+            return cached
+
+        paper = extract()
+        if not storage.take_daily_slot():
+            raise HTTPException(
+                429, "Today's limit for new papers is reached. Please come back tomorrow."
+            )
         result = summarizer.summarize(paper)
-    except PdfError as e:
+    except (PdfError, LatexError, ArxivError) as e:
         raise HTTPException(422, str(e)) from e
     except ModelUnavailable as e:
         logger.exception("Model unavailable")
         raise HTTPException(503, str(e)) from e
 
-    result["important_equations"] = [
-        {
-            "equation_number": i,
-            "latex": item["equation"],
-            "raw_image_base64": latex_to_png_base64(item["equation"]),
-        }
-        for i, item in enumerate(result.get("important_equations", []), start=1)
-    ]
-    result["source_type"] = suffix[1:]
+    result["source_type"] = paper["source_type"]
+    result["source_url"] = paper.get("source_url")
     result["ocr_pages"] = paper.get("ocr_pages", [])
+    storage.save_summary(key, result)
     return result
-
-
-# Old name, kept so existing clients keep working.
-app.post("/summarize-latex", include_in_schema=False)(summarize)
 
 
 def _extract(data, suffix, name):
@@ -170,7 +199,26 @@ def _extract(data, suffix, name):
         path = os.path.join(tmp, "paper" + suffix)
         with open(path, "wb") as f:
             f.write(data)
-        return EXTRACTORS[suffix].extract_sections_from_file(path, name)
+        paper = EXTRACTORS[suffix].extract_sections_from_file(path, name)
+    return paper | {"source_type": suffix[1:]}
+
+
+def _extract_arxiv(meta):
+    paper = None
+    if files := arxiv_client.fetch_source(meta.id):
+        try:
+            document = merge_project(files)
+            paper = EXTRACTORS[".tex"].extract(document, meta.id) | {"source_type": "tex"}
+        except LatexError:
+            logger.info("Unusable LaTeX for %s, using the PDF", meta.id)
+    if paper is None:
+        paper = _extract(arxiv_client.fetch_pdf(meta.id), ".pdf", meta.id)
+    return paper | {
+        "title": meta.title,
+        "authors": meta.authors,
+        "abstract_latex": meta.abstract,
+        "source_url": meta.url,
+    }
 
 
 @app.get("/")

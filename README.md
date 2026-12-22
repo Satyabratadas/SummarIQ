@@ -1,20 +1,19 @@
 ## 🚀 **SummarIQ – AI-Powered Scientific Paper Summarizer**
 **Extract** • **Understand** • **Summarize** • **Visualize (PDF + LaTeX)**
-SummarIQ summarizes scientific papers from **PDF** or **LaTeX** files. It extracts the title, abstract and sections, summarizes each part with **T5-small**, and shows the key equations of LaTeX papers. Scanned PDFs are read with OCR.
+Paste an **arXiv link**, or upload a **PDF** or **LaTeX** file, and get a structured summary: the main result, contributions, method, results, limitations, and the key equations with their symbols explained. Scanned PDFs are read with OCR.
 
 > **Status:** a prototype being turned into a real product. See [PROJECT.md](PROJECT.md) for known limits and the plan.
 
 This project includes:
 
--  **PDF input, with OCR for scanned pages**
--  **Summarization with T5-small** (BART was fine-tuned in the notebooks but is not served)
--  **LaTeX equation extraction & rendering**
+-  **arXiv, PDF and LaTeX input, with OCR for scanned pages**
+-  **Summaries from any OpenAI-compatible LLM**, with T5-small kept as a baseline
+-  **Equation extraction, rendered in the browser**
 -  **FastAPI backend**
 -  **Gradio UI**
 -  **Docker deployment**
 -  **Prometheus + Grafana monitoring**
 -  **iOS UI prototypes**
--  **Remote GPU inference (Kaggle)**
 
 ---
 
@@ -31,9 +30,10 @@ Watch the system in action:
 ├── src
 │   ├── app.py                 FastAPI app
 │   ├── config.py              settings from environment variables
-│   ├── extractor/             pdf_extractor.py (text + OCR), latex_extractor.py
-│   ├── models/summarizer.py   summarization, remote or local T5
-│   ├── equation_renderer/     LaTeX equation to image
+│   ├── arxiv_client.py        metadata, LaTeX source and PDF from arXiv
+│   ├── extractor/             PDF (text + OCR) and LaTeX, with macro expansion
+│   ├── models/                LLM backend and the T5 baseline
+│   ├── storage.py             SQLite: finished summaries, daily limit, feedback
 │   └── summarizer_kaggle.py   model server, run on a GPU machine
 ├── deployment                 Dockerfile, docker-compose.yml, Gradio UI
 ├── monitoring                 Prometheus and Grafana config, past reports
@@ -47,17 +47,20 @@ Watch the system in action:
 
 ### What each input supports
 
-| | LaTeX (.tex) | PDF with text | Scanned PDF |
-|---|---|---|---|
-| Title, abstract, sections | Yes | Yes | Yes, with OCR errors |
-| Authors | Yes | No | No |
-| Equations | Yes | No | No |
+| | arXiv link | LaTeX (.tex) | PDF with text | Scanned PDF |
+|---|---|---|---|---|
+| Title, abstract, sections | Yes | Yes | Yes | Yes, with OCR errors |
+| Authors | Yes | Yes | No | No |
+| Equations | Yes, if arXiv has the source | Yes | No | No |
 
 A PDF can have up to 100 pages, of which 20 can be scans.
 
 ### FastAPI Backend
 
-- ```/summarize``` endpoint for `.pdf` and `.tex`
+- ```/summarize-arxiv``` for an arXiv link or ID
+- ```/summarize``` for `.pdf` and `.tex` files
+- Each paper is processed once, then served from the cache
+- Daily limit on new papers, to protect the LLM quota
 - Upload size and type checks
 - JSON structured output
 
@@ -100,20 +103,20 @@ Python 3.11 or newer is required.
 ```
 pip install -r requirements-dev.txt
 ```
-Also install [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html) for scanned PDFs. Equation images need `pdflatex`, ImageMagick and Ghostscript; without them you still get the LaTeX.
+Also install [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html) for scanned PDFs.
 
 `requirements_projects.txt` is the old environment used by the notebooks.
 
-### 4. Choose where the model runs
-- **Remote:** run `Notebooks/kaggle_server_run.ipynb` with your own `NGROK_AUTHTOKEN`, then set `SUMMARIQ_MODEL_URL` to its public URL.
-- **Local:** `pip install -r requirements-local.txt` and leave `SUMMARIQ_MODEL_URL` empty.
+### 4. Connect a model
+Set `SUMMARIQ_LLM_URL`, `SUMMARIQ_LLM_API_KEY` and `SUMMARIQ_LLM_MODEL` for any OpenAI-compatible API, such as Gemini, Groq or a local Ollama.
+
+The T5 baseline is still available with `SUMMARIQ_BACKEND=local` (after `pip install -r requirements-local.txt`), or `remote` for a server started from `Notebooks/kaggle_server_run.ipynb`.
 
 All settings are listed in [.env.example](.env.example).
 
 ## Run with Docker
-Docker uses the remote model.
 ```
-cp .env.example deployment/.env    # then set SUMMARIQ_MODEL_URL
+cp .env.example deployment/.env    # then fill in the SUMMARIQ_LLM_ values
 cd deployment
 docker compose up --build
 ```
@@ -134,32 +137,17 @@ python deployment/gradio_app.py
 ```
 
 ## API Usage
-### Endpoint
 ```
-POST /summarize
+curl -H 'Content-Type: application/json' -d '{"paper": "1706.03762"}' http://localhost:8000/summarize-arxiv
+curl -F "file=@paper.pdf" http://localhost:8000/summarize
 ```
-### Example (cURL)
-```
-curl -X POST -F "file=@paper.pdf" http://localhost:8000/summarize
-```
-### Output Example
-See [api_response.json](src/utils/response_server/api_response.json).
+Interactive documentation is at http://localhost:8000/docs.
 
 ## Tests
 ```
 pytest
 ruff check .
 ```
-
-## Model Pipeline
-
-- Receive LaTeX/PDF
-- Extract sections & equations
-- Preprocess scientific text
-- Summarize using T5
-- Produce structured JSON output
-- Render LaTeX equations
-- Display summary in Gradio / iOS UI
 
 ## Monitoring (Prometheus + Grafana)
 Metrics collected:

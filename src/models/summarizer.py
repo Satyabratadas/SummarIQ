@@ -4,6 +4,8 @@ import requests
 from prometheus_client import Counter
 
 from src import config
+from src.models.errors import ModelUnavailable
+from src.models.llm_summarizer import LlmSummarizer
 
 PREDICTION_COUNTER = Counter(
     "summariq_predictions_total",
@@ -12,41 +14,11 @@ PREDICTION_COUNTER = Counter(
 )
 
 
-class ModelUnavailable(RuntimeError):
-    """The summarization model cannot be reached or loaded."""
-
-
 class Summarizer:
-    """Shared pipeline. Subclasses only decide where T5 runs."""
+    """T5 baseline, shared pipeline. Subclasses only decide where T5 runs."""
 
     def t5_generate(self, prompt, max_len=150):
         raise NotImplementedError
-
-    ##  EQUATION SCORING
-    
-    def score_equation(self, eq):
-        score = 0
-
-        if any(sym in eq for sym in ["=", ":", "+", "-", "*", "^", "_"]):
-            score += 2
-        if "f" in eq or "F" in eq:
-            score += 2
-        if "I_f" in eq:
-            score += 3
-        if "K_X" in eq:
-            score += 3
-        if "P^" in eq or "P_" in eq:
-            score += 2
-        if any(v in eq for v in ["x", "y", "z"]):
-            score += 1
-
-        score += min(len(eq) // 40, 2)
-        return score
-
-    def get_top5_from_extracted(self, equations):
-        scored = [(eq, self.score_equation(eq)) for eq in equations]
-        scored_sorted = sorted(scored, key=lambda x: x[1], reverse=True)
-        return [eq for eq, score in scored_sorted[:5]]
 
     ##      CLEAN TEXT 
 
@@ -191,10 +163,9 @@ class Summarizer:
             })
 
         important_equations = []
-        for i, eq in enumerate(important_top5, 1):
+        for eq in important_top5:
             important_equations.append({
-                "equation_no": f"Equation {i}",
-                "equation": eq
+                "latex": eq
             })
 
         final_json = {
@@ -214,7 +185,7 @@ class Summarizer:
 
         equations = paper.get("equations", [])
 
-        important_top5 = self.get_top5_from_extracted(equations)
+        important_top5 = equations[:5]  # already ranked by the extractor
 
         abstract_summary = ""
         if cleaned_paper["abstract"]:
@@ -243,6 +214,7 @@ class RemoteSummarizer(Summarizer):
         if not url:
             raise ModelUnavailable("SUMMARIQ_MODEL_URL is not set.")
         self.url = url
+        self.name = "t5-remote"
         self.timeout = timeout
 
     def t5_generate(self, prompt, max_len=150):
@@ -267,6 +239,7 @@ class LocalSummarizer(Summarizer):
                 "No model is configured: set SUMMARIQ_MODEL_URL or install "
                 "requirements-local.txt."
             ) from e
+        self.name = f"local:{model_name}"
         self.tokenizer = T5Tokenizer.from_pretrained(model_name)
         self.model = T5ForConditionalGeneration.from_pretrained(model_name)
 
@@ -281,6 +254,8 @@ class LocalSummarizer(Summarizer):
 
 
 def create_summarizer():
+    if config.BACKEND == "llm":
+        return LlmSummarizer()
     if config.BACKEND == "remote":
         return RemoteSummarizer()
     if config.BACKEND == "local":

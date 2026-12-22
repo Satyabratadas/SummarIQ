@@ -5,10 +5,17 @@ services:
       dockerfile: deployment/Dockerfile
     container_name: summar-iq-api
     environment:
+      SUMMARIQ_LLM_URL: ${SUMMARIQ_LLM_URL:-}
+      SUMMARIQ_LLM_API_KEY: ${SUMMARIQ_LLM_API_KEY:-}
+      SUMMARIQ_LLM_MODEL: ${SUMMARIQ_LLM_MODEL:-}
+      SUMMARIQ_LLM_MAX_CHARS: ${SUMMARIQ_LLM_MAX_CHARS:-120000}
+      SUMMARIQ_DAILY_LIMIT: ${SUMMARIQ_DAILY_LIMIT:-50}
       SUMMARIQ_MODEL_URL: ${SUMMARIQ_MODEL_URL:-}
       SUMMARIQ_BACKEND: ${SUMMARIQ_BACKEND:-}
       SUMMARIQ_MAX_UPLOAD_MB: ${SUMMARIQ_MAX_UPLOAD_MB:-20}
       SUMMARIQ_CORS_ORIGINS: ${SUMMARIQ_CORS_ORIGINS:-http://localhost:7860}
+    volumes:
+      - summariq-data:/data
     ports:
       - "8000:8000"
     restart: always
@@ -68,4 +75,5 @@ services:
   #   restart: always
 
 volumes:
+  summariq-data:
   grafana-storage:

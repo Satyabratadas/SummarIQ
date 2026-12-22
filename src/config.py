@@ -8,10 +8,24 @@ def _list(name, default):
 
 # Base URL of the server started by Notebooks/kaggle_server_run.ipynb.
 MODEL_URL = os.getenv("SUMMARIQ_MODEL_URL", "").rstrip("/")
-# "remote" calls MODEL_URL; "local" runs T5 in this process.
-BACKEND = os.getenv("SUMMARIQ_BACKEND") or ("remote" if MODEL_URL else "local")
+
+# Any OpenAI-compatible chat API.
+LLM_URL = os.getenv("SUMMARIQ_LLM_URL", "").rstrip("/")
+LLM_API_KEY = os.getenv("SUMMARIQ_LLM_API_KEY", "")
+LLM_MODEL = os.getenv("SUMMARIQ_LLM_MODEL", "")
+LLM_TIMEOUT = float(os.getenv("SUMMARIQ_LLM_TIMEOUT", "180"))
+LLM_MAX_CHARS = int(os.getenv("SUMMARIQ_LLM_MAX_CHARS", "120000"))
+
+# "llm"; "remote" calls T5 at MODEL_URL; "local" runs T5 in this process.
+BACKEND = os.getenv("SUMMARIQ_BACKEND") or (
+    "llm" if LLM_API_KEY else "remote" if MODEL_URL else "local"
+)
 MODEL_NAME = os.getenv("SUMMARIQ_MODEL_NAME", "google-t5/t5-small")
 MODEL_TIMEOUT = float(os.getenv("SUMMARIQ_MODEL_TIMEOUT", "60"))
 
 MAX_UPLOAD_MB = int(os.getenv("SUMMARIQ_MAX_UPLOAD_MB", "20"))
 CORS_ORIGINS = _list("SUMMARIQ_CORS_ORIGINS", "http://localhost:7860")
+
+DB_PATH = os.getenv("SUMMARIQ_DB_PATH", "data/summariq.db")
+# New papers per day, for all visitors together. Cached papers do not count.
+DAILY_LIMIT = int(os.getenv("SUMMARIQ_DAILY_LIMIT", "50"))
