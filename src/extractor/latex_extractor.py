@@ -1,7 +1,6 @@
 import os
 import re
 import json
-import uuid
 
 class LatexExtractor:
     def __init__(self, folder_path= "data/Test_pdf/sm.tex", output_path="data/latex_extracted.json"):
@@ -21,7 +20,7 @@ class LatexExtractor:
 
     def extract_sections_from_file(self, file_path, file_name):
 
-        with open(file_path, "r", encoding="utf-8") as f:
+        with open(file_path, "r", encoding="utf-8", errors="replace") as f:
             content = f.read()
 
         # --- TITLE ---

@@ -4,7 +4,7 @@ import tarfile
 import hashlib
 
 # Set your save directory ===
-save_dir = "/Applications/AI Systems project Data/Latex_data"   #. set your local dirctory name
+save_dir = os.path.join(os.environ["SUMMARIQ_DATA_DIR"], "Latex_data")
 os.makedirs(save_dir, exist_ok=True)
 
 # Define search queries and number of results ===
@@ -56,7 +56,7 @@ for query in queries:
             # Extract tar.gz directly
 
             with tarfile.open(tar_path, "r:gz") as tar:
-                tar.extractall(path=extract_dir)
+                tar.extractall(path=extract_dir, filter="data")
 
             print(f"Saved to: {extract_dir}\n")
 

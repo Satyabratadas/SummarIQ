@@ -1,0 +1,17 @@
+"""Settings, read from environment variables. See .env.example."""
+import os
+
+
+def _list(name, default):
+    return [x.strip() for x in os.getenv(name, default).split(",") if x.strip()]
+
+
+# Base URL of the server started by Notebooks/kaggle_server_run.ipynb.
+MODEL_URL = os.getenv("SUMMARIQ_MODEL_URL", "").rstrip("/")
+# "remote" calls MODEL_URL; "local" runs T5 in this process.
+BACKEND = os.getenv("SUMMARIQ_BACKEND") or ("remote" if MODEL_URL else "local")
+MODEL_NAME = os.getenv("SUMMARIQ_MODEL_NAME", "google-t5/t5-small")
+MODEL_TIMEOUT = float(os.getenv("SUMMARIQ_MODEL_TIMEOUT", "60"))
+
+MAX_UPLOAD_MB = int(os.getenv("SUMMARIQ_MAX_UPLOAD_MB", "20"))
+CORS_ORIGINS = _list("SUMMARIQ_CORS_ORIGINS", "http://localhost:7860")

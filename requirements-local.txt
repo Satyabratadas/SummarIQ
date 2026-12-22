@@ -1,0 +1,5 @@
+# Only needed for SUMMARIQ_BACKEND=local (runs T5 on this machine).
+-r requirements.txt
+torch
+transformers
+sentencepiece

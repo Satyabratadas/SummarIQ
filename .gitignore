@@ -1,4 +1,10 @@
 .DS_Store
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+.env
 .PDF_data/
 equations_images/
 videos/
