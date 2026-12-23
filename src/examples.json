@@ -1,0 +1,2988 @@
+{
+"version": "8",
+"results": {
+"1412.6980|1711.05101": {
+"steps": [
+{
+"symbol": "g",
+"first": {
+"latex": "g_{t} \\leftarrow\\nabla_{\\theta} f_{t} (\\theta_{t - 1} )",
+"marked": null,
+"original": "g_{t} \\leftarrow\\nabla_{\\theta} f_{t} (\\theta_{t - 1} )",
+"quote": "$g_{t} \\leftarrow\\nabla_{\\theta} f_{t} (\\theta_{t - 1} )$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"latex": "\\textit{\\textbf{g}}_t \\leftarrow \\nabla f_t(\\bm{\\theta}_{t-1})",
+"marked": null,
+"original": "\\textit{\\textbf{g}}_t \\leftarrow \\nabla f_t(\\bm{\\theta}_{t-1})",
+"quote": "$\\textit{\\textbf{g}}_t \\leftarrow \\nabla f_t(\\bm{\\theta}_{t-1})$",
+"passage": 19,
+"skipped": [
+"$\\displaystyle + \\lambda\\bm{\\theta}_{t-1}$"
+],
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "same"
+},
+{
+"symbol": "m",
+"first": {
+"latex": "m_{t} \\leftarrow\\beta_{1} \\cdot m_{t - 1} + (1 - \\beta_{1} ) \\cdot g_{t}",
+"marked": null,
+"original": "m_{t} \\leftarrow\\beta_{1} \\cdot m_{t - 1} + (1 - \\beta_{1} ) \\cdot g_{t}",
+"quote": "$m_{t} \\leftarrow\\beta_{1} \\cdot m_{t - 1} + (1 - \\beta_{1} ) \\cdot g_{t}$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"latex": "\\textit{\\textbf{m}}_t \\leftarrow \\beta_1 \\textit{\\textbf{m}}_{t-1} + (1 - \\beta_1) \\textit{\\textbf{g}}_t",
+"marked": null,
+"original": "\\textit{\\textbf{m}}_t \\leftarrow \\beta_1 \\textit{\\textbf{m}}_{t-1} + (1 - \\beta_1) \\textit{\\textbf{g}}_t",
+"quote": "$\\textit{\\textbf{m}}_t \\leftarrow \\beta_1 \\textit{\\textbf{m}}_{t-1} + (1 - \\beta_1) \\textit{\\textbf{g}}_t$",
+"passage": 19,
+"skipped": [],
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "same"
+},
+{
+"symbol": "v",
+"first": {
+"latex": "v_{t} \\leftarrow\\beta_{2} \\cdot v_{t - 1} + (1 - \\beta_{2} ) \\cdot g_{t}^{2}",
+"marked": null,
+"original": "v_{t} \\leftarrow\\beta_{2} \\cdot v_{t - 1} + (1 - \\beta_{2} ) \\cdot g_{t}^{2}",
+"quote": "$v_{t} \\leftarrow\\beta_{2} \\cdot v_{t - 1} + (1 - \\beta_{2} ) \\cdot g_{t}^{2}$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"latex": "\\textit{\\textbf{v}}_t \\leftarrow \\beta_2 \\textit{\\textbf{v}}_{t-1} + (1 - \\beta_2) \\textit{\\textbf{g}}^2_t",
+"marked": null,
+"original": "\\textit{\\textbf{v}}_t \\leftarrow \\beta_2 \\textit{\\textbf{v}}_{t-1} + (1 - \\beta_2) \\textit{\\textbf{g}}^2_t",
+"quote": "$\\textit{\\textbf{v}}_t \\leftarrow \\beta_2 \\textit{\\textbf{v}}_{t-1} + (1 - \\beta_2) \\textit{\\textbf{g}}^2_t$",
+"passage": 19,
+"skipped": [],
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "same"
+},
+{
+"symbol": "\\hat{m}",
+"first": {
+"latex": "\\hat{m}_{t} \\leftarrow m_{t} / (1 - \\beta_{1}^{t} )",
+"marked": null,
+"original": "\\hat{m}_{t} \\leftarrow m_{t} / (1 - \\beta_{1}^{t} )",
+"quote": "$\\hat{m}_{t} \\leftarrow m_{t} / (1 - \\beta_{1}^{t} )$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"latex": "\\hat{\\textit{\\textbf{m}}}_t \\leftarrow \\textit{\\textbf{m}}_t/(1 - \\beta_1^t)",
+"marked": null,
+"original": "\\hat{\\textit{\\textbf{m}}}_t \\leftarrow \\textit{\\textbf{m}}_t/(1 - \\beta_1^t)",
+"quote": "$\\hat{\\textit{\\textbf{m}}}_t \\leftarrow \\textit{\\textbf{m}}_t/(1 - \\beta_1^t)$",
+"passage": 19,
+"skipped": [],
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "same"
+},
+{
+"symbol": "\\hat{v}",
+"first": {
+"latex": "\\hat{v}_{t} \\leftarrow v_{t} / (1 - \\beta_{2}^{t} )",
+"marked": null,
+"original": "\\hat{v}_{t} \\leftarrow v_{t} / (1 - \\beta_{2}^{t} )",
+"quote": "$\\hat{v}_{t} \\leftarrow v_{t} / (1 - \\beta_{2}^{t} )$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"latex": "\\hat{\\textit{\\textbf{{v}}}}_t \\leftarrow \\textit{\\textbf{v}}_t/(1 - \\beta_2^t)",
+"marked": null,
+"original": "\\hat{\\textit{\\textbf{{v}}}}_t \\leftarrow \\textit{\\textbf{v}}_t/(1 - \\beta_2^t)",
+"quote": "$\\hat{\\textit{\\textbf{{v}}}}_t \\leftarrow \\textit{\\textbf{v}}_t/(1 - \\beta_2^t)$",
+"passage": 19,
+"skipped": [],
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "same"
+},
+{
+"symbol": "\\eta",
+"first": null,
+"second": {
+"latex": "\\eta_t \\leftarrow \\text{SetScheduleMultiplier}(t)",
+"marked": null,
+"original": "\\eta_t \\leftarrow \\text{SetScheduleMultiplier}(t)",
+"quote": "$\\eta_t \\leftarrow \\text{SetScheduleMultiplier}(t)$",
+"passage": 19,
+"skipped": [],
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "added"
+},
+{
+"symbol": "\\theta",
+"first": {
+"latex": "\\theta_{t} \\leftarrow\\theta_{t - 1} - \\alpha\\cdot\\hat{m}_{t} / (\\sqrt{\\hat{v}_{t}} + \\epsilon)",
+"marked": "\\theta \\leftarrow \\theta - \\frac{\\alpha \\hat{m}}{\\epsilon + \\sqrt{\\hat{v}}}",
+"original": "\\theta_{t} \\leftarrow\\theta_{t - 1} - \\alpha\\cdot\\hat{m}_{t} / (\\sqrt{\\hat{v}_{t}} + \\epsilon)",
+"quote": "$\\theta_{t} \\leftarrow\\theta_{t - 1} - \\alpha\\cdot\\hat{m}_{t} / (\\sqrt{\\hat{v}_{t}} + \\epsilon)$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"latex": "\\bm{\\theta}_t \\leftarrow \\bm{\\theta}_{t-1} - \\eta_t \\left( \\alpha \\hat{\\textit{\\textbf{m}}}_t / (\\sqrt{\\hat{\\textit{\\textbf{v}}}_t} + \\epsilon) {\\displaystyle + \\lambda\\bm{\\theta}_{t-1}} \\right)",
+"marked": "\\theta \\leftarrow \\theta - \\frac{\\alpha \\textcolor{#2da44e}{\\eta} \\hat{m}}{\\epsilon + \\sqrt{\\hat{v}}} \\textcolor{#2da44e}{- \\eta \\lambda \\theta}",
+"original": "\\bm{\\theta}_t \\leftarrow \\bm{\\theta}_{t-1} - \\eta_t \\left( \\alpha \\hat{\\textit{\\textbf{m}}}_t / (\\sqrt{\\hat{\\textit{\\textbf{v}}}_t} + \\epsilon) {\\displaystyle + \\lambda\\bm{\\theta}_{t-1}} \\right)",
+"quote": "$\\bm{\\theta}_t \\leftarrow \\bm{\\theta}_{t-1} - \\eta_t \\left( \\alpha \\hat{\\textit{\\textbf{m}}}_t / (\\sqrt{\\hat{\\textit{\\textbf{v}}}_t} + \\epsilon) {\\displaystyle + \\lambda\\bm{\\theta}_{t-1}} \\right)$",
+"passage": 19,
+"skipped": [],
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"changes": [
+{
+"change": "factor added",
+"latex": "\\eta",
+"where": "\\frac{\\alpha \\hat{m}}{\\epsilon + \\sqrt{\\hat{v}}}"
+},
+{
+"change": "term added",
+"latex": "- \\eta \\lambda \\theta",
+"where": null
+}
+],
+"unsure": [],
+"status": "changed"
+}
+],
+"symbols": [
+{
+"status": "different",
+"first": {
+"symbol": "\\lambda",
+"meaning": "\u03b21,t decay exponentially with \u03bb",
+"quote": "Our following theorem holds when the learning rate \u03b1t is decaying at a rate of t\u2212 2 and \ufb01rst moment running average coef\ufb01cient \u03b21,t decay exponentially with \u03bb, that is typically close to 1, e.g.",
+"passage": 19,
+"section": "CONVERGENCE ANALYSIS",
+"page": 4
+},
+"second": {
+"symbol": "\\lambda",
+"meaning": "defines the rate of the weight decay per step",
+"quote": "where $\\lambda$ defines the rate of the weight decay per step and $\\nabla f_t(\\bm{\\theta}_t)$ is the $t$-th batch gradient to be multiplied by a learning rate $\\alpha$.",
+"passage": 16,
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"reason": "The decay of another symbol in the first paper, the weight decay in the second."
+},
+{
+"status": "new",
+"first": null,
+"second": {
+"symbol": "\\eta",
+"meaning": "schedule multiplier",
+"quote": "vector $\\bm{\\theta}_{t=0} \\in {\\rm I R}^n$, first moment vector $\\textit{\\textbf{m}}_{t=0} \\leftarrow \\textit{\\textbf{0}}$, schedule multiplier $\\eta_{t=0} \\in {\\rm I R}$ $t \\leftarrow t + 1$ $\\nabla f_t(\\bm{\\theta}_{t-1}) \\leftarrow \\text{SelectBatch}(\\bm{\\theta}_{t-1})$ select batch and return",
+"passage": 18,
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"reason": "Neither the symbol nor its meaning was found in the first paper."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\theta",
+"meaning": "what the update rule changes",
+"quote": "$\\theta_{t} \\leftarrow\\theta_{t - 1} - \\alpha\\cdot\\hat{m}_{t} / (\\sqrt{\\hat{v}_{t}} + \\epsilon)$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\theta",
+"meaning": "parameter vector",
+"quote": "weight decay/L$_2$ regularization factor $\\lambda \\in {\\rm I R}$ initialize time step $t \\leftarrow 0$, parameter vector $\\bm{\\theta}_{t=0} \\in {\\rm I R}^n$, first moment vector $\\textit{\\textbf{m}}_{t=0} \\leftarrow \\textit{\\textbf{0}}$, schedule multiplier",
+"passage": 18,
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"reason": "Both papers define it as the parameters."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\alpha",
+"meaning": "Stepsize",
+"quote": "Require: \u03b1: Stepsize Require: \u03b21, \u03b22 \u2208 [0, 1): Exponential decay rates for the moment estimates Require: f (\u03b8): Stochastic objective function with parameters \u03b8",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\alpha",
+"meaning": "learning rate",
+"quote": "defines the rate of the weight decay per step and $\\nabla f_t(\\bm{\\theta}_t)$ is the $t$-th batch gradient to be multiplied by a learning rate $\\alpha$.",
+"passage": 16,
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"reason": "Both papers define it as the learning rate."
+},
+{
+"status": "same",
+"first": {
+"symbol": "f",
+"meaning": "Stochastic objective function",
+"quote": "Require: \u03b1: Stepsize Require: \u03b21, \u03b22 \u2208 [0, 1): Exponential decay rates for the moment estimates Require: f (\u03b8): Stochastic objective function with parameters \u03b8 Require: \u03b80: Initial parameter vector m0 \u2190 0 (Initialize 1st moment vector) v0 \u2190 0 (Initialize 2nd moment",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "f",
+"meaning": "batch loss functions",
+"quote": "SGD, it is equivalent to standard L$_2$ regularization: Standard SGD with base learning rate $\\alpha$ executes the same steps on batch loss functions $f_t(\\bm{\\theta})$ with weight decay $\\lambda$ (defined in Equation [ref]) as it executes without weight decay on",
+"passage": 16,
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"reason": "Both papers define it as the objective."
+},
+{
+"status": "same",
+"first": {
+"symbol": "t",
+"meaning": "timestep",
+"quote": "with parameters \u03b8 Require: \u03b80: Initial parameter vector m0 \u2190 0 (Initialize 1st moment vector) v0 \u2190 0 (Initialize 2nd moment vector) t \u2190 0 (Initialize timestep) while \u03b8t not converged do t \u2190 t + 1 gt \u2190 \u2207\u03b8ft(\u03b8t\u22121) (Get gradients w.r.t.",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "t",
+"meaning": "time step",
+"quote": "momentum factor $\\beta_1 \\in {\\rm I R}$, weight decay/L$_2$ regularization factor $\\lambda \\in {\\rm I R}$ initialize time step $t \\leftarrow 0$, parameter vector $\\bm{\\theta}_{t=0} \\in {\\rm I R}^n$, first moment vector $\\textit{\\textbf{m}}_{t=0} \\leftarrow \\textit{\\textbf{0}}$,",
+"passage": 18,
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"reason": "Both papers define it as the time step."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\beta_1",
+"meaning": "decay rate of the moving average $m$",
+"quote": "$m_{t} \\leftarrow\\beta_{1} \\cdot m_{t - 1} + (1 - \\beta_{1} ) \\cdot g_{t}$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\beta_1",
+"meaning": "momentum factor",
+"quote": "and SpringGreenSGD with decoupled weight decay (SGDW), both with momentum given initial learning rate $\\alpha \\in {\\rm I R}$, momentum factor $\\beta_1 \\in {\\rm I R}$, weight decay/L$_2$ regularization factor $\\lambda \\in {\\rm I R}$ initialize time step $t \\leftarrow 0$, parameter vector",
+"passage": 18,
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"reason": "Both papers define it as the first moment decay rate."
+},
+{
+"status": "same",
+"first": {
+"symbol": "m",
+"meaning": "moving average of the gradient $g$",
+"quote": "$m_{t} \\leftarrow\\beta_{1} \\cdot m_{t - 1} + (1 - \\beta_{1} ) \\cdot g_{t}$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "m",
+"meaning": "first moment vector",
+"quote": "initialize time step $t \\leftarrow 0$, parameter vector $\\bm{\\theta}_{t=0} \\in {\\rm I R}^n$, first moment vector $\\textit{\\textbf{m}}_{t=0} \\leftarrow \\textit{\\textbf{0}}$, schedule multiplier $\\eta_{t=0} \\in {\\rm I R}$ $t \\leftarrow t + 1$",
+"passage": 18,
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"reason": "Both papers define it as the first moment."
+},
+{
+"status": "same",
+"first": {
+"symbol": "g",
+"meaning": "gradient of the stochastic objective f",
+"quote": "Let g be the gradient of the stochastic objective f , and we wish to estimate its second raw moment (uncentered variance) using an exponential moving average of the squared",
+"passage": 16,
+"section": "ALGORITHM",
+"page": 3
+},
+"second": {
+"symbol": "g",
+"meaning": "gradient of the log likelihood of the mini batch at time $t$",
+"quote": "filtering distribution's mean: $$\\bm{\\mu}_{post} = \\bm{\\mu}_{prior} + \\bm{\\Sigma}_{post} \\times \\bm{g}$$ where $\\bm{g}$ is the gradient of the log likelihood of the mini batch at time $t$.",
+"passage": 30,
+"section": "Justification of Decoupled Weight Decay via a View of Adaptive Gradient Methods as Bayesian Filtering",
+"page": null
+},
+"reason": "Both papers define it as the gradient."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\beta_2",
+"meaning": "decay rate of the moving average $v$",
+"quote": "$v_{t} \\leftarrow\\beta_{2} \\cdot v_{t - 1} + (1 - \\beta_{2} ) \\cdot g_{t}^{2}$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\beta_2",
+"meaning": "decay rate of the moving average $v$",
+"quote": "$\\textit{\\textbf{v}}_t \\leftarrow \\beta_2 \\textit{\\textbf{v}}_{t-1} + (1 - \\beta_2) \\textit{\\textbf{g}}^2_t$",
+"passage": 19,
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"reason": "Both papers define it as the second moment decay rate."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\epsilon",
+"meaning": "added to the square root",
+"quote": "$\\theta_{t} \\leftarrow\\theta_{t - 1} - \\alpha\\cdot\\hat{m}_{t} / (\\sqrt{\\hat{v}_{t}} + \\epsilon)$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\epsilon",
+"meaning": "added to the square root",
+"quote": "$\\bm{\\theta}_t \\leftarrow \\bm{\\theta}_{t-1} - \\eta_t \\left( \\alpha \\hat{\\textit{\\textbf{m}}}_t / (\\sqrt{\\hat{\\textit{\\textbf{v}}}_t} + \\epsilon) {\\displaystyle + \\lambda\\bm{\\theta}_{t-1}} \\right)$",
+"passage": 19,
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"reason": "Both papers define it as the denominator constant."
+},
+{
+"status": "same",
+"first": {
+"symbol": "v",
+"meaning": "moving average of the squared gradient $g^2$",
+"quote": "$v_{t} \\leftarrow\\beta_{2} \\cdot v_{t - 1} + (1 - \\beta_{2} ) \\cdot g_{t}^{2}$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "v",
+"meaning": "second moment vector",
+"quote": "first moment vector $\\textit{\\textbf{m}}_{t=0} \\leftarrow \\textit{\\textbf{0}}$, second moment vector $\\textit{\\textbf{v}}_{t=0} \\leftarrow \\textit{\\textbf{0}}$, schedule multiplier $\\eta_{t=0} \\in {\\rm I R}$ $t \\leftarrow t + 1$",
+"passage": 19,
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"reason": "Both papers define it as the second moment."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\hat{m}",
+"meaning": "$m$ corrected for its start at zero",
+"quote": "$\\hat{m}_{t} \\leftarrow m_{t} / (1 - \\beta_{1}^{t} )$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\hat{m}",
+"meaning": "$m$ corrected for its start at zero",
+"quote": "$\\hat{\\textit{\\textbf{m}}}_t \\leftarrow \\textit{\\textbf{m}}_t/(1 - \\beta_1^t)$",
+"passage": 19,
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"reason": "Both papers define it as the corrected first moment."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\hat{v}",
+"meaning": "$v$ corrected for its start at zero",
+"quote": "$\\hat{v}_{t} \\leftarrow v_{t} / (1 - \\beta_{2}^{t} )$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\hat{v}",
+"meaning": "$v$ corrected for its start at zero",
+"quote": "$\\hat{\\textit{\\textbf{{v}}}}_t \\leftarrow \\textit{\\textbf{v}}_t/(1 - \\beta_2^t)$",
+"passage": 19,
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"reason": "Both papers define it as the corrected second moment."
+}
+],
+"notation": [],
+"check": {
+"status": "equal when",
+"settings": {
+"\\eta": 1,
+"\\lambda": 0
+},
+"detail": null,
+"assumed": [],
+"projection": false,
+"constant": []
+},
+"papers": [
+{
+"title": "Adam: A Method for Stochastic Optimization",
+"url": "https://arxiv.org/abs/1412.6980v9",
+"source_type": "pdf"
+},
+{
+"title": "Decoupled Weight Decay Regularization",
+"url": "https://arxiv.org/abs/1711.05101v3",
+"source_type": "tex"
+}
+]
+},
+"1412.6980|1904.09237": {
+"steps": [
+{
+"symbol": "g",
+"first": {
+"latex": "g_{t} \\leftarrow\\nabla_{\\theta} f_{t} (\\theta_{t - 1} )",
+"marked": null,
+"original": "g_{t} \\leftarrow\\nabla_{\\theta} f_{t} (\\theta_{t - 1} )",
+"quote": "$g_{t} \\leftarrow\\nabla_{\\theta} f_{t} (\\theta_{t - 1} )$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"latex": "g_t = \\nabla f_t( \\theta_{t} )",
+"marked": null,
+"original": "g_t = \\nabla f_t(x_t)",
+"quote": "$g_t = \\nabla f_t(x_t)$",
+"passage": 29,
+"skipped": [],
+"section": "A New Exponential Moving Average Variant: $\\textsc{AMSGrad}$",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "same"
+},
+{
+"symbol": "m",
+"first": {
+"latex": "m_{t} \\leftarrow\\beta_{1} \\cdot m_{t - 1} + (1 - \\beta_{1} ) \\cdot g_{t}",
+"marked": null,
+"original": "m_{t} \\leftarrow\\beta_{1} \\cdot m_{t - 1} + (1 - \\beta_{1} ) \\cdot g_{t}",
+"quote": "$m_{t} \\leftarrow\\beta_{1} \\cdot m_{t - 1} + (1 - \\beta_{1} ) \\cdot g_{t}$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"latex": "m_{t} = \\beta_{1t} m_{t-1} + (1 - \\beta_{1t}) g_{t}",
+"marked": null,
+"original": "m_{t} = \\beta_{1t} m_{t-1} + (1 - \\beta_{1t}) g_{t}",
+"quote": "$m_{t} = \\beta_{1t} m_{t-1} + (1 - \\beta_{1t}) g_{t}$",
+"passage": 29,
+"skipped": [],
+"section": "A New Exponential Moving Average Variant: $\\textsc{AMSGrad}$",
+"page": null
+},
+"changes": [
+{
+"change": "index added",
+"latex": "\\beta_{1,t}",
+"where": "\\beta_1"
+}
+],
+"unsure": [],
+"status": "changed"
+},
+{
+"symbol": "v",
+"first": {
+"latex": "v_{t} \\leftarrow\\beta_{2} \\cdot v_{t - 1} + (1 - \\beta_{2} ) \\cdot g_{t}^{2}",
+"marked": null,
+"original": "v_{t} \\leftarrow\\beta_{2} \\cdot v_{t - 1} + (1 - \\beta_{2} ) \\cdot g_{t}^{2}",
+"quote": "$v_{t} \\leftarrow\\beta_{2} \\cdot v_{t - 1} + (1 - \\beta_{2} ) \\cdot g_{t}^{2}$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"latex": "v_{t} = \\beta_2 v_{t-1} + (1 - \\beta_2) g_{t}^2",
+"marked": null,
+"original": "v_{t} = \\beta_2 v_{t-1} + (1 - \\beta_2) g_{t}^2",
+"quote": "$v_{t} = \\beta_2 v_{t-1} + (1 - \\beta_2) g_{t}^2$",
+"passage": 29,
+"skipped": [],
+"section": "A New Exponential Moving Average Variant: $\\textsc{AMSGrad}$",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "same"
+},
+{
+"symbol": "{\\hat{v}'}",
+"first": null,
+"second": {
+"latex": "{\\hat{v}'}_{t}  = \\max( {\\hat{v}'}_{t-1} , v_t)",
+"marked": null,
+"original": "\\hat{v}_{t} = \\max(\\hat{v}_{t-1}, v_t)",
+"quote": "$\\hat{v}_{t} = \\max(\\hat{v}_{t-1}, v_t)$",
+"passage": 29,
+"skipped": [],
+"section": "A New Exponential Moving Average Variant: $\\textsc{AMSGrad}$",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "added"
+},
+{
+"symbol": "\\hat{V}",
+"first": null,
+"second": {
+"latex": "\\hat V _t = \\text{diag}( {\\hat{v}'}_{t} )",
+"marked": null,
+"original": "\\hat{V}_t = \\text{diag}(\\hat{v}_t)",
+"quote": "$\\hat{V}_t = \\text{diag}(\\hat{v}_t)$",
+"passage": 29,
+"skipped": [],
+"section": "A New Exponential Moving Average Variant: $\\textsc{AMSGrad}$",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "added"
+},
+{
+"symbol": "\\hat{m}",
+"first": {
+"latex": "\\hat{m}_{t} \\leftarrow m_{t} / (1 - \\beta_{1}^{t} )",
+"marked": null,
+"original": "\\hat{m}_{t} \\leftarrow m_{t} / (1 - \\beta_{1}^{t} )",
+"quote": "$\\hat{m}_{t} \\leftarrow m_{t} / (1 - \\beta_{1}^{t} )$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": null,
+"changes": [],
+"unsure": [],
+"status": "removed"
+},
+{
+"symbol": "\\hat{v}",
+"first": {
+"latex": "\\hat{v}_{t} \\leftarrow v_{t} / (1 - \\beta_{2}^{t} )",
+"marked": null,
+"original": "\\hat{v}_{t} \\leftarrow v_{t} / (1 - \\beta_{2}^{t} )",
+"quote": "$\\hat{v}_{t} \\leftarrow v_{t} / (1 - \\beta_{2}^{t} )$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": null,
+"changes": [],
+"unsure": [],
+"status": "removed"
+},
+{
+"symbol": "\\theta",
+"first": {
+"latex": "\\theta_{t} \\leftarrow\\theta_{t - 1} - \\alpha\\cdot\\hat{m}_{t} / (\\sqrt{\\hat{v}_{t}} + \\epsilon)",
+"marked": "\\theta \\leftarrow \\theta \\textcolor{#e5534b}{- \\frac{\\alpha \\hat{m}}{\\epsilon + \\sqrt{\\hat{v}}}}",
+"original": "\\theta_{t} \\leftarrow\\theta_{t - 1} - \\alpha\\cdot\\hat{m}_{t} / (\\sqrt{\\hat{v}_{t}} + \\epsilon)",
+"quote": "$\\theta_{t} \\leftarrow\\theta_{t - 1} - \\alpha\\cdot\\hat{m}_{t} / (\\sqrt{\\hat{v}_{t}} + \\epsilon)$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"latex": "\\theta_{t+1}  = \\Pi_{ F ,\\sqrt{\\hat V _t}}( \\theta_{t}  - \\alpha_t m_{t}/ \\sqrt{ {\\hat{v}'}_{t} })",
+"marked": "\\theta \\leftarrow \\textcolor{#2da44e}{\\Pi}\\left(\\theta \\textcolor{#2da44e}{- \\frac{\\alpha m}{\\sqrt{{\\hat{v}'}}}}\\right)",
+"original": "x_{t+1} = \\Pi_{\\mathcal{F},\\sqrt{\\hat{V}_t}}(x_{t} - \\alpha_t m_{t}/ \\sqrt{\\hat{v}_t})",
+"quote": "$x_{t+1} = \\Pi_{\\mathcal{F},\\sqrt{\\hat{V}_t}}(x_{t} - \\alpha_t m_{t}/ \\sqrt{\\hat{v}_t})$",
+"passage": 29,
+"skipped": [],
+"section": "A New Exponential Moving Average Variant: $\\textsc{AMSGrad}$",
+"page": null
+},
+"changes": [
+{
+"change": "function added",
+"latex": "\\Pi",
+"where": null
+},
+{
+"change": "term removed",
+"latex": "- \\frac{\\alpha \\hat{m}}{\\epsilon + \\sqrt{\\hat{v}}}",
+"where": null
+},
+{
+"change": "term added",
+"latex": "- \\frac{\\alpha m}{\\sqrt{{\\hat{v}'}}}",
+"where": null
+},
+{
+"change": "index added",
+"latex": "\\alpha_{t}",
+"where": "\\alpha"
+}
+],
+"unsure": [],
+"status": "changed"
+}
+],
+"symbols": [
+{
+"status": "different",
+"first": {
+"symbol": "\\hat{v}",
+"meaning": "$v$ corrected for its start at zero",
+"quote": "$\\hat{v}_{t} \\leftarrow v_{t} / (1 - \\beta_{2}^{t} )$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\hat{v}",
+"meaning": "largest $v$ so far",
+"quote": "$\\hat{v}_{t} = \\max(\\hat{v}_{t-1}, v_t)$",
+"passage": 29,
+"section": "A New Exponential Moving Average Variant: $\\textsc{AMSGrad}$",
+"page": null
+},
+"reason": "The corrected second moment in the first paper, the largest second moment in the second."
+},
+{
+"status": "same",
+"first": {
+"symbol": "f",
+"meaning": "Stochastic objective function",
+"quote": "Require: \u03b1: Stepsize Require: \u03b21, \u03b22 \u2208 [0, 1): Exponential decay rates for the moment estimates Require: f (\u03b8): Stochastic objective function with parameters \u03b8 Require: \u03b80: Initial parameter vector m0 \u2190 0 (Initialize 1st moment vector) v0 \u2190 0 (Initialize 2nd moment",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "f",
+"meaning": "loss of the model with parameters $x$ on the sample $z$",
+"quote": "$z$ is a training example drawn training sample over which a model with parameters $x$ is to be learned, and $f(x, z)$ is the loss of the model with parameters $x$ on the sample $z$.",
+"passage": 10,
+"section": "Preliminaries",
+"page": null
+},
+"reason": "Both papers define it as the objective."
+},
+{
+"status": "same",
+"first": {
+"symbol": "g",
+"meaning": "gradient of the stochastic objective f",
+"quote": "Let g be the gradient of the stochastic objective f , and we wish to estimate its second raw moment (uncentered variance) using an exponential moving average of the squared",
+"passage": 16,
+"section": "ALGORITHM",
+"page": 3
+},
+"second": {
+"symbol": "g",
+"meaning": "gradient",
+"quote": "setting is the standard online gradient descent algorithm [citation], which moves the point $x_t$ in the opposite direction of the gradient $g_t = \\nabla f_t(x_t)$ while maintaining the feasibility by projecting onto the set $\\mathcal{F}$ via the update rule",
+"passage": 9,
+"section": "Preliminaries",
+"page": null
+},
+"reason": "Both papers define it as the gradient."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\alpha",
+"meaning": "Stepsize",
+"quote": "Require: \u03b1: Stepsize Require: \u03b21, \u03b22 \u2208 [0, 1): Exponential decay rates for the moment estimates Require: f (\u03b8): Stochastic objective function with parameters \u03b8",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\alpha",
+"meaning": "step size",
+"quote": "\\dots, g_t) = g_t \\ \\text{ and } \\ \\psi_t(g_1, \\dots, g_t) = \\frac{\\text{diag}(\\sum_{i=1}^t g_i^2)}{t}\\end{aligned}$$ and step size $\\alpha_t = \\alpha/\\sqrt{t}$ for all $t \\in [T]$.",
+"passage": 12,
+"section": "Preliminaries",
+"page": null
+},
+"reason": "Both papers define it as the learning rate."
+},
+{
+"status": "same",
+"first": {
+"symbol": "m",
+"meaning": "moving average of the gradient $g$",
+"quote": "$m_{t} \\leftarrow\\beta_{1} \\cdot m_{t - 1} + (1 - \\beta_{1} ) \\cdot g_{t}$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "m",
+"meaning": "moving average of the gradient $g$",
+"quote": "$m_{t} = \\beta_{1t} m_{t-1} + (1 - \\beta_{1t}) g_{t}$",
+"passage": 29,
+"section": "A New Exponential Moving Average Variant: $\\textsc{AMSGrad}$",
+"page": null
+},
+"reason": "Both papers define it as the first moment."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\beta_1",
+"meaning": "decay rate of the moving average $m$",
+"quote": "$m_{t} \\leftarrow\\beta_{1} \\cdot m_{t - 1} + (1 - \\beta_{1} ) \\cdot g_{t}$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\beta_1",
+"meaning": "decay rate of the moving average $m$",
+"quote": "$m_{t} = \\beta_{1t} m_{t-1} + (1 - \\beta_{1t}) g_{t}$",
+"passage": 29,
+"section": "A New Exponential Moving Average Variant: $\\textsc{AMSGrad}$",
+"page": null
+},
+"reason": "Both papers define it as the first moment decay rate."
+},
+{
+"status": "same",
+"first": {
+"symbol": "v",
+"meaning": "moving average of the squared gradient $g^2$",
+"quote": "$v_{t} \\leftarrow\\beta_{2} \\cdot v_{t - 1} + (1 - \\beta_{2} ) \\cdot g_{t}^{2}$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "v",
+"meaning": "moving average of the squared gradient $g^2$",
+"quote": "$v_{t} = \\beta_2 v_{t-1} + (1 - \\beta_2) g_{t}^2$",
+"passage": 29,
+"section": "A New Exponential Moving Average Variant: $\\textsc{AMSGrad}$",
+"page": null
+},
+"reason": "Both papers define it as the second moment."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\beta_2",
+"meaning": "decay rate of the moving average $v$",
+"quote": "$v_{t} \\leftarrow\\beta_{2} \\cdot v_{t - 1} + (1 - \\beta_{2} ) \\cdot g_{t}^{2}$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\beta_2",
+"meaning": "decay rate of the moving average $v$",
+"quote": "$v_{t} = \\beta_2 v_{t-1} + (1 - \\beta_2) g_{t}^2$",
+"passage": 29,
+"section": "A New Exponential Moving Average Variant: $\\textsc{AMSGrad}$",
+"page": null
+},
+"reason": "Both papers define it as the second moment decay rate."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\theta",
+"meaning": "what the update rule changes",
+"quote": "$\\theta_{t} \\leftarrow\\theta_{t - 1} - \\alpha\\cdot\\hat{m}_{t} / (\\sqrt{\\hat{v}_{t}} + \\epsilon)$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "x",
+"meaning": "parameters",
+"quote": "popularly referred to as empirical risk minimization (ERM), where $z$ is a training example drawn training sample over which a model with parameters $x$ is to be learned, and $f(x, z)$ is the loss of the model with parameters $x$ on the sample $z$.",
+"passage": 10,
+"section": "Preliminaries",
+"page": null
+},
+"reason": "Both are the parameters, written differently."
+},
+{
+"status": "not sure",
+"first": null,
+"second": {
+"symbol": "F",
+"meaning": "monotonically increasing function",
+"quote": "Since $F$ is a monotonically increasing function, we have $\\mathbb{E}[F(x_t)] \\geq F(0) = 0$, whereas $F(-1) = -\\delta$.",
+"passage": 82,
+"section": "Proof of Theorem thm:counter-example-stochastic",
+"page": null
+},
+"reason": "Its meaning is not one of the known quantities."
+},
+{
+"status": "not sure",
+"first": {
+"symbol": "\\epsilon",
+"meaning": "added to the square root",
+"quote": "$\\theta_{t} \\leftarrow\\theta_{t - 1} - \\alpha\\cdot\\hat{m}_{t} / (\\sqrt{\\hat{v}_{t}} + \\epsilon)$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": null,
+"reason": "The second paper uses it without a definition."
+},
+{
+"status": "not sure",
+"first": {
+"symbol": "\\hat{m}",
+"meaning": "$m$ corrected for its start at zero",
+"quote": "$\\hat{m}_{t} \\leftarrow m_{t} / (1 - \\beta_{1}^{t} )$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": null,
+"reason": "The second paper uses it without a definition."
+}
+],
+"notation": [
+{
+"symbol": "x",
+"shown": "\\theta"
+},
+{
+"symbol": "\\hat{v}",
+"shown": "{\\hat{v}'}"
+}
+],
+"check": {
+"status": "different",
+"settings": {},
+"detail": null,
+"assumed": [],
+"projection": true,
+"constant": [
+"\\beta_{1,t}",
+"\\alpha_{t}"
+]
+},
+"papers": [
+{
+"title": "Adam: A Method for Stochastic Optimization",
+"url": "https://arxiv.org/abs/1412.6980v9",
+"source_type": "pdf"
+},
+{
+"title": "On the Convergence of Adam and Beyond",
+"url": "https://arxiv.org/abs/1904.09237v1",
+"source_type": "tex"
+}
+]
+},
+"1412.6980|1908.03265": {
+"steps": [
+{
+"symbol": "g",
+"first": {
+"latex": "g_{t} \\leftarrow\\nabla_{\\theta} f_{t} (\\theta_{t - 1} )",
+"marked": null,
+"original": "g_{t} \\leftarrow\\nabla_{\\theta} f_{t} (\\theta_{t - 1} )",
+"quote": "$g_{t} \\leftarrow\\nabla_{\\theta} f_{t} (\\theta_{t - 1} )$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"latex": "g_t \\gets \\nabla_{\\theta} f_t(\\theta_{t - 1})",
+"marked": null,
+"original": "g_t \\gets \\nabla_{\\theta} f_t(\\theta_{t - 1})",
+"quote": "$g_t \\gets \\nabla_{\\theta} f_t(\\theta_{t - 1})$",
+"passage": 39,
+"skipped": [],
+"section": "Rectified Adaptive Learning Rate",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "same"
+},
+{
+"symbol": "m",
+"first": {
+"latex": "m_{t} \\leftarrow\\beta_{1} \\cdot m_{t - 1} + (1 - \\beta_{1} ) \\cdot g_{t}",
+"marked": null,
+"original": "m_{t} \\leftarrow\\beta_{1} \\cdot m_{t - 1} + (1 - \\beta_{1} ) \\cdot g_{t}",
+"quote": "$m_{t} \\leftarrow\\beta_{1} \\cdot m_{t - 1} + (1 - \\beta_{1} ) \\cdot g_{t}$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"latex": "m_t \\gets \\beta_1 m_{t - 1} + (1 - \\beta_1) g_t",
+"marked": null,
+"original": "m_t \\gets \\beta_1 m_{t - 1} + (1 - \\beta_1) g_t",
+"quote": "$m_t \\gets \\beta_1 m_{t - 1} + (1 - \\beta_1) g_t$",
+"passage": 39,
+"skipped": [],
+"section": "Rectified Adaptive Learning Rate",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "same"
+},
+{
+"symbol": "v",
+"first": {
+"latex": "v_{t} \\leftarrow\\beta_{2} \\cdot v_{t - 1} + (1 - \\beta_{2} ) \\cdot g_{t}^{2}",
+"marked": null,
+"original": "v_{t} \\leftarrow\\beta_{2} \\cdot v_{t - 1} + (1 - \\beta_{2} ) \\cdot g_{t}^{2}",
+"quote": "$v_{t} \\leftarrow\\beta_{2} \\cdot v_{t - 1} + (1 - \\beta_{2} ) \\cdot g_{t}^{2}$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"latex": "v_t \\gets \\beta_2 v_{t - 1} + (1 - \\beta_2) g_t^2",
+"marked": null,
+"original": "v_t \\gets \\beta_2 v_{t - 1} + (1 - \\beta_2) g_t^2",
+"quote": "$v_t \\gets \\beta_2 v_{t - 1} + (1 - \\beta_2) g_t^2$",
+"passage": 39,
+"skipped": [],
+"section": "Rectified Adaptive Learning Rate",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "same"
+},
+{
+"symbol": "\\hat{m}",
+"first": {
+"latex": "\\hat{m}_{t} \\leftarrow m_{t} / (1 - \\beta_{1}^{t} )",
+"marked": null,
+"original": "\\hat{m}_{t} \\leftarrow m_{t} / (1 - \\beta_{1}^{t} )",
+"quote": "$\\hat{m}_{t} \\leftarrow m_{t} / (1 - \\beta_{1}^{t} )$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"latex": "\\widehat{m_t} \\gets m_t / (1 - \\beta_1^t)",
+"marked": null,
+"original": "\\widehat{m_t} \\gets m_t / (1 - \\beta_1^t)",
+"quote": "$\\widehat{m_t} \\gets m_t / (1 - \\beta_1^t)$",
+"passage": 39,
+"skipped": [],
+"section": "Rectified Adaptive Learning Rate",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "same"
+},
+{
+"symbol": "\\rho",
+"first": null,
+"second": {
+"latex": "\\rho_t \\gets \\rho_\\infty - 2t\\beta_2^t/(1 - \\beta_2^t)",
+"marked": null,
+"original": "\\rho_t \\gets \\rho_\\infty - 2t\\beta_2^t/(1 - \\beta_2^t)",
+"quote": "$\\rho_t \\gets \\rho_\\infty - 2t\\beta_2^t/(1 - \\beta_2^t)$",
+"passage": 39,
+"skipped": [],
+"section": "Rectified Adaptive Learning Rate",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "added"
+},
+{
+"symbol": "l",
+"first": null,
+"second": {
+"latex": "l_t \\gets \\sqrt{(1 - \\beta_2^{t}) / v_t}",
+"marked": null,
+"original": "l_t \\gets \\sqrt{(1 - \\beta_2^{t}) / v_t}",
+"quote": "$l_t \\gets \\sqrt{(1 - \\beta_2^{t}) / v_t}$",
+"passage": 39,
+"skipped": [],
+"section": "Rectified Adaptive Learning Rate",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "added"
+},
+{
+"symbol": "r",
+"first": null,
+"second": {
+"latex": "r_t \\gets \\sqrt{\\frac{(\\rho_t - 4)(\\rho_t - 2)\\rho_\\infty}{(\\rho_\\infty - 4)(\\rho_\\infty - 2)\\rho_t}}",
+"marked": null,
+"original": "r_t \\gets \\sqrt{\\frac{(\\rho_t - 4)(\\rho_t - 2)\\rho_\\infty}{(\\rho_\\infty - 4)(\\rho_\\infty - 2)\\rho_t}}",
+"quote": "$r_t \\gets \\sqrt{\\frac{(\\rho_t - 4)(\\rho_t - 2)\\rho_\\infty}{(\\rho_\\infty - 4)(\\rho_\\infty - 2)\\rho_t}}$",
+"passage": 39,
+"skipped": [],
+"section": "Rectified Adaptive Learning Rate",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "added"
+},
+{
+"symbol": "\\hat{v}",
+"first": {
+"latex": "\\hat{v}_{t} \\leftarrow v_{t} / (1 - \\beta_{2}^{t} )",
+"marked": null,
+"original": "\\hat{v}_{t} \\leftarrow v_{t} / (1 - \\beta_{2}^{t} )",
+"quote": "$\\hat{v}_{t} \\leftarrow v_{t} / (1 - \\beta_{2}^{t} )$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": null,
+"changes": [],
+"unsure": [],
+"status": "removed"
+},
+{
+"symbol": "\\theta",
+"first": {
+"latex": "\\theta_{t} \\leftarrow\\theta_{t - 1} - \\alpha\\cdot\\hat{m}_{t} / (\\sqrt{\\hat{v}_{t}} + \\epsilon)",
+"marked": "\\theta \\leftarrow \\theta - \\frac{\\alpha \\hat{m}}{\\textcolor{#e5534b}{\\epsilon + \\sqrt{\\hat{v}}}}",
+"original": "\\theta_{t} \\leftarrow\\theta_{t - 1} - \\alpha\\cdot\\hat{m}_{t} / (\\sqrt{\\hat{v}_{t}} + \\epsilon)",
+"quote": "$\\theta_{t} \\leftarrow\\theta_{t - 1} - \\alpha\\cdot\\hat{m}_{t} / (\\sqrt{\\hat{v}_{t}} + \\epsilon)$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"latex": "\\theta_t \\gets \\theta_{t-1} - \\alpha_t r_t \\widehat{m_t} l_t",
+"marked": "\\theta \\leftarrow \\theta - \\alpha \\hat{m} \\textcolor{#2da44e}{l} \\textcolor{#2da44e}{r}",
+"original": "\\theta_t \\gets \\theta_{t-1} - \\alpha_t r_t \\widehat{m_t} l_t",
+"quote": "$\\theta_t \\gets \\theta_{t-1} - \\alpha_t r_t \\widehat{m_t} l_t$",
+"passage": 39,
+"skipped": [],
+"section": "Rectified Adaptive Learning Rate",
+"page": null
+},
+"changes": [
+{
+"change": "factor removed",
+"latex": "\\frac{1}{\\epsilon + \\sqrt{\\hat{v}}}",
+"where": "\\alpha \\hat{m}"
+},
+{
+"change": "factor added",
+"latex": "l r",
+"where": "\\alpha \\hat{m}"
+},
+{
+"change": "index added",
+"latex": "\\alpha_{t}",
+"where": "\\alpha"
+}
+],
+"unsure": [],
+"status": "changed"
+},
+{
+"symbol": "\\theta",
+"first": null,
+"second": {
+"latex": "\\theta_t \\gets \\theta_{t-1} - \\alpha_t \\widehat{m_t}",
+"marked": null,
+"original": "\\theta_t \\gets \\theta_{t-1} - \\alpha_t \\widehat{m_t}",
+"quote": "$\\theta_t \\gets \\theta_{t-1} - \\alpha_t \\widehat{m_t}$",
+"passage": 39,
+"skipped": [],
+"section": "Rectified Adaptive Learning Rate",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "added"
+}
+],
+"symbols": [
+{
+"status": "same",
+"first": {
+"symbol": "t",
+"meaning": "timestep",
+"quote": "with parameters \u03b8 Require: \u03b80: Initial parameter vector m0 \u2190 0 (Initialize 1st moment vector) v0 \u2190 0 (Initialize 2nd moment vector) t \u2190 0 (Initialize timestep) while \u03b8t not converged do t \u2190 t + 1 gt \u2190 \u2207\u03b8ft(\u03b8t\u22121) (Get gradients w.r.t.",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "t",
+"meaning": "time step",
+"quote": "optimization algorithms can be specified by different choices of $\\phi(.)$ and $\\psi(.)$, where $\\phi(.)$ specifies how the momentum at time step $t$ is calculated, and $\\psi(.)$ how the adaptive learning rate at $t$ is calculated.",
+"passage": 13,
+"section": "Preliminaries and Motivations",
+"page": null
+},
+"reason": "Both papers define it as the time step."
+},
+{
+"status": "same",
+"first": {
+"symbol": "g",
+"meaning": "gradient of the stochastic objective f",
+"quote": "Let g be the gradient of the stochastic objective f , and we wish to estimate its second raw moment (uncentered variance) using an exponential moving average of the squared",
+"passage": 16,
+"section": "ALGORITHM",
+"page": 3
+},
+"second": {
+"symbol": "g",
+"meaning": "defined as a gradient ($\\nabla$)",
+"quote": "$g_t \\gets \\nabla_{\\theta} f_t(\\theta_{t - 1})$",
+"passage": 39,
+"section": "Rectified Adaptive Learning Rate",
+"page": null
+},
+"reason": "Both papers define it as the gradient."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\beta_2",
+"meaning": "decay rate of the moving average $v$",
+"quote": "$v_{t} \\leftarrow\\beta_{2} \\cdot v_{t - 1} + (1 - \\beta_{2} ) \\cdot g_{t}^{2}$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\beta_2",
+"meaning": "decay rate of the moving average $v$",
+"quote": "$v_t \\gets \\beta_2 v_{t - 1} + (1 - \\beta_2) g_t^2$",
+"passage": 39,
+"section": "Rectified Adaptive Learning Rate",
+"page": null
+},
+"reason": "Both papers define it as the second moment decay rate."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\alpha",
+"meaning": "Stepsize",
+"quote": "Require: \u03b1: Stepsize Require: \u03b21, \u03b22 \u2208 [0, 1): Exponential decay rates for the moment estimates Require: f (\u03b8): Stochastic objective function with parameters \u03b8",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\alpha",
+"meaning": "learning rate",
+"quote": "Instead of setting the learning rate $\\alpha_t$ as a constant or in a decreasing order, a learning rate warmup strategy sets $\\alpha_t$ as smaller values in the first few steps, thus",
+"passage": 18,
+"section": "Preliminaries and Motivations",
+"page": null
+},
+"reason": "Both papers define it as the learning rate."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\theta",
+"meaning": "what the update rule changes",
+"quote": "$\\theta_{t} \\leftarrow\\theta_{t - 1} - \\alpha\\cdot\\hat{m}_{t} / (\\sqrt{\\hat{v}_{t}} + \\epsilon)$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\theta",
+"meaning": "resulting parameters",
+"quote": "$\\theta_T$: resulting parameters $t = 1$ to $T$ $g_t \\gets \\nabla_{\\theta} f_t(\\theta_{t - 1})$ (Calculate gradients w.r.t.",
+"passage": 16,
+"section": "Preliminaries and Motivations",
+"page": null
+},
+"reason": "Both papers define it as the parameters."
+},
+{
+"status": "same",
+"first": {
+"symbol": "f",
+"meaning": "Stochastic objective function",
+"quote": "Require: \u03b1: Stepsize Require: \u03b21, \u03b22 \u2208 [0, 1): Exponential decay rates for the moment estimates Require: f (\u03b8): Stochastic objective function with parameters \u03b8 Require: \u03b80: Initial parameter vector m0 \u2190 0 (Initialize 1st moment vector) v0 \u2190 0 (Initialize 2nd moment",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "f",
+"meaning": "stochastic objective function",
+"quote": "step size, $\\{\\phi_t, \\psi_t\\}_{t = 1}^T$: function to calculate momentum and adaptive rate, $\\theta_0$: initial parameter, $f(\\theta)$: stochastic objective function.",
+"passage": 16,
+"section": "Preliminaries and Motivations",
+"page": null
+},
+"reason": "Both papers define it as the objective."
+},
+{
+"status": "same",
+"first": {
+"symbol": "m",
+"meaning": "moving average of the gradient $g$",
+"quote": "$m_{t} \\leftarrow\\beta_{1} \\cdot m_{t - 1} + (1 - \\beta_{1} ) \\cdot g_{t}$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "m",
+"meaning": "moving average of the gradient $g$",
+"quote": "$m_t \\gets \\beta_1 m_{t - 1} + (1 - \\beta_1) g_t$",
+"passage": 39,
+"section": "Rectified Adaptive Learning Rate",
+"page": null
+},
+"reason": "Both papers define it as the first moment."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\beta_1",
+"meaning": "decay rate of the moving average $m$",
+"quote": "$m_{t} \\leftarrow\\beta_{1} \\cdot m_{t - 1} + (1 - \\beta_{1} ) \\cdot g_{t}$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\beta_1",
+"meaning": "decay rate of the moving average $m$",
+"quote": "$m_t \\gets \\beta_1 m_{t - 1} + (1 - \\beta_1) g_t$",
+"passage": 39,
+"section": "Rectified Adaptive Learning Rate",
+"page": null
+},
+"reason": "Both papers define it as the first moment decay rate."
+},
+{
+"status": "same",
+"first": {
+"symbol": "v",
+"meaning": "moving average of the squared gradient $g^2$",
+"quote": "$v_{t} \\leftarrow\\beta_{2} \\cdot v_{t - 1} + (1 - \\beta_{2} ) \\cdot g_{t}^{2}$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "v",
+"meaning": "moving average of the squared gradient $g^2$",
+"quote": "$v_t \\gets \\beta_2 v_{t - 1} + (1 - \\beta_2) g_t^2$",
+"passage": 39,
+"section": "Rectified Adaptive Learning Rate",
+"page": null
+},
+"reason": "Both papers define it as the second moment."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\hat{m}",
+"meaning": "$m$ corrected for its start at zero",
+"quote": "$\\hat{m}_{t} \\leftarrow m_{t} / (1 - \\beta_{1}^{t} )$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\hat{m}",
+"meaning": "$m$ corrected for its start at zero",
+"quote": "$\\widehat{m_t} \\gets m_t / (1 - \\beta_1^t)$",
+"passage": 39,
+"section": "Rectified Adaptive Learning Rate",
+"page": null
+},
+"reason": "Both papers define it as the corrected first moment."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\epsilon",
+"meaning": "added to the square root",
+"quote": "$\\theta_{t} \\leftarrow\\theta_{t - 1} - \\alpha\\cdot\\hat{m}_{t} / (\\sqrt{\\hat{v}_{t}} + \\epsilon)$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\epsilon",
+"meaning": "added to the square root",
+"quote": "$\\hat{\\psi}(g_1, \\cdots, g_t) = \\frac{\\sqrt{1-\\beta_2^t}}{\\epsilon + \\sqrt{(1 - \\beta_2)\\sum_{i = 1}^t \\beta_2^{t-i}g_i^2}}$",
+"passage": 15,
+"section": "Preliminaries and Motivations",
+"page": null
+},
+"reason": "Both papers define it as the denominator constant."
+},
+{
+"status": "not sure",
+"first": null,
+"second": {
+"symbol": "l",
+"meaning": null,
+"quote": null,
+"passage": null,
+"section": null,
+"page": null
+},
+"reason": "Nothing in the paper defines it."
+},
+{
+"status": "not sure",
+"first": null,
+"second": {
+"symbol": "\\rho",
+"meaning": null,
+"quote": null,
+"passage": null,
+"section": null,
+"page": null
+},
+"reason": "Nothing in the paper defines it."
+},
+{
+"status": "not sure",
+"first": null,
+"second": {
+"symbol": "\\rho_{\\infty}",
+"meaning": null,
+"quote": null,
+"passage": null,
+"section": null,
+"page": null
+},
+"reason": "Nothing in the paper defines it."
+},
+{
+"status": "not sure",
+"first": null,
+"second": {
+"symbol": "r",
+"meaning": null,
+"quote": null,
+"passage": null,
+"section": null,
+"page": null
+},
+"reason": "Nothing in the paper defines it."
+},
+{
+"status": "not sure",
+"first": {
+"symbol": "\\hat{v}",
+"meaning": "$v$ corrected for its start at zero",
+"quote": "$\\hat{v}_{t} \\leftarrow v_{t} / (1 - \\beta_{2}^{t} )$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": null,
+"reason": "The second paper uses it without a definition."
+}
+],
+"notation": [],
+"check": {
+"status": "not computed",
+"settings": {},
+"detail": "The paper has more than one update of \\theta.",
+"assumed": [],
+"projection": false,
+"constant": [
+"\\alpha_{t}"
+]
+},
+"papers": [
+{
+"title": "Adam: A Method for Stochastic Optimization",
+"url": "https://arxiv.org/abs/1412.6980v9",
+"source_type": "pdf"
+},
+{
+"title": "On the Variance of the Adaptive Learning Rate and Beyond",
+"url": "https://arxiv.org/abs/1908.03265v4",
+"source_type": "tex"
+}
+]
+},
+"1412.6980|2010.07468": {
+"steps": [
+{
+"symbol": "g",
+"first": {
+"latex": "g_{t} \\leftarrow\\nabla_{\\theta} f_{t} (\\theta_{t - 1} )",
+"marked": null,
+"original": "g_{t} \\leftarrow\\nabla_{\\theta} f_{t} (\\theta_{t - 1} )",
+"quote": "$g_{t} \\leftarrow\\nabla_{\\theta} f_{t} (\\theta_{t - 1} )$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"latex": "g_t \\leftarrow \\nabla_{\\theta}f_t(\\theta_{t-1})",
+"marked": null,
+"original": "g_t \\leftarrow \\nabla_{\\theta}f_t(\\theta_{t-1})",
+"quote": "$g_t \\leftarrow \\nabla_{\\theta}f_t(\\theta_{t-1})$",
+"passage": 14,
+"skipped": [],
+"section": "Methods",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "same"
+},
+{
+"symbol": "m",
+"first": {
+"latex": "m_{t} \\leftarrow\\beta_{1} \\cdot m_{t - 1} + (1 - \\beta_{1} ) \\cdot g_{t}",
+"marked": null,
+"original": "m_{t} \\leftarrow\\beta_{1} \\cdot m_{t - 1} + (1 - \\beta_{1} ) \\cdot g_{t}",
+"quote": "$m_{t} \\leftarrow\\beta_{1} \\cdot m_{t - 1} + (1 - \\beta_{1} ) \\cdot g_{t}$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"latex": "m_t \\leftarrow \\beta_1 m_{t-1} + (1 - \\beta_1) g_t",
+"marked": null,
+"original": "m_t \\leftarrow \\beta_1 m_{t-1} + (1 - \\beta_1) g_t",
+"quote": "$m_t \\leftarrow \\beta_1 m_{t-1} + (1 - \\beta_1) g_t$",
+"passage": 14,
+"skipped": [],
+"section": "Methods",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "same"
+},
+{
+"symbol": "s",
+"first": null,
+"second": {
+"latex": "s_t \\leftarrow \\beta_2 s_{t-1}{+}(1 {-}\\beta_2){\\color{blue}(g_t {-} m_t)^2 {+}\\epsilon}",
+"marked": null,
+"original": "s_t \\leftarrow \\beta_2 s_{t-1}{+}(1 {-}\\beta_2){\\color{blue}(g_t {-} m_t)^2 {+}\\epsilon}",
+"quote": "$s_t \\leftarrow \\beta_2 s_{t-1}{+}(1 {-}\\beta_2){\\color{blue}(g_t {-} m_t)^2 {+}\\epsilon}$",
+"passage": 14,
+"skipped": [],
+"section": "Methods",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "added"
+},
+{
+"symbol": "v",
+"first": {
+"latex": "v_{t} \\leftarrow\\beta_{2} \\cdot v_{t - 1} + (1 - \\beta_{2} ) \\cdot g_{t}^{2}",
+"marked": null,
+"original": "v_{t} \\leftarrow\\beta_{2} \\cdot v_{t - 1} + (1 - \\beta_{2} ) \\cdot g_{t}^{2}",
+"quote": "$v_{t} \\leftarrow\\beta_{2} \\cdot v_{t - 1} + (1 - \\beta_{2} ) \\cdot g_{t}^{2}$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": null,
+"changes": [],
+"unsure": [],
+"status": "removed"
+},
+{
+"symbol": "\\hat{m}",
+"first": {
+"latex": "\\hat{m}_{t} \\leftarrow m_{t} / (1 - \\beta_{1}^{t} )",
+"marked": null,
+"original": "\\hat{m}_{t} \\leftarrow m_{t} / (1 - \\beta_{1}^{t} )",
+"quote": "$\\hat{m}_{t} \\leftarrow m_{t} / (1 - \\beta_{1}^{t} )$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"latex": "\\widehat{m_t} \\leftarrow \\frac{m_t} {1-\\beta_1^t}",
+"marked": null,
+"original": "\\widehat{m_t} \\leftarrow \\frac{m_t} {1-\\beta_1^t}",
+"quote": "$\\widehat{m_t} \\leftarrow \\frac{m_t} {1-\\beta_1^t}$",
+"passage": 15,
+"skipped": [],
+"section": "Methods",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "same"
+},
+{
+"symbol": "\\hat{s}",
+"first": null,
+"second": {
+"latex": "\\widehat{s_t} \\leftarrow \\frac{s_t} {1-\\beta_2^t}",
+"marked": null,
+"original": "\\widehat{s_t} \\leftarrow \\frac{s_t} {1-\\beta_2^t}",
+"quote": "$\\widehat{s_t} \\leftarrow \\frac{s_t} {1-\\beta_2^t}$",
+"passage": 15,
+"skipped": [],
+"section": "Methods",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "added"
+},
+{
+"symbol": "\\hat{v}",
+"first": {
+"latex": "\\hat{v}_{t} \\leftarrow v_{t} / (1 - \\beta_{2}^{t} )",
+"marked": null,
+"original": "\\hat{v}_{t} \\leftarrow v_{t} / (1 - \\beta_{2}^{t} )",
+"quote": "$\\hat{v}_{t} \\leftarrow v_{t} / (1 - \\beta_{2}^{t} )$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": null,
+"changes": [],
+"unsure": [],
+"status": "removed"
+},
+{
+"symbol": "\\theta",
+"first": {
+"latex": "\\theta_{t} \\leftarrow\\theta_{t - 1} - \\alpha\\cdot\\hat{m}_{t} / (\\sqrt{\\hat{v}_{t}} + \\epsilon)",
+"marked": "\\theta \\leftarrow \\theta - \\frac{\\alpha \\hat{m}}{\\textcolor{#e5534b}{\\epsilon + \\sqrt{\\hat{v}}}}",
+"original": "\\theta_{t} \\leftarrow\\theta_{t - 1} - \\alpha\\cdot\\hat{m}_{t} / (\\sqrt{\\hat{v}_{t}} + \\epsilon)",
+"quote": "$\\theta_{t} \\leftarrow\\theta_{t - 1} - \\alpha\\cdot\\hat{m}_{t} / (\\sqrt{\\hat{v}_{t}} + \\epsilon)$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"latex": "\\theta_t \\leftarrow \\Pi_{\\mathcal{F},\\sqrt{ \\widehat{s_t}}} \\Big( \\theta_{t-1} - \\frac{\\alpha \\widehat{m_t}} { \\sqrt{{\\color{blue} \\widehat{s_t}}} + {\\color{black} \\epsilon} } \\Big)",
+"marked": "\\theta \\leftarrow \\textcolor{#2da44e}{\\Pi}\\left(\\theta - \\frac{\\alpha \\hat{m}}{\\textcolor{#2da44e}{\\epsilon + \\sqrt{\\hat{s}}}}\\right)",
+"original": "\\theta_t \\leftarrow \\prod_{\\mathcal{F},\\sqrt{ \\widehat{s_t}}} \\Big( \\theta_{t-1} - \\frac{\\alpha \\widehat{m_t}} { \\sqrt{{\\color{blue} \\widehat{s_t}}} + {\\color{black} \\epsilon} } \\Big)",
+"quote": "$\\theta_t \\leftarrow \\prod_{\\mathcal{F},\\sqrt{ \\widehat{s_t}}} \\Big( \\theta_{t-1} - \\frac{\\alpha \\widehat{m_t}} { \\sqrt{{\\color{blue} \\widehat{s_t}}} + {\\color{black} \\epsilon} } \\Big)$",
+"passage": 15,
+"skipped": [],
+"section": "Methods",
+"page": null
+},
+"changes": [
+{
+"change": "function added",
+"latex": "\\Pi",
+"where": null
+},
+{
+"change": "factor removed",
+"latex": "\\frac{1}{\\epsilon + \\sqrt{\\hat{v}}}",
+"where": "\\alpha \\hat{m}"
+},
+{
+"change": "factor added",
+"latex": "\\frac{1}{\\epsilon + \\sqrt{\\hat{s}}}",
+"where": "\\alpha \\hat{m}"
+}
+],
+"unsure": [],
+"status": "changed"
+}
+],
+"symbols": [
+{
+"status": "new",
+"first": null,
+"second": {
+"symbol": "s",
+"meaning": "$v_t$ is the EMA of",
+"quote": "\u2022 $g_t$: the gradient and step $t$ \u2022 $m_t$: exponential moving average (EMA) of $g_t$ \u2022 $v_t, s_t$: $v_t$ is the EMA of $g_t^2$, $s_t$ is the EMA of $(g_t - m_t)^2$ \u2022 $\\alpha, \\epsilon$: $\\alpha$ is the learning rate, default is $10^{-3}$;",
+"passage": 11,
+"section": "Methods",
+"page": null
+},
+"reason": "Neither the symbol nor its meaning was found in the first paper."
+},
+{
+"status": "same",
+"first": {
+"symbol": "g",
+"meaning": "gradient of the stochastic objective f",
+"quote": "Let g be the gradient of the stochastic objective f , and we wish to estimate its second raw moment (uncentered variance) using an exponential moving average of the squared",
+"passage": 16,
+"section": "ALGORITHM",
+"page": 3
+},
+"second": {
+"symbol": "g",
+"meaning": "gradient and step",
+"quote": "\u2022 $g_t$: the gradient and step $t$ \u2022 $m_t$: exponential moving average (EMA) of $g_t$ \u2022 $v_t, s_t$: $v_t$ is the EMA of $g_t^2$, $s_t$ is the EMA of $(g_t - m_t)^2$",
+"passage": 11,
+"section": "Methods",
+"page": null
+},
+"reason": "Both papers define it as the gradient."
+},
+{
+"status": "same",
+"first": {
+"symbol": "m",
+"meaning": "moving average of the gradient $g$",
+"quote": "$m_{t} \\leftarrow\\beta_{1} \\cdot m_{t - 1} + (1 - \\beta_{1} ) \\cdot g_{t}$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "m",
+"meaning": "moving average of the gradient $g$",
+"quote": "$m_t \\leftarrow \\beta_1 m_{t-1} + (1 - \\beta_1) g_t$",
+"passage": 14,
+"section": "Methods",
+"page": null
+},
+"reason": "Both papers define it as the first moment."
+},
+{
+"status": "same",
+"first": {
+"symbol": "v",
+"meaning": "moving average of the squared gradient $g^2$",
+"quote": "$v_{t} \\leftarrow\\beta_{2} \\cdot v_{t - 1} + (1 - \\beta_{2} ) \\cdot g_{t}^{2}$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "v",
+"meaning": "moving average of the squared gradient $g^2$",
+"quote": "$v_t \\leftarrow \\beta_2 v_{t-1} + (1 - \\beta_2) g_t^2$",
+"passage": 12,
+"section": "Methods",
+"page": null
+},
+"reason": "Both papers define it as the second moment."
+},
+{
+"status": "same",
+"first": {
+"symbol": "f",
+"meaning": "Stochastic objective function",
+"quote": "Require: \u03b1: Stepsize Require: \u03b21, \u03b22 \u2208 [0, 1): Exponential decay rates for the moment estimates Require: f (\u03b8): Stochastic objective function with parameters \u03b8 Require: \u03b80: Initial parameter vector m0 \u2190 0 (Initialize 1st moment vector) v0 \u2190 0 (Initialize 2nd moment",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "f",
+"meaning": "$f$ is the loss function to minimize",
+"quote": "of AdaBelief Optimizer Notations By the convention in [citation], we use the following notations: \u2022 $f(\\theta) \\in \\mathbb{R}, \\theta \\in \\mathbb{R}^d$: $f$ is the loss function to minimize, $\\theta$ is the parameter in $\\mathbb{R}^d$ \u2022",
+"passage": 10,
+"section": "Methods",
+"page": null
+},
+"reason": "Both papers define it as the objective."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\theta",
+"meaning": "what the update rule changes",
+"quote": "$\\theta_{t} \\leftarrow\\theta_{t - 1} - \\alpha\\cdot\\hat{m}_{t} / (\\sqrt{\\hat{v}_{t}} + \\epsilon)$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\theta",
+"meaning": "parameter in $\\mathbb{R}^d$",
+"quote": "we use the following notations: \u2022 $f(\\theta) \\in \\mathbb{R}, \\theta \\in \\mathbb{R}^d$: $f$ is the loss function to minimize, $\\theta$ is the parameter in $\\mathbb{R}^d$",
+"passage": 85,
+"section": "A. Detailed Algorithm of AdaBelief",
+"page": null
+},
+"reason": "Both papers define it as the parameters."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\alpha",
+"meaning": "Stepsize",
+"quote": "Require: \u03b1: Stepsize Require: \u03b21, \u03b22 \u2208 [0, 1): Exponential decay rates for the moment estimates Require: f (\u03b8): Stochastic objective function with parameters \u03b8",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\alpha",
+"meaning": "$\\alpha$ is the learning rate, default is",
+"quote": "moving average (EMA) of $g_t$ \u2022 $v_t, s_t$: $v_t$ is the EMA of $g_t^2$, $s_t$ is the EMA of $(g_t - m_t)^2$ \u2022 $\\alpha, \\epsilon$: $\\alpha$ is the learning rate, default is $10^{-3}$;",
+"passage": 11,
+"section": "Methods",
+"page": null
+},
+"reason": "Both papers define it as the learning rate."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\epsilon",
+"meaning": "added to the square root",
+"quote": "$\\theta_{t} \\leftarrow\\theta_{t - 1} - \\alpha\\cdot\\hat{m}_{t} / (\\sqrt{\\hat{v}_{t}} + \\epsilon)$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\epsilon",
+"meaning": "added to the square root",
+"quote": "$\\theta_t \\leftarrow \\prod_{\\mathcal{F},\\sqrt{\\widehat{v_t}}} \\Big( \\theta_{t-1} - \\frac{\\alpha \\widehat{ m_t}} { \\sqrt{ \\widehat{ v_t}} +\\epsilon } \\Big)$",
+"passage": 13,
+"section": "Methods",
+"page": null
+},
+"reason": "Both papers define it as the denominator constant."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\beta_1",
+"meaning": "decay rate of the moving average $m$",
+"quote": "$m_{t} \\leftarrow\\beta_{1} \\cdot m_{t - 1} + (1 - \\beta_{1} ) \\cdot g_{t}$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\beta_1",
+"meaning": "decay rate of the moving average $m$",
+"quote": "$m_t \\leftarrow \\beta_1 m_{t-1} + (1 - \\beta_1) g_t$",
+"passage": 14,
+"section": "Methods",
+"page": null
+},
+"reason": "Both papers define it as the first moment decay rate."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\beta_2",
+"meaning": "decay rate of the moving average $v$",
+"quote": "$v_{t} \\leftarrow\\beta_{2} \\cdot v_{t - 1} + (1 - \\beta_{2} ) \\cdot g_{t}^{2}$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\beta_2",
+"meaning": "decay rate of the moving average $v$",
+"quote": "$v_t \\leftarrow \\beta_2 v_{t-1} + (1 - \\beta_2) g_t^2$",
+"passage": 12,
+"section": "Methods",
+"page": null
+},
+"reason": "Both papers define it as the second moment decay rate."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\hat{m}",
+"meaning": "$m$ corrected for its start at zero",
+"quote": "$\\hat{m}_{t} \\leftarrow m_{t} / (1 - \\beta_{1}^{t} )$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\hat{m}",
+"meaning": "$m$ corrected for its start at zero",
+"quote": "$\\widehat{m_t} \\leftarrow \\frac{m_t} {1-\\beta_1^t}$",
+"passage": 15,
+"section": "Methods",
+"page": null
+},
+"reason": "Both papers define it as the corrected first moment."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\hat{v}",
+"meaning": "$v$ corrected for its start at zero",
+"quote": "$\\hat{v}_{t} \\leftarrow v_{t} / (1 - \\beta_{2}^{t} )$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\hat{v}",
+"meaning": "$v$ corrected for its start at zero",
+"quote": "$\\widehat{v_t} \\leftarrow \\frac{v_t}{1-\\beta_2^t}$",
+"passage": 13,
+"section": "Methods",
+"page": null
+},
+"reason": "Both papers define it as the corrected second moment."
+},
+{
+"status": "not sure",
+"first": null,
+"second": {
+"symbol": "F",
+"meaning": null,
+"quote": null,
+"passage": null,
+"section": null,
+"page": null
+},
+"reason": "Nothing in the paper defines it."
+},
+{
+"status": "not sure",
+"first": null,
+"second": {
+"symbol": "\\hat{s}",
+"meaning": "$s$ corrected for its start at zero",
+"quote": "$\\widehat{s_t} \\leftarrow \\frac{s_t} {1-\\beta_2^t}$",
+"passage": 15,
+"section": "Methods",
+"page": null
+},
+"reason": "The first paper mentions this quantity, but no symbol was matched."
+}
+],
+"notation": [],
+"check": {
+"status": "different",
+"settings": {},
+"detail": null,
+"assumed": [],
+"projection": true,
+"constant": []
+},
+"papers": [
+{
+"title": "Adam: A Method for Stochastic Optimization",
+"url": "https://arxiv.org/abs/1412.6980v9",
+"source_type": "pdf"
+},
+{
+"title": "AdaBelief Optimizer: Adapting Stepsizes by the Belief in Observed Gradients",
+"url": "https://arxiv.org/abs/2010.07468v5",
+"source_type": "tex"
+}
+]
+},
+"1412.6980|2302.06675": {
+"steps": [
+{
+"symbol": "g",
+"first": {
+"latex": "g_{t} \\leftarrow\\nabla_{\\theta} f_{t} (\\theta_{t - 1} )",
+"marked": null,
+"original": "g_{t} \\leftarrow\\nabla_{\\theta} f_{t} (\\theta_{t - 1} )",
+"quote": "$g_{t} \\leftarrow\\nabla_{\\theta} f_{t} (\\theta_{t - 1} )$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"latex": "g_t \\leftarrow \\nabla_\\theta f(\\theta_{t-1})",
+"marked": null,
+"original": "g_t \\leftarrow \\nabla_\\theta f(\\theta_{t-1})",
+"quote": "$g_t \\leftarrow \\nabla_\\theta f(\\theta_{t-1})$",
+"passage": 96,
+"skipped": [],
+"section": "Pseudocode for AdamW and Lion",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "same"
+},
+{
+"symbol": "c",
+"first": null,
+"second": {
+"latex": "c_t \\leftarrow  {\\beta_1'}  m_{t-1} + (1- {\\beta_1'} )g_t",
+"marked": null,
+"original": "c_t \\leftarrow \\beta_1 m_{t-1} + (1-\\beta_1)g_t",
+"quote": "$c_t \\leftarrow \\beta_1 m_{t-1} + (1-\\beta_1)g_t$",
+"passage": 96,
+"skipped": [],
+"section": "Pseudocode for AdamW and Lion",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "added"
+},
+{
+"symbol": "m",
+"first": {
+"latex": "m_{t} \\leftarrow\\beta_{1} \\cdot m_{t - 1} + (1 - \\beta_{1} ) \\cdot g_{t}",
+"marked": null,
+"original": "m_{t} \\leftarrow\\beta_{1} \\cdot m_{t - 1} + (1 - \\beta_{1} ) \\cdot g_{t}",
+"quote": "$m_{t} \\leftarrow\\beta_{1} \\cdot m_{t - 1} + (1 - \\beta_{1} ) \\cdot g_{t}$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"latex": "m_t \\leftarrow  \\beta_{1}  m_{t-1} + (1 -  \\beta_{1} )g_t",
+"marked": null,
+"original": "m_t \\leftarrow \\beta_2 m_{t-1} + (1 - \\beta_2)g_t",
+"quote": "$m_t \\leftarrow \\beta_2 m_{t-1} + (1 - \\beta_2)g_t$",
+"passage": 96,
+"skipped": [],
+"section": "Pseudocode for AdamW and Lion",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "same"
+},
+{
+"symbol": "v",
+"first": {
+"latex": "v_{t} \\leftarrow\\beta_{2} \\cdot v_{t - 1} + (1 - \\beta_{2} ) \\cdot g_{t}^{2}",
+"marked": null,
+"original": "v_{t} \\leftarrow\\beta_{2} \\cdot v_{t - 1} + (1 - \\beta_{2} ) \\cdot g_{t}^{2}",
+"quote": "$v_{t} \\leftarrow\\beta_{2} \\cdot v_{t - 1} + (1 - \\beta_{2} ) \\cdot g_{t}^{2}$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": null,
+"changes": [],
+"unsure": [],
+"status": "removed"
+},
+{
+"symbol": "\\hat{m}",
+"first": {
+"latex": "\\hat{m}_{t} \\leftarrow m_{t} / (1 - \\beta_{1}^{t} )",
+"marked": null,
+"original": "\\hat{m}_{t} \\leftarrow m_{t} / (1 - \\beta_{1}^{t} )",
+"quote": "$\\hat{m}_{t} \\leftarrow m_{t} / (1 - \\beta_{1}^{t} )$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": null,
+"changes": [],
+"unsure": [],
+"status": "removed"
+},
+{
+"symbol": "\\hat{v}",
+"first": {
+"latex": "\\hat{v}_{t} \\leftarrow v_{t} / (1 - \\beta_{2}^{t} )",
+"marked": null,
+"original": "\\hat{v}_{t} \\leftarrow v_{t} / (1 - \\beta_{2}^{t} )",
+"quote": "$\\hat{v}_{t} \\leftarrow v_{t} / (1 - \\beta_{2}^{t} )$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": null,
+"changes": [],
+"unsure": [],
+"status": "removed"
+},
+{
+"symbol": "\\theta",
+"first": {
+"latex": "\\theta_{t} \\leftarrow\\theta_{t - 1} - \\alpha\\cdot\\hat{m}_{t} / (\\sqrt{\\hat{v}_{t}} + \\epsilon)",
+"marked": "\\theta \\leftarrow \\theta \\textcolor{#e5534b}{- \\frac{\\alpha \\hat{m}}{\\epsilon + \\sqrt{\\hat{v}}}}",
+"original": "\\theta_{t} \\leftarrow\\theta_{t - 1} - \\alpha\\cdot\\hat{m}_{t} / (\\sqrt{\\hat{v}_{t}} + \\epsilon)",
+"quote": "$\\theta_{t} \\leftarrow\\theta_{t - 1} - \\alpha\\cdot\\hat{m}_{t} / (\\sqrt{\\hat{v}_{t}} + \\epsilon)$",
+"passage": 8,
+"skipped": [],
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"latex": "\\theta_t \\leftarrow \\theta_{t-1} -  \\alpha_{t} (\\text{sign}(c_t) + \\lambda\\theta_{t-1})",
+"marked": "\\theta \\leftarrow \\theta \\textcolor{#2da44e}{- \\alpha \\lambda \\theta} \\textcolor{#2da44e}{- \\alpha \\text{sign}\\left(c\\right)}",
+"original": "\\theta_t \\leftarrow \\theta_{t-1} - \\eta_t(\\text{sign}(c_t) + \\lambda\\theta_{t-1})",
+"quote": "$\\theta_t \\leftarrow \\theta_{t-1} - \\eta_t(\\text{sign}(c_t) + \\lambda\\theta_{t-1})$",
+"passage": 96,
+"skipped": [],
+"section": "Pseudocode for AdamW and Lion",
+"page": null
+},
+"changes": [
+{
+"change": "term removed",
+"latex": "- \\frac{\\alpha \\hat{m}}{\\epsilon + \\sqrt{\\hat{v}}}",
+"where": null
+},
+{
+"change": "term added",
+"latex": "- \\alpha \\text{sign}\\left(c\\right)",
+"where": null
+},
+{
+"change": "term added",
+"latex": "- \\alpha \\lambda \\theta",
+"where": null
+},
+{
+"change": "index added",
+"latex": "\\alpha_{t}",
+"where": "\\alpha"
+}
+],
+"unsure": [],
+"status": "changed"
+}
+],
+"symbols": [
+{
+"status": "different",
+"first": {
+"symbol": "\\beta_1",
+"meaning": "decay rate of the moving average $m$",
+"quote": "$m_{t} \\leftarrow\\beta_{1} \\cdot m_{t - 1} + (1 - \\beta_{1} ) \\cdot g_{t}$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\beta_1",
+"meaning": "weight of $m$ against the gradient $g$",
+"quote": "$c_t \\leftarrow \\beta_1 m_{t-1} + (1-\\beta_1)g_t$",
+"passage": 96,
+"section": "Pseudocode for AdamW and Lion",
+"page": null
+},
+"reason": "The first moment decay rate in the first paper, the mixing weight in the second."
+},
+{
+"status": "different",
+"first": {
+"symbol": "\\beta_2",
+"meaning": "decay rate of the moving average $v$",
+"quote": "$v_{t} \\leftarrow\\beta_{2} \\cdot v_{t - 1} + (1 - \\beta_{2} ) \\cdot g_{t}^{2}$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\beta_2",
+"meaning": "decay rate of the moving average $m$",
+"quote": "$m_t \\leftarrow \\beta_2 m_{t-1} + (1 - \\beta_2)g_t$",
+"passage": 96,
+"section": "Pseudocode for AdamW and Lion",
+"page": null
+},
+"reason": "The second moment decay rate in the first paper, the first moment decay rate in the second."
+},
+{
+"status": "different",
+"first": {
+"symbol": "\\lambda",
+"meaning": "\u03b21,t decay exponentially with \u03bb",
+"quote": "Our following theorem holds when the learning rate \u03b1t is decaying at a rate of t\u2212 2 and \ufb01rst moment running average coef\ufb01cient \u03b21,t decay exponentially with \u03bb, that is typically close to 1, e.g.",
+"passage": 19,
+"section": "CONVERGENCE ANALYSIS",
+"page": 4
+},
+"second": {
+"symbol": "\\lambda",
+"meaning": "decoupled weight decay",
+"quote": "We thoroughly tune the peak learning rate $lr$ and decoupled weight decay $\\lambda$ [citation] of every optimizer, while other hyperparameters are set as the default values in Optax.https://github.com/deepmind/optax",
+"passage": 77,
+"section": "Evaluation of Lion",
+"page": null
+},
+"reason": "The decay of another symbol in the first paper, the weight decay in the second."
+},
+{
+"status": "same",
+"first": {
+"symbol": "g",
+"meaning": "gradient of the stochastic objective f",
+"quote": "Let g be the gradient of the stochastic objective f , and we wish to estimate its second raw moment (uncentered variance) using an exponential moving average of the squared",
+"passage": 16,
+"section": "ALGORITHM",
+"page": 3
+},
+"second": {
+"symbol": "g",
+"meaning": "gradient",
+"quote": "defines a |train| function, which encodes the optimization algorithm being searched for, where the main inputs are the model weight (w), the gradient (g) and the learning rate schedule value (lr) at the current training step.",
+"passage": 17,
+"section": "Symbolic Discovery of Algorithms",
+"page": null
+},
+"reason": "Both papers define it as the gradient."
+},
+{
+"status": "same",
+"first": {
+"symbol": "m",
+"meaning": "moving average of the gradient $g$",
+"quote": "$m_{t} \\leftarrow\\beta_{1} \\cdot m_{t - 1} + (1 - \\beta_{1} ) \\cdot g_{t}$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "m",
+"meaning": "moving average of the gradient $g$",
+"quote": "$m_t \\leftarrow \\beta_2 m_{t-1} + (1 - \\beta_2)g_t$",
+"passage": 96,
+"section": "Pseudocode for AdamW and Lion",
+"page": null
+},
+"reason": "Both papers define it as the first moment."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\theta",
+"meaning": "what the update rule changes",
+"quote": "$\\theta_{t} \\leftarrow\\theta_{t - 1} - \\alpha\\cdot\\hat{m}_{t} / (\\sqrt{\\hat{v}_{t}} + \\epsilon)$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\theta",
+"meaning": "update model parameters",
+"quote": "$\\hat{v}_t \\leftarrow v_t / (1 - \\beta^t_2)$ update model parameters $\\theta_t \\leftarrow \\theta_{t-1} - \\eta_t(\\hat{m}_t/(\\sqrt{\\hat{v}_t} + \\epsilon) + \\lambda\\theta_{t-1})$ return $\\theta_t$ \\, .48 Lion Optimizer (ours) given $\\beta_1$, $\\beta_2$,",
+"passage": 96,
+"section": "Pseudocode for AdamW and Lion",
+"page": null
+},
+"reason": "Both papers define it as the parameters."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\beta_1",
+"meaning": "decay rate of the moving average $m$",
+"quote": "$m_{t} \\leftarrow\\beta_{1} \\cdot m_{t - 1} + (1 - \\beta_{1} ) \\cdot g_{t}$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\beta_2",
+"meaning": "decay rate of the moving average $m$",
+"quote": "$m_t \\leftarrow \\beta_2 m_{t-1} + (1 - \\beta_2)g_t$",
+"passage": 96,
+"section": "Pseudocode for AdamW and Lion",
+"page": null
+},
+"reason": "Both are the first moment decay rate, written differently."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\alpha",
+"meaning": "Stepsize",
+"quote": "Require: \u03b1: Stepsize Require: \u03b21, \u03b22 \u2208 [0, 1): Exponential decay rates for the moment estimates Require: f (\u03b8): Stochastic objective function with parameters \u03b8",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\eta",
+"meaning": "size of the step in the update of $\\theta$",
+"quote": "$\\theta_t \\leftarrow \\theta_{t-1} - \\eta_t(\\text{sign}(c_t) + \\lambda\\theta_{t-1})$",
+"passage": 96,
+"section": "Pseudocode for AdamW and Lion",
+"page": null
+},
+"reason": "Both are the learning rate, written differently."
+},
+{
+"status": "not sure",
+"first": null,
+"second": {
+"symbol": "c",
+"meaning": "update model parameters",
+"quote": "$\\theta_0$, $m_0\\leftarrow 0$ $\\theta_t$ not converged $g_t \\leftarrow \\nabla_\\theta f(\\theta_{t-1})$ update model parameters $c_t \\leftarrow \\beta_1 m_{t-1} + (1-\\beta_1)g_t$ $\\theta_t \\leftarrow \\theta_{t-1} - \\eta_t(\\text{sign}(c_t) + \\lambda\\theta_{t-1})$ update EMA of $g_t$",
+"passage": 96,
+"section": "Pseudocode for AdamW and Lion",
+"page": null
+},
+"reason": "The first paper uses it without a definition."
+},
+{
+"status": "not sure",
+"first": {
+"symbol": "\\epsilon",
+"meaning": "added to the square root",
+"quote": "$\\theta_{t} \\leftarrow\\theta_{t - 1} - \\alpha\\cdot\\hat{m}_{t} / (\\sqrt{\\hat{v}_{t}} + \\epsilon)$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\epsilon",
+"meaning": null,
+"quote": null,
+"passage": null,
+"section": null,
+"page": null
+},
+"reason": "Nothing in the paper defines it."
+},
+{
+"status": "not sure",
+"first": {
+"symbol": "v",
+"meaning": "2nd moment vector",
+"quote": "(\u03b8): Stochastic objective function with parameters \u03b8 Require: \u03b80: Initial parameter vector m0 \u2190 0 (Initialize 1st moment vector) v0 \u2190 0 (Initialize 2nd moment vector) t \u2190 0 (Initialize timestep) while \u03b8t not converged do t \u2190 t + 1 gt \u2190 \u2207\u03b8ft(\u03b8t\u22121) (Get gradients w.r.t.",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "v",
+"meaning": null,
+"quote": null,
+"passage": null,
+"section": null,
+"page": null
+},
+"reason": "Nothing in the paper defines it."
+},
+{
+"status": "not sure",
+"first": {
+"symbol": "f",
+"meaning": "Stochastic objective function",
+"quote": "Require: \u03b1: Stepsize Require: \u03b21, \u03b22 \u2208 [0, 1): Exponential decay rates for the moment estimates Require: f (\u03b8): Stochastic objective function with parameters \u03b8 Require: \u03b80: Initial parameter vector m0 \u2190 0 (Initialize 1st moment vector) v0 \u2190 0 (Initialize 2nd moment",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "f",
+"meaning": null,
+"quote": null,
+"passage": null,
+"section": null,
+"page": null
+},
+"reason": "Nothing in the paper defines it."
+},
+{
+"status": "not sure",
+"first": {
+"symbol": "\\hat{m}",
+"meaning": "$m$ corrected for its start at zero",
+"quote": "$\\hat{m}_{t} \\leftarrow m_{t} / (1 - \\beta_{1}^{t} )$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\hat{m}",
+"meaning": null,
+"quote": null,
+"passage": null,
+"section": null,
+"page": null
+},
+"reason": "Nothing in the paper defines it."
+},
+{
+"status": "not sure",
+"first": {
+"symbol": "\\hat{v}",
+"meaning": "$v$ corrected for its start at zero",
+"quote": "$\\hat{v}_{t} \\leftarrow v_{t} / (1 - \\beta_{2}^{t} )$",
+"passage": 8,
+"section": "INTRODUCTION",
+"page": 2
+},
+"second": {
+"symbol": "\\hat{v}",
+"meaning": null,
+"quote": null,
+"passage": null,
+"section": null,
+"page": null
+},
+"reason": "Nothing in the paper defines it."
+}
+],
+"notation": [
+{
+"symbol": "\\beta_2",
+"shown": "\\beta_1"
+},
+{
+"symbol": "\\eta",
+"shown": "\\alpha"
+},
+{
+"symbol": "\\beta_1",
+"shown": "{\\beta_1'}"
+}
+],
+"check": {
+"status": "different",
+"settings": {},
+"detail": null,
+"assumed": [],
+"projection": false,
+"constant": [
+"\\alpha_{t}"
+]
+},
+"papers": [
+{
+"title": "Adam: A Method for Stochastic Optimization",
+"url": "https://arxiv.org/abs/1412.6980v9",
+"source_type": "pdf"
+},
+{
+"title": "Symbolic Discovery of Optimization Algorithms",
+"url": "https://arxiv.org/abs/2302.06675v4",
+"source_type": "tex"
+}
+]
+},
+"1711.05101|1904.00962": {
+"steps": [
+{
+"symbol": "g",
+"first": {
+"latex": "\\textit{\\textbf{g}}_t \\leftarrow \\nabla f_t(\\bm{\\theta}_{t-1})",
+"marked": null,
+"original": "\\textit{\\textbf{g}}_t \\leftarrow \\nabla f_t(\\bm{\\theta}_{t-1})",
+"quote": "$\\textit{\\textbf{g}}_t \\leftarrow \\nabla f_t(\\bm{\\theta}_{t-1})$",
+"passage": 19,
+"skipped": [
+"$\\displaystyle + \\lambda\\bm{\\theta}_{t-1}$"
+],
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"second": {
+"latex": "g_t = \\frac{1}{| S _t|} \\sum_{s_t \\in  S _t}\\nabla \\ell( \\theta_{t} , s_t)",
+"marked": null,
+"original": "g_t = \\frac{1}{|\\mathcal{S}_t|} \\sum_{s_t \\in \\mathcal{S}_t}\\nabla \\ell(x_t, s_t)",
+"quote": "$g_t = \\frac{1}{|\\mathcal{S}_t|} \\sum_{s_t \\in \\mathcal{S}_t}\\nabla \\ell(x_t, s_t)$",
+"passage": 27,
+"skipped": [],
+"section": "Algorithms",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "same"
+},
+{
+"symbol": "m",
+"first": {
+"latex": "\\textit{\\textbf{m}}_t \\leftarrow \\beta_1 \\textit{\\textbf{m}}_{t-1} + (1 - \\beta_1) \\textit{\\textbf{g}}_t",
+"marked": null,
+"original": "\\textit{\\textbf{m}}_t \\leftarrow \\beta_1 \\textit{\\textbf{m}}_{t-1} + (1 - \\beta_1) \\textit{\\textbf{g}}_t",
+"quote": "$\\textit{\\textbf{m}}_t \\leftarrow \\beta_1 \\textit{\\textbf{m}}_{t-1} + (1 - \\beta_1) \\textit{\\textbf{g}}_t$",
+"passage": 19,
+"skipped": [],
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"second": {
+"latex": "m_{t} = \\beta_{1} m_{t-1} + (1 - \\beta_{1}) g_{t}",
+"marked": null,
+"original": "m_{t} = \\beta_{1} m_{t-1} + (1 - \\beta_{1}) g_{t}",
+"quote": "$m_{t} = \\beta_{1} m_{t-1} + (1 - \\beta_{1}) g_{t}$",
+"passage": 27,
+"skipped": [],
+"section": "Algorithms",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "same"
+},
+{
+"symbol": "v",
+"first": {
+"latex": "\\textit{\\textbf{v}}_t \\leftarrow \\beta_2 \\textit{\\textbf{v}}_{t-1} + (1 - \\beta_2) \\textit{\\textbf{g}}^2_t",
+"marked": null,
+"original": "\\textit{\\textbf{v}}_t \\leftarrow \\beta_2 \\textit{\\textbf{v}}_{t-1} + (1 - \\beta_2) \\textit{\\textbf{g}}^2_t",
+"quote": "$\\textit{\\textbf{v}}_t \\leftarrow \\beta_2 \\textit{\\textbf{v}}_{t-1} + (1 - \\beta_2) \\textit{\\textbf{g}}^2_t$",
+"passage": 19,
+"skipped": [],
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"second": {
+"latex": "v_{t} = \\beta_{2} v_{t-1} + (1 - \\beta_{2}) g_{t}^2",
+"marked": null,
+"original": "v_{t} = \\beta_{2} v_{t-1} + (1 - \\beta_{2}) g_{t}^2",
+"quote": "$v_{t} = \\beta_{2} v_{t-1} + (1 - \\beta_{2}) g_{t}^2$",
+"passage": 27,
+"skipped": [],
+"section": "Algorithms",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "same"
+},
+{
+"symbol": "\\hat{m}",
+"first": {
+"latex": "\\hat{\\textit{\\textbf{m}}}_t \\leftarrow \\textit{\\textbf{m}}_t/(1 - \\beta_1^t)",
+"marked": null,
+"original": "\\hat{\\textit{\\textbf{m}}}_t \\leftarrow \\textit{\\textbf{m}}_t/(1 - \\beta_1^t)",
+"quote": "$\\hat{\\textit{\\textbf{m}}}_t \\leftarrow \\textit{\\textbf{m}}_t/(1 - \\beta_1^t)$",
+"passage": 19,
+"skipped": [],
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"second": {
+"latex": "\\hat{m}_{t}= m_t/(1 -  \\beta _1^t)",
+"marked": null,
+"original": "m_t = m_t/(1 - {\\beta}_1^t)",
+"quote": "$m_t = m_t/(1 - {\\beta}_1^t)$",
+"passage": 27,
+"skipped": [],
+"section": "Algorithms",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "same"
+},
+{
+"symbol": "\\hat{v}",
+"first": {
+"latex": "\\hat{\\textit{\\textbf{{v}}}}_t \\leftarrow \\textit{\\textbf{v}}_t/(1 - \\beta_2^t)",
+"marked": null,
+"original": "\\hat{\\textit{\\textbf{{v}}}}_t \\leftarrow \\textit{\\textbf{v}}_t/(1 - \\beta_2^t)",
+"quote": "$\\hat{\\textit{\\textbf{{v}}}}_t \\leftarrow \\textit{\\textbf{v}}_t/(1 - \\beta_2^t)$",
+"passage": 19,
+"skipped": [],
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"second": {
+"latex": "\\hat{v}_{t}= v_t/(1 -  \\beta _2^t)",
+"marked": null,
+"original": "v_t = v_t/(1 - {\\beta}_2^t)",
+"quote": "$v_t = v_t/(1 - {\\beta}_2^t)$",
+"passage": 27,
+"skipped": [],
+"section": "Algorithms",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "same"
+},
+{
+"symbol": "r",
+"first": null,
+"second": {
+"latex": "r_t = \\frac{ \\hat{m}_{t} }{\\sqrt{ \\hat{v}_{t} } + \\epsilon}",
+"marked": null,
+"original": "r_t = \\frac{m_t}{\\sqrt{v_t} + \\epsilon}",
+"quote": "$r_t = \\frac{m_t}{\\sqrt{v_t} + \\epsilon}$",
+"passage": 27,
+"skipped": [],
+"section": "Algorithms",
+"page": null
+},
+"changes": [],
+"unsure": [],
+"status": "added"
+},
+{
+"symbol": "\\eta",
+"first": {
+"latex": "\\eta_t \\leftarrow \\text{SetScheduleMultiplier}(t)",
+"marked": null,
+"original": "\\eta_t \\leftarrow \\text{SetScheduleMultiplier}(t)",
+"quote": "$\\eta_t \\leftarrow \\text{SetScheduleMultiplier}(t)$",
+"passage": 19,
+"skipped": [],
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"second": null,
+"changes": [],
+"unsure": [],
+"status": "removed"
+},
+{
+"symbol": "\\theta",
+"first": {
+"latex": "\\bm{\\theta}_t \\leftarrow \\bm{\\theta}_{t-1} - \\eta_t \\left( \\alpha \\hat{\\textit{\\textbf{m}}}_t / (\\sqrt{\\hat{\\textit{\\textbf{v}}}_t} + \\epsilon) {\\displaystyle + \\lambda\\bm{\\theta}_{t-1}} \\right)",
+"marked": "\\theta \\leftarrow \\theta \\textcolor{#e5534b}{- \\frac{\\alpha \\eta \\hat{m}}{\\epsilon + \\sqrt{\\hat{v}}}} \\textcolor{#e5534b}{- \\eta \\lambda \\theta}",
+"original": "\\bm{\\theta}_t \\leftarrow \\bm{\\theta}_{t-1} - \\eta_t \\left( \\alpha \\hat{\\textit{\\textbf{m}}}_t / (\\sqrt{\\hat{\\textit{\\textbf{v}}}_t} + \\epsilon) {\\displaystyle + \\lambda\\bm{\\theta}_{t-1}} \\right)",
+"quote": "$\\bm{\\theta}_t \\leftarrow \\bm{\\theta}_{t-1} - \\eta_t \\left( \\alpha \\hat{\\textit{\\textbf{m}}}_t / (\\sqrt{\\hat{\\textit{\\textbf{v}}}_t} + \\epsilon) {\\displaystyle + \\lambda\\bm{\\theta}_{t-1}} \\right)$",
+"passage": 19,
+"skipped": [],
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"second": {
+"latex": "\\theta_{t+1}^{(i)}  =  \\theta_{t}^{(i)}  -  \\alpha_{t}  \\frac{\\phi(\\| \\theta_{t}^{(i)} \\|)}{\\|r_t^{(i)} + \\lambda  \\theta_{t}^{(i)} \\|} (r_t^{(i)} + \\lambda  \\theta_{t}^{(i)} )",
+"marked": "\\theta \\leftarrow \\theta \\textcolor{#2da44e}{- \\frac{\\alpha \\lambda \\theta \\phi\\left(\\|\\theta\\|\\right)}{\\|\\lambda \\theta + r\\|}} \\textcolor{#2da44e}{- \\frac{\\alpha r \\phi\\left(\\|\\theta\\|\\right)}{\\|\\lambda \\theta + r\\|}}",
+"original": "x_{t+1}^{(i)} = x_{t}^{(i)} - \\eta_t \\frac{\\phi(\\|x_t^{(i)}\\|)}{\\|r_t^{(i)} + \\lambda x_t^{(i)}\\|} (r_t^{(i)} + \\lambda x_t^{(i)})",
+"quote": "$x_{t+1}^{(i)} = x_{t}^{(i)} - \\eta_t \\frac{\\phi(\\|x_t^{(i)}\\|)}{\\|r_t^{(i)} + \\lambda x_t^{(i)}\\|} (r_t^{(i)} + \\lambda x_t^{(i)})$",
+"passage": 27,
+"skipped": [],
+"section": "Algorithms",
+"page": null
+},
+"changes": [
+{
+"change": "term removed",
+"latex": "- \\frac{\\alpha \\eta \\hat{m}}{\\epsilon + \\sqrt{\\hat{v}}}",
+"where": null
+},
+{
+"change": "term removed",
+"latex": "- \\eta \\lambda \\theta",
+"where": null
+},
+{
+"change": "term added",
+"latex": "- \\frac{\\alpha r \\phi\\left(\\|\\theta\\|\\right)}{\\|\\lambda \\theta + r\\|}",
+"where": null
+},
+{
+"change": "term added",
+"latex": "- \\frac{\\alpha \\lambda \\theta \\phi\\left(\\|\\theta\\|\\right)}{\\|\\lambda \\theta + r\\|}",
+"where": null
+},
+{
+"change": "index added",
+"latex": "\\alpha_{t}",
+"where": "\\alpha"
+}
+],
+"unsure": [],
+"status": "changed"
+}
+],
+"symbols": [
+{
+"status": "different",
+"first": {
+"symbol": "\\eta",
+"meaning": "schedule multiplier",
+"quote": "vector $\\bm{\\theta}_{t=0} \\in {\\rm I R}^n$, first moment vector $\\textit{\\textbf{m}}_{t=0} \\leftarrow \\textit{\\textbf{0}}$, schedule multiplier $\\eta_{t=0} \\in {\\rm I R}$ $t \\leftarrow t + 1$ $\\nabla f_t(\\bm{\\theta}_{t-1}) \\leftarrow \\text{SelectBatch}(\\bm{\\theta}_{t-1})$ select batch and return",
+"passage": 18,
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"second": {
+"symbol": "\\eta",
+"meaning": "learning rate",
+"quote": "However, tuning the learning rate $\\eta_t$ in $\\text{Sgd}$, especially in large batch settings, is difficult in practice.",
+"passage": 19,
+"section": "Preliminaries",
+"page": null
+},
+"reason": "The schedule multiplier in the first paper, the learning rate in the second."
+},
+{
+"status": "same",
+"first": {
+"symbol": "v",
+"meaning": "second moment vector",
+"quote": "first moment vector $\\textit{\\textbf{m}}_{t=0} \\leftarrow \\textit{\\textbf{0}}$, second moment vector $\\textit{\\textbf{v}}_{t=0} \\leftarrow \\textit{\\textbf{0}}$, schedule multiplier $\\eta_{t=0} \\in {\\rm I R}$ $t \\leftarrow t + 1$",
+"passage": 19,
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"second": {
+"symbol": "v",
+"meaning": "moving average of the squared gradient $g^2$",
+"quote": "$v_{t} = \\beta_{2} v_{t-1} + (1 - \\beta_{2}) g_{t}^2$",
+"passage": 27,
+"section": "Algorithms",
+"page": null
+},
+"reason": "Both papers define it as the second moment."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\lambda",
+"meaning": "defines the rate of the weight decay per step",
+"quote": "where $\\lambda$ defines the rate of the weight decay per step and $\\nabla f_t(\\bm{\\theta}_t)$ is the $t$-th batch gradient to be multiplied by a learning rate $\\alpha$.",
+"passage": 16,
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"second": {
+"symbol": "\\lambda",
+"meaning": "weight decay rate",
+"quote": "The default setting for other parameters: weight decay rate $\\lambda$=0.01, ${\\beta}_1$=0.9, ${\\beta}_2$=0.999, $\\epsilon$=1e-6.",
+"passage": 96,
+"section": "Implementation Details and Additional Results",
+"page": null
+},
+"reason": "Both papers define it as the weight decay."
+},
+{
+"status": "same",
+"first": {
+"symbol": "t",
+"meaning": "time step",
+"quote": "momentum factor $\\beta_1 \\in {\\rm I R}$, weight decay/L$_2$ regularization factor $\\lambda \\in {\\rm I R}$ initialize time step $t \\leftarrow 0$, parameter vector $\\bm{\\theta}_{t=0} \\in {\\rm I R}^n$, first moment vector $\\textit{\\textbf{m}}_{t=0} \\leftarrow \\textit{\\textbf{0}}$,",
+"passage": 18,
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"second": {
+"symbol": "t",
+"meaning": "time step",
+"quote": "layerwise update rule: $$\\begin{aligned}x_{t+1} = x_t + \\eta_t u_t\\end{aligned}$$ where $u_t$ is the update made by $\\mathcal{A}$ at time step $t$.",
+"passage": 21,
+"section": "Algorithms",
+"page": null
+},
+"reason": "Both papers define it as the time step."
+},
+{
+"status": "same",
+"first": {
+"symbol": "g",
+"meaning": "gradient of the log likelihood of the mini batch at time $t$",
+"quote": "filtering distribution's mean: $$\\bm{\\mu}_{post} = \\bm{\\mu}_{prior} + \\bm{\\Sigma}_{post} \\times \\bm{g}$$ where $\\bm{g}$ is the gradient of the log likelihood of the mini batch at time $t$.",
+"passage": 30,
+"section": "Justification of Decoupled Weight Decay via a View of Adaptive Gradient Methods as Bayesian Filtering",
+"page": null
+},
+"second": {
+"symbol": "g",
+"meaning": "defined as a gradient ($\\nabla$)",
+"quote": "$g_t = \\frac{1}{|\\mathcal{S}_t|} \\sum_{s_t \\in \\mathcal{S}_t}\\nabla \\ell(x_t, s_t)$",
+"passage": 27,
+"section": "Algorithms",
+"page": null
+},
+"reason": "Both papers define it as the gradient."
+},
+{
+"status": "same",
+"first": {
+"symbol": "m",
+"meaning": "first moment vector",
+"quote": "initialize time step $t \\leftarrow 0$, parameter vector $\\bm{\\theta}_{t=0} \\in {\\rm I R}^n$, first moment vector $\\textit{\\textbf{m}}_{t=0} \\leftarrow \\textit{\\textbf{0}}$, schedule multiplier $\\eta_{t=0} \\in {\\rm I R}$ $t \\leftarrow t + 1$",
+"passage": 18,
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"second": {
+"symbol": "m",
+"meaning": "moving average of the gradient $g$",
+"quote": "$m_{t} = \\beta_{1} m_{t-1} + (1 - \\beta_{1}) g_{t}$",
+"passage": 27,
+"section": "Algorithms",
+"page": null
+},
+"reason": "Both papers define it as the first moment."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\beta_1",
+"meaning": "momentum factor",
+"quote": "and SpringGreenSGD with decoupled weight decay (SGDW), both with momentum given initial learning rate $\\alpha \\in {\\rm I R}$, momentum factor $\\beta_1 \\in {\\rm I R}$, weight decay/L$_2$ regularization factor $\\lambda \\in {\\rm I R}$ initialize time step $t \\leftarrow 0$, parameter vector",
+"passage": 18,
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"second": {
+"symbol": "\\beta_1",
+"meaning": "decay rate of the moving average $m$",
+"quote": "$m_{t} = \\beta_{1} m_{t-1} + (1 - \\beta_{1}) g_{t}$",
+"passage": 27,
+"section": "Algorithms",
+"page": null
+},
+"reason": "Both papers define it as the first moment decay rate."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\beta_2",
+"meaning": "decay rate of the moving average $v$",
+"quote": "$\\textit{\\textbf{v}}_t \\leftarrow \\beta_2 \\textit{\\textbf{v}}_{t-1} + (1 - \\beta_2) \\textit{\\textbf{g}}^2_t$",
+"passage": 19,
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"second": {
+"symbol": "\\beta_2",
+"meaning": "decay rate of the moving average $v$",
+"quote": "$v_{t} = \\beta_{2} v_{t-1} + (1 - \\beta_{2}) g_{t}^2$",
+"passage": 27,
+"section": "Algorithms",
+"page": null
+},
+"reason": "Both papers define it as the second moment decay rate."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\epsilon",
+"meaning": "added to the square root",
+"quote": "$\\bm{\\theta}_t \\leftarrow \\bm{\\theta}_{t-1} - \\eta_t \\left( \\alpha \\hat{\\textit{\\textbf{m}}}_t / (\\sqrt{\\hat{\\textit{\\textbf{v}}}_t} + \\epsilon) {\\displaystyle + \\lambda\\bm{\\theta}_{t-1}} \\right)$",
+"passage": 19,
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"second": {
+"symbol": "\\epsilon",
+"meaning": "added to the square root",
+"quote": "$r_t = \\frac{m_t}{\\sqrt{v_t} + \\epsilon}$",
+"passage": 27,
+"section": "Algorithms",
+"page": null
+},
+"reason": "Both papers define it as the denominator constant."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\alpha",
+"meaning": "learning rate",
+"quote": "defines the rate of the weight decay per step and $\\nabla f_t(\\bm{\\theta}_t)$ is the $t$-th batch gradient to be multiplied by a learning rate $\\alpha$.",
+"passage": 16,
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"second": {
+"symbol": "\\eta",
+"meaning": "learning rate",
+"quote": "However, tuning the learning rate $\\eta_t$ in $\\text{Sgd}$, especially in large batch settings, is difficult in practice.",
+"passage": 19,
+"section": "Preliminaries",
+"page": null
+},
+"reason": "Both are the learning rate, written differently."
+},
+{
+"status": "same",
+"first": {
+"symbol": "\\theta",
+"meaning": "parameter vector",
+"quote": "weight decay/L$_2$ regularization factor $\\lambda \\in {\\rm I R}$ initialize time step $t \\leftarrow 0$, parameter vector $\\bm{\\theta}_{t=0} \\in {\\rm I R}^n$, first moment vector $\\textit{\\textbf{m}}_{t=0} \\leftarrow \\textit{\\textbf{0}}$, schedule multiplier",
+"passage": 18,
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"second": {
+"symbol": "x",
+"meaning": "what the update rule changes",
+"quote": "$x_{t+1}^{(i)} = x_{t}^{(i)} - \\eta_t \\frac{\\phi(\\|x_t^{(i)}\\|)}{\\|r_t^{(i)} + \\lambda x_t^{(i)}\\|} (r_t^{(i)} + \\lambda x_t^{(i)})$",
+"passage": 27,
+"section": "Algorithms",
+"page": null
+},
+"reason": "Both are the parameters, written differently."
+},
+{
+"status": "not sure",
+"first": null,
+"second": {
+"symbol": "\\phi",
+"meaning": "scaling function",
+"quote": ".48 $\\text{Lars}$ Input: $x_1 \\in \\mathbb{R}^d$, learning rate $\\{\\eta_t\\}_{t=1}^T$, parameter $0 < \\beta_{1} < 1$, scaling function $\\phi$, $\\epsilon > 0$ Set $m_{0} = 0$ $t=1$ to $T$ Draw b samples $S_t$ from $\\mathbb{P}$ Compute",
+"passage": 26,
+"section": "Algorithms",
+"page": null
+},
+"reason": "Its meaning is not one of the known quantities."
+},
+{
+"status": "not sure",
+"first": {
+"symbol": "f",
+"meaning": "batch loss functions",
+"quote": "SGD, it is equivalent to standard L$_2$ regularization: Standard SGD with base learning rate $\\alpha$ executes the same steps on batch loss functions $f_t(\\bm{\\theta})$ with weight decay $\\lambda$ (defined in Equation [ref]) as it executes without weight decay on",
+"passage": 16,
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"second": null,
+"reason": "The second paper uses it without a definition."
+},
+{
+"status": "not sure",
+"first": {
+"symbol": "\\hat{m}",
+"meaning": "$m$ corrected for its start at zero",
+"quote": "$\\hat{\\textit{\\textbf{m}}}_t \\leftarrow \\textit{\\textbf{m}}_t/(1 - \\beta_1^t)$",
+"passage": 19,
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"second": null,
+"reason": "The second paper uses it without a definition."
+},
+{
+"status": "not sure",
+"first": {
+"symbol": "\\hat{v}",
+"meaning": "$v$ corrected for its start at zero",
+"quote": "$\\hat{\\textit{\\textbf{{v}}}}_t \\leftarrow \\textit{\\textbf{v}}_t/(1 - \\beta_2^t)$",
+"passage": 19,
+"section": "Decoupling the Weight Decay from the Gradient-based Update",
+"page": null
+},
+"second": null,
+"reason": "The second paper uses it without a definition."
+}
+],
+"notation": [
+{
+"symbol": "\\eta",
+"shown": "\\alpha"
+},
+{
+"symbol": "x",
+"shown": "\\theta"
+},
+{
+"symbol": "corrected m",
+"shown": "\\hat{m}"
+},
+{
+"symbol": "corrected v",
+"shown": "\\hat{v}"
+}
+],
+"check": {
+"status": "not computed",
+"settings": {},
+"detail": "The paper leaves the function \\phi open.",
+"assumed": [],
+"projection": false,
+"constant": [
+"\\alpha_{t}"
+]
+},
+"papers": [
+{
+"title": "Decoupled Weight Decay Regularization",
+"url": "https://arxiv.org/abs/1711.05101v3",
+"source_type": "tex"
+},
+{
+"title": "Large Batch Optimization for Deep Learning: Training BERT in 76 minutes",
+"url": "https://arxiv.org/abs/1904.00962v5",
+"source_type": "tex"
+}
+]
+}
+}
+}

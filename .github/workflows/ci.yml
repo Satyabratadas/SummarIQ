@@ -40,10 +40,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -f deployment/Dockerfile -t summariq .
-      - name: The API answers and OCR is installed
+      - run: docker build -t summariq .
+      - name: The page and the API answer, and OCR is installed
         run: |
           docker run --rm summariq tesseract --version
-          docker run -d --name api -p 8000:8000 summariq
+          docker run -d --name app -p 7860:7860 -p 8001:8000 --memory 512m summariq
+          curl --fail --silent --output /dev/null --retry 30 --retry-delay 1 --retry-all-errors http://localhost:7860/
+          docker exec app python -c "import requests; requests.get('http://127.0.0.1:8000/').raise_for_status()"
+          if curl --silent --max-time 5 http://localhost:8001/; then echo "The API must not be public"; exit 1; fi
+          docker run -d --name api -p 8000:8000 summariq uvicorn src.app:app --host 0.0.0.0 --port 8000
           curl --fail --silent --retry 20 --retry-delay 1 --retry-all-errors http://localhost:8000/
           curl --fail --silent -H 'Content-Type: application/json' -d '{"rating": 5}' http://localhost:8000/feedback

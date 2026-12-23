@@ -43,7 +43,7 @@ Watch the system in action:
 │   ├── parsing.py             reads papers in a separate process, with a time limit
 │   ├── storage.py             SQLite: finished summaries, daily limit, feedback
 │   └── summarizer_kaggle.py   model server, run on a GPU machine
-├── deployment                 Dockerfile, docker-compose.yml, Gradio UI
+├── deployment                 docker-compose.yml, Gradio UI, one-container server
 ├── monitoring                 Prometheus and Grafana config, past reports
 ├── tests
 ├── Notebooks                  training and experiments
@@ -75,7 +75,7 @@ This check is simple. A sentence without a warning can still be wrong, so read t
 - ```/summarize-arxiv``` for an arXiv link or ID
 - ```/summarize``` for `.pdf` and `.tex` files
 - Each paper is processed once, then served from the cache
-- Daily limit on new papers, to protect the LLM quota, and one on new comparisons
+- Daily limit on new papers, to protect the LLM quota, and one on new comparisons. One visitor can only use a part of them
 - Upload size and type checks
 - JSON structured output
 
@@ -141,6 +141,13 @@ This starts:
 - **Gradio UI** → http://localhost:7860
 - **Prometheus** → http://localhost:9090
 - **Grafana** → http://localhost:3000
+
+To run only the page and the API, in one container as on a public host:
+```
+docker build -t summariq .
+docker run -p 7860:7860 summariq
+```
+[docs/DEPLOY.md](docs/DEPLOY.md) explains how to put it online.
 
 ## Run Locally (without Docker)
 Use two terminals, both in the project folder.

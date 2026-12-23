@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
 from pydantic import BaseModel, Field
 
-from src import arxiv_client, config, parsing, storage
+from src import arxiv_client, config, examples, parsing, storage, visitors
 from src.arxiv_client import ArxivError
 from src.equation_diff import NoUpdateRule, compare_papers
 from src.models.errors import ModelUnavailable
@@ -134,7 +134,7 @@ def feedback_endpoint(fb: FeedbackModel):
 # Plain "def": the work is blocking, so FastAPI runs it in a thread and the
 # server keeps answering other requests.
 @app.post("/summarize")
-def summarize(file: UploadFile = File(...)):
+def summarize(http: Request, file: UploadFile = File(...)):
     """Summarize an uploaded .tex or .pdf paper."""
     name = os.path.basename(file.filename or "")
     suffix = os.path.splitext(name)[1].lower()
@@ -148,7 +148,7 @@ def summarize(file: UploadFile = File(...)):
 
     return _summarize_cached(
         hashlib.sha256(data).hexdigest() + suffix,
-        lambda: parsing.read_file(data, suffix, name),
+        lambda: parsing.read_file(data, suffix, name), _visitor(http),
     )
 
 
@@ -157,13 +157,13 @@ app.post("/summarize-latex", include_in_schema=False)(summarize)
 
 
 @app.post("/summarize-arxiv")
-def summarize_arxiv(request: ArxivRequest):
+def summarize_arxiv(request: ArxivRequest, http: Request):
     """Summarize an arXiv paper, from its LaTeX source when there is one."""
     try:
         meta = arxiv_client.fetch_metadata(arxiv_client.parse_id(request.paper))
     except ArxivError as e:
         raise HTTPException(422, str(e)) from e
-    return _summarize_cached("arxiv:" + meta.id, lambda: parsing.read_arxiv(meta))
+    return _summarize_cached("arxiv:" + meta.id, lambda: parsing.read_arxiv(meta), _visitor(http))
 
 
 class CompareRequest(BaseModel):
@@ -172,6 +172,7 @@ class CompareRequest(BaseModel):
 
 
 # Part of the cache key: raise it when a change should refresh old comparisons.
+# Then also run `python -m src.examples`.
 COMPARE_VERSION = "8"
 COMPARE_TIMEOUT = 30
 
@@ -183,12 +184,14 @@ def _metadata(arxiv_id, day):
 
 
 @app.post("/compare-arxiv")
-def compare_arxiv(request: CompareRequest):
+def compare_arxiv(request: CompareRequest, http: Request):
     """Show how the update rule changed between two papers. Uses no language model."""
     try:
         ids = [arxiv_client.parse_id(link) for link in (request.first, request.second)]
         if ids[0] == ids[1]:
             raise HTTPException(422, "Please choose two different papers.")
+        if example := examples.find(*ids, COMPARE_VERSION):
+            return example
         metas = [_metadata(i, date.today()) for i in ids]
         key = "|".join(("compare", COMPARE_VERSION, *(m.id for m in metas)))
         if cached := storage.get_summary(key):
@@ -196,14 +199,13 @@ def compare_arxiv(request: CompareRequest):
                 raise HTTPException(422, cached["refused"])
             return cached
 
+        _count_visit(_visitor(http))
         if not storage.take_daily_slot(config.COMPARE_LIMIT, " compare"):
             raise HTTPException(429, (
                 "Today's limit for new comparisons is reached. Pairs that were compared "
                 "before still work. Please come back tomorrow for new ones."
             ))
-        papers = [parsing.read_arxiv(meta) for meta in metas]
-        # In a child process, because a paper can be built to take very long.
-        result = parsing.run(compare_papers, *papers, timeout=COMPARE_TIMEOUT)
+        result = _compare(metas)
     except NoUpdateRule as e:
         storage.save_summary(key, {"refused": str(e)})  # the answer stays the same
         raise HTTPException(422, str(e)) from e
@@ -211,22 +213,41 @@ def compare_arxiv(request: CompareRequest):
         raise HTTPException(422, str(e)) from e
     except ParserBusy as e:
         raise HTTPException(503, str(e)) from e
-
-    result["papers"] = [
-        {"title": m.title, "url": m.url, "source_type": p["source_type"]}
-        for m, p in zip(metas, papers, strict=True)
-    ]
     storage.save_summary(key, result)
     return result
 
 
-def _summarize_cached(source_key, extract):
+def _compare(metas):
+    papers = [parsing.read_arxiv(meta) for meta in metas]
+    # In a child process, because a paper can be built to take very long.
+    result = parsing.run(compare_papers, *papers, timeout=COMPARE_TIMEOUT)
+    result["papers"] = [
+        {"title": m.title, "url": m.url, "source_type": p["source_type"]}
+        for m, p in zip(metas, papers, strict=True)
+    ]
+    return result
+
+
+def _visitor(http):
+    return http.headers.get(visitors.HEADER) or http.client.host
+
+
+def _count_visit(visitor):
+    if not visitors.take_slot(visitor):
+        raise HTTPException(429, (
+            f"You have reached today's limit of {config.VISITOR_LIMIT} new papers or "
+            "comparisons. Results that were already made still work."
+        ))
+
+
+def _summarize_cached(source_key, extract, visitor):
     try:
         summarizer = get_summarizer()
         key = f"{PIPELINE_VERSION}|{summarizer.name}|{source_key}"
         if cached := storage.get_summary(key):
             return cached
 
+        _count_visit(visitor)
         paper = extract()
         if not storage.take_daily_slot(config.DAILY_LIMIT):
             raise HTTPException(

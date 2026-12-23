@@ -2,8 +2,9 @@ services:
   summar_api:
     build:
       context: ..          
-      dockerfile: deployment/Dockerfile
+      dockerfile: Dockerfile
     container_name: summar-iq-api
+    command: ["uvicorn", "src.app:app", "--host", "0.0.0.0", "--port", "8000"]
     environment:
       SUMMARIQ_LLM_URL: ${SUMMARIQ_LLM_URL:-}
       SUMMARIQ_LLM_API_KEY: ${SUMMARIQ_LLM_API_KEY:-}
@@ -11,6 +12,7 @@ services:
       SUMMARIQ_LLM_MAX_CHARS: ${SUMMARIQ_LLM_MAX_CHARS:-120000}
       SUMMARIQ_DAILY_LIMIT: ${SUMMARIQ_DAILY_LIMIT:-50}
       SUMMARIQ_COMPARE_LIMIT: ${SUMMARIQ_COMPARE_LIMIT:-200}
+      SUMMARIQ_VISITOR_LIMIT: ${SUMMARIQ_VISITOR_LIMIT:-20}
       SUMMARIQ_MODEL_URL: ${SUMMARIQ_MODEL_URL:-}
       SUMMARIQ_BACKEND: ${SUMMARIQ_BACKEND:-}
       SUMMARIQ_MAX_UPLOAD_MB: ${SUMMARIQ_MAX_UPLOAD_MB:-20}
@@ -25,9 +27,9 @@ services:
   gradio_ui:
     build:
       context: ..           
-      dockerfile: deployment/Dockerfile
+      dockerfile: Dockerfile
     container_name: summar-iq-gradio
-    command: ["python", "deployment/gradio_app.py"]
+    command: ["python", "-m", "deployment.gradio_app"]
     environment:
       SUMMARIQ_API_URL: http://summar_api:8000
     ports:

@@ -5,7 +5,16 @@ from html import escape
 import gradio as gr
 import requests
 
+from src import visitors
+
 API_URL = os.getenv("SUMMARIQ_API_URL", "http://localhost:8000").rstrip("/")
+# Proxies in front of the page. Without the right number, a visitor cannot be told
+# from the proxy, or can make up an address.
+PROXIES = int(os.getenv("SUMMARIQ_PROXIES", "0"))
+# `deployment.server` hides it when no model is set.
+SHOW_SUMMARIZER = os.getenv("SUMMARIQ_SHOW_SUMMARIZER", "1") != "0"
+# On hosts that lose their files, feedback goes here instead of into the database.
+FEEDBACK_URL = os.getenv("SUMMARIQ_FEEDBACK_URL", "")
 MATH = [
     {"left": "$$", "right": "$$", "display": True},
     {"left": "$", "right": "$", "display": False},
@@ -23,7 +32,11 @@ PARTS = [
 ]
 
 
-def post(path, timeout, **kwargs):
+def post(path, timeout, request=None, **kwargs):
+    if request:
+        kwargs["headers"] = {visitors.HEADER: visitors.address(
+            request.client.host, request.headers.get("x-forwarded-for"), PROXIES
+        )}
     try:
         response = requests.post(API_URL + path, timeout=timeout, **kwargs)
     except requests.RequestException as e:
@@ -37,12 +50,12 @@ def post(path, timeout, **kwargs):
     raise gr.Error(message if isinstance(message, str) else "The input is not valid.")
 
 
-def summarize(link, path):
+def summarize(link, path, request: gr.Request = None):
     if path:
         with open(path, "rb") as f:
-            data = post("/summarize", 900, files={"file": (os.path.basename(path), f)})
+            data = post("/summarize", 900, request, files={"file": (os.path.basename(path), f)})
     elif link and link.strip():
-        data = post("/summarize-arxiv", 900, json={"paper": link})
+        data = post("/summarize-arxiv", 900, request, json={"paper": link})
     else:
         raise gr.Error("Paste an arXiv link or choose a file first.")
     return render(data)
@@ -142,11 +155,13 @@ def render(data):
     return "\n\n".join(out)
 
 
-def compare(first, second):
+def compare(first, second, request: gr.Request = None):
     if not (first and first.strip() and second and second.strip()):
         raise gr.Error("Paste two arXiv links first.")
     try:
-        return render_diff(post("/compare-arxiv", 300, json={"first": first, "second": second}))
+        return render_diff(post(
+            "/compare-arxiv", 300, request, json={"first": first, "second": second}
+        ))
     except gr.Error as e:
         # On the page, not in a pop-up, so there is time to read it.
         return f"### No comparison\n\n{safe(e.message)}"
@@ -379,7 +394,7 @@ with gr.Blocks(title="SummarIQ") as demo:
             compare, inputs=[paper_1, paper_2], outputs=difference,
         )
 
-    with gr.Tab("Summarizer"):
+    with gr.Tab("Summarizer", visible=SHOW_SUMMARIZER):
         link = gr.Textbox(
             label="arXiv link or ID", placeholder="https://arxiv.org/abs/1706.03762"
         )
@@ -394,7 +409,9 @@ with gr.Blocks(title="SummarIQ") as demo:
             [submit.click, link.submit], summarize, inputs=[link, file], outputs=output
         )
 
-    with gr.Tab("Feedback"):
+    if FEEDBACK_URL:
+        gr.Markdown(f"[Report a mistake or suggest a paper]({FEEDBACK_URL})")
+    with gr.Tab("Feedback", visible=not FEEDBACK_URL):
         name = gr.Textbox(label="Your name (optional)")
         rating = gr.Slider(1, 5, value=5, step=1, label="Rating")
         comments = gr.Textbox(label="Comments", lines=5)
@@ -402,7 +419,12 @@ with gr.Blocks(title="SummarIQ") as demo:
         status = gr.Markdown()
         send.click(send_feedback, inputs=[name, rating, comments], outputs=status)
 
-if __name__ == "__main__":
-    demo.launch(
+
+def launch():
+    demo.queue(max_size=20).launch(
         server_name="0.0.0.0", server_port=int(os.getenv("PORT", "7860")), css=CSS,
     )
+
+
+if __name__ == "__main__":
+    launch()

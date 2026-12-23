@@ -266,7 +266,9 @@ Sections 2.1 to 2.4 describe the project before this phase.
   sent to the model; CI scans new commits for secrets.
 - [x] Papers are read in a separate process with a time limit, one at a time.
 - [ ] Check summaries from a real model on a few known papers.
-- [ ] Deploy the API and UI to a public URL (after Equation Diff).
+- [x] Ready to deploy: one container with a public page and an internal API, a limit per visitor
+  that stores no addresses, example results that open at once, and `docs/DEPLOY.md`.
+- [ ] Deploy to a public URL.
 - *Done when:* a stranger can paste an arXiv link on a public URL and get a summary.
 
 **Equation Diff — current focus, before deployment**

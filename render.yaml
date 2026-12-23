@@ -1,0 +1,16 @@
+# For https://render.com, see docs/DEPLOY.md. "free" cannot cost anything, but is slow.
+services:
+  - type: web
+    name: summariq
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    autoDeployTrigger: "off"
+    envVars:
+      - key: SUMMARIQ_FEEDBACK_URL
+        value: https://github.com/Satyabratadas/SummarIQ/issues
+      # As high as the limit for all, until SUMMARIQ_PROXIES is checked there.
+      - key: SUMMARIQ_VISITOR_LIMIT
+        value: "200"
