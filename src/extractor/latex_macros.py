@@ -62,6 +62,31 @@ def read_macros(text):
     return macros
 
 
+class _TooLong(Exception):
+    pass
+
+
+class _Text:
+    """Joins pieces, keeping a command apart from a letter that follows it."""
+
+    def __init__(self, max_chars):
+        self.parts, self.room, self.end = [], max_chars, ""
+
+    def add(self, piece):
+        if not piece:
+            return
+        if piece[0].isalpha() and re.search(r"\\[a-zA-Z]+$", self.end):
+            piece = " " + piece
+        self.room -= len(piece)
+        if self.room < 0:
+            raise _TooLong
+        self.parts.append(piece)
+        self.end = (self.end + piece)[-40:]
+
+    def __str__(self):
+        return "".join(self.parts)
+
+
 def expand(text, macros, max_chars=MAX_CHARS):
     if not macros:
         return text
@@ -70,15 +95,18 @@ def expand(text, macros, max_chars=MAX_CHARS):
         n + r"(?![a-zA-Z])" if n[-1].isalpha() else n for n in names
     ))
     for _ in range(MAX_PASSES):
-        expanded = _expand_once(text, macros, pattern)
-        if expanded == text or len(expanded) > max_chars:
+        try:
+            expanded = _expand_once(text, macros, pattern, max_chars)
+        except _TooLong:
+            break
+        if expanded == text:
             break
         text = expanded
     return text
 
 
-def _expand_once(text, macros, pattern):
-    out, pos = [], 0
+def _expand_once(text, macros, pattern, max_chars):
+    out, pos = _Text(max_chars), 0
     while m := pattern.search(text, pos):
         macro, end, values = macros[m[0]], m.end(), []
         if macro.default is not None:
@@ -86,7 +114,7 @@ def _expand_once(text, macros, pattern):
             values.append(optional[1] if optional else macro.default)
             end = optional.end() if optional else end
         while len(values) < macro.args:
-            end += len(text[end:]) - len(text[end:].lstrip())
+            end = re.compile(r"\s*").match(text, end).end()
             value, after = read_group(text, end)
             if value is None:  # \foo x takes a single token
                 token = re.compile(r"\\[a-zA-Z]+|\\.|[^\\]").match(text, end)
@@ -95,14 +123,13 @@ def _expand_once(text, macros, pattern):
                 value, after = token[0], token.end()
             values.append(value)
             end = after
-        body = re.sub(
-            r"#(\d)",
-            lambda a: values[int(a[1]) - 1] if 0 < int(a[1]) <= len(values) else "",
-            macro.body,
-        )
-        # {} keeps a macro name from running into the next letter
-        if re.search(r"\\[a-zA-Z]+$", body) and text[end:end + 1].isalpha():
-            body += " "
-        out += [text[pos:m.start()], body]
+        out.add(text[pos:m.start()])
+        # Odd items are the argument numbers.
+        for i, piece in enumerate(re.split(r"#(\d)", macro.body)):
+            if i % 2:
+                n = int(piece)
+                piece = values[n - 1] if 0 < n <= len(values) else ""
+            out.add(piece)
         pos = end
-    return "".join(out) + text[pos:]
+    out.add(text[pos:])
+    return str(out)

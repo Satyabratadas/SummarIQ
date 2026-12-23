@@ -22,6 +22,20 @@ jobs:
       - run: ruff check .
       - run: pytest
 
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # New commits only: the history has one old token, which must be revoked.
+      - name: Look for secrets in the new commits
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: >
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1
+          git /repo --redact --verbose --log-opts="$BASE..HEAD"
+
   docker:
     runs-on: ubuntu-latest
     steps:

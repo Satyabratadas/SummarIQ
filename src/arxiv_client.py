@@ -128,11 +128,16 @@ def unpack(data):
             return None
     try:
         with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as tar:
-            files = {
-                m.name: _decode(tar.extractfile(m).read())
-                for m in tar
-                if m.isfile() and m.name.lower().endswith(SOURCE_TYPES)
-            }
+            files, size = {}, 0
+            for m in tar:
+                # Sparse files can claim gigabytes while storing a few bytes.
+                if (not m.isfile() or m.issparse()
+                        or not m.name.lower().endswith(SOURCE_TYPES)):
+                    continue
+                size += m.size
+                if size > MAX_UNPACKED:
+                    return None
+                files[m.name] = _decode(tar.extractfile(m).read())
     except tarfile.TarError:
         files = {"main.tex": _decode(data)}
     return files if any("\\begin{document}" in t for t in files.values()) else None

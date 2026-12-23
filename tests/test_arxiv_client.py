@@ -70,3 +70,20 @@ def test_unknown_paper(monkeypatch):
     )
     with pytest.raises(ArxivError, match="no paper"):
         arxiv_client.fetch_metadata("1706.99999")
+
+
+def test_unpack_ignores_sparse_files():
+    """A few bytes can claim to be a file of many gigabytes."""
+    info = tarfile.TarInfo("main.tex")
+    info.size = 512
+    header = bytearray(info.tobuf(tarfile.GNU_FORMAT))
+    header[156:157] = tarfile.GNUTYPE_SPARSE
+    header[386:398] = b"%011o\0" % 0
+    header[398:410] = b"%011o\0" % 512
+    header[483:495] = b"%011o\0" % (4 * 1024**3)
+    header[148:156] = b" " * 8
+    header[148:156] = b"%06o\0 " % sum(header)
+    archive = bytes(header) + DOC.encode().ljust(512) + bytes(1024)
+    with tarfile.open(fileobj=io.BytesIO(archive)) as t:
+        assert t.getmembers()[0].size == 4 * 1024**3
+    assert unpack(gzip.compress(archive)) is None

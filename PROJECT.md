@@ -262,6 +262,10 @@ Sections 2.1 to 2.4 describe the project before this phase.
 - [x] LLM backend with structured output; T5-small stays as the baseline.
 - [x] Results cached per paper; daily limit on new papers.
 - [x] Equations rendered in the browser instead of with `pdflatex`.
+- [x] Limits on hostile archives and macros; text that readers cannot see is not
+  sent to the model; CI scans new commits for secrets.
+- [ ] Time limit on parsing: malformed LaTeX can still keep the parser busy, so
+  run it in a separate process that can be stopped.
 - [ ] Check summaries from a real model on a few known papers.
 - [ ] Deploy the API and UI to a public URL.
 - *Done when:* a stranger can paste an arXiv link on a public URL and get a summary.
