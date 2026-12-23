@@ -114,7 +114,8 @@ class LlmSummarizer:
     def summarize(self, paper):
         equations = paper.get("equations", [])[:MAX_EQUATIONS]
         prompt, sent, truncated = build_prompt(
-            paper, number_passages(paper), equations, config.LLM_MAX_CHARS
+            paper, paper.get("passages") or number_passages(paper), equations,
+            config.LLM_MAX_CHARS,
         )
         messages = [
             {"role": "system", "content": SYSTEM},

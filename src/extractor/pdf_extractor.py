@@ -6,7 +6,6 @@ Tesseract OCR. Equations are not returned: neither route yields usable LaTeX.
 import logging
 import re
 import statistics
-import threading
 from collections import Counter
 from dataclasses import dataclass
 from itertools import groupby
@@ -25,9 +24,6 @@ MIN_CHARS_PER_PAGE = 100  # fewer than this means the page is probably a scan
 OCR_DPI = 300
 VISIBLE_SCALE = 2  # pixels per point when checking that text can be seen
 VISIBLE_CONTRAST = 20  # out of 255
-
-# PDFium is not thread-safe. One PDF at a time also keeps memory use low.
-_pdfium_lock = threading.Lock()
 
 KNOWN_HEADINGS = {
     "abstract", "introduction", "background", "related work", "preliminaries",
@@ -64,13 +60,14 @@ def _heading_name(text):
 
 
 class PdfExtractor:
+    """Not for use from several threads at once: PDFium is not thread-safe."""
+
     def __init__(self, max_pages=100, max_ocr_pages=20):
         self.max_pages = max_pages
         self.max_ocr_pages = max_ocr_pages
 
     def extract_sections_from_file(self, file_path, file_name):
-        with _pdfium_lock:
-            lines, page_count, ocr_pages = self._read_lines(file_path)
+        lines, page_count, ocr_pages = self._read_lines(file_path)
         if not lines:
             raise PdfError("No readable text was found in this PDF.")
 

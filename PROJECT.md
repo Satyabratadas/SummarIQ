@@ -264,8 +264,7 @@ Sections 2.1 to 2.4 describe the project before this phase.
 - [x] Equations rendered in the browser instead of with `pdflatex`.
 - [x] Limits on hostile archives and macros; text that readers cannot see is not
   sent to the model; CI scans new commits for secrets.
-- [ ] Time limit on parsing: malformed LaTeX can still keep the parser busy, so
-  run it in a separate process that can be stopped.
+- [x] Papers are read in a separate process with a time limit, one at a time.
 - [ ] Check summaries from a real model on a few known papers.
 - [ ] Deploy the API and UI to a public URL.
 - *Done when:* a stranger can paste an arXiv link on a public URL and get a summary.

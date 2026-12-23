@@ -24,6 +24,8 @@ MODEL_NAME = os.getenv("SUMMARIQ_MODEL_NAME", "google-t5/t5-small")
 MODEL_TIMEOUT = float(os.getenv("SUMMARIQ_MODEL_TIMEOUT", "60"))
 
 MAX_UPLOAD_MB = int(os.getenv("SUMMARIQ_MAX_UPLOAD_MB", "20"))
+# Seconds to read one PDF, OCR included. LaTeX never gets more than 30.
+PARSE_TIMEOUT = float(os.getenv("SUMMARIQ_PARSE_TIMEOUT", "120"))
 CORS_ORIGINS = _list("SUMMARIQ_CORS_ORIGINS", "http://localhost:7860")
 
 DB_PATH = os.getenv("SUMMARIQ_DB_PATH", "data/summariq.db")

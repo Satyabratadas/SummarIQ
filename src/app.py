@@ -1,7 +1,6 @@
 import hashlib
 import logging
 import os
-import tempfile
 import time
 from functools import lru_cache
 
@@ -10,12 +9,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
 from pydantic import BaseModel, Field
 
-from src import arxiv_client, config, storage
+from src import arxiv_client, config, parsing, storage
 from src.arxiv_client import ArxivError
-from src.extractor.latex_extractor import LatexError, LatexExtractor, merge_project
-from src.extractor.pdf_extractor import PdfError, PdfExtractor
 from src.models.errors import ModelUnavailable
 from src.models.summarizer import create_summarizer
+from src.parsing import ParseError, ParserBusy
 
 logger = logging.getLogger("summariq")
 
@@ -113,8 +111,6 @@ get_summarizer = lru_cache(maxsize=1)(create_summarizer)
 # Part of the cache key: raise it when a change should refresh old summaries.
 PIPELINE_VERSION = "4"
 
-EXTRACTORS = {".tex": LatexExtractor(), ".pdf": PdfExtractor()}
-
 
 @app.post("/feedback")
 def feedback_endpoint(fb: FeedbackModel):
@@ -140,7 +136,7 @@ def summarize(file: UploadFile = File(...)):
     """Summarize an uploaded .tex or .pdf paper."""
     name = os.path.basename(file.filename or "")
     suffix = os.path.splitext(name)[1].lower()
-    if suffix not in EXTRACTORS:
+    if suffix not in (".tex", ".pdf"):
         raise HTTPException(415, "Please upload a .tex or .pdf file.")
 
     limit = config.MAX_UPLOAD_MB * 1024 * 1024
@@ -150,7 +146,7 @@ def summarize(file: UploadFile = File(...)):
 
     return _summarize_cached(
         hashlib.sha256(data).hexdigest() + suffix,
-        lambda: _extract(data, suffix, name),
+        lambda: parsing.read_file(data, suffix, name),
     )
 
 
@@ -181,8 +177,10 @@ def _summarize_cached(source_key, extract):
                 429, "Today's limit for new papers is reached. Please come back tomorrow."
             )
         result = summarizer.summarize(paper)
-    except (PdfError, LatexError, ArxivError) as e:
+    except (ParseError, ArxivError) as e:
         raise HTTPException(422, str(e)) from e
+    except ParserBusy as e:
+        raise HTTPException(503, str(e)) from e
     except ModelUnavailable as e:
         logger.exception("Model unavailable")
         raise HTTPException(503, str(e)) from e
@@ -194,31 +192,19 @@ def _summarize_cached(source_key, extract):
     return result
 
 
-def _extract(data, suffix, name):
-    with tempfile.TemporaryDirectory() as tmp:
-        path = os.path.join(tmp, "paper" + suffix)
-        with open(path, "wb") as f:
-            f.write(data)
-        paper = EXTRACTORS[suffix].extract_sections_from_file(path, name)
-    return paper | {"source_type": suffix[1:]}
-
-
 def _extract_arxiv(meta):
-    paper = None
-    if files := arxiv_client.fetch_source(meta.id):
-        try:
-            document = merge_project(files)
-            paper = EXTRACTORS[".tex"].extract(document, meta.id) | {"source_type": "tex"}
-        except LatexError:
-            logger.info("Unusable LaTeX for %s, using the PDF", meta.id)
-    if paper is None:
-        paper = _extract(arxiv_client.fetch_pdf(meta.id), ".pdf", meta.id)
-    return paper | {
+    known = {
         "title": meta.title,
         "authors": meta.authors,
         "abstract_latex": meta.abstract,
         "source_url": meta.url,
     }
+    if files := arxiv_client.fetch_source(meta.id):
+        try:
+            return parsing.read_project(files, meta.id, known)
+        except ParseError:
+            logger.info("Unusable LaTeX for %s, using the PDF", meta.id)
+    return parsing.read_pdf(arxiv_client.fetch_pdf(meta.id), meta.id, known)
 
 
 @app.get("/")
