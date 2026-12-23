@@ -185,3 +185,78 @@ def test_a_quantity_that_only_one_paper_has():
         assert rows[symbol]["second"]["quote"]
     rows = {r["first"]["symbol"]: r["status"] for r in diff(belief, belief)["symbols"] if r["first"]}
     assert rows["s"] == rows["\\hat{s}"] == rows["z"] == "same"
+
+
+# What went wrong with papers that were not used to build this.
+START = r"$g_t = \nabla f(\theta_{t-1})$ $m_t = \beta_1 m_{t-1} + (1-\beta_1) g_t$ "
+
+
+def statuses(second):
+    found = diff(paper(ADAM), paper(second))
+    return {step["symbol"]: step["status"] for step in found["steps"]}, found
+
+
+def test_a_computed_step_size_is_not_the_learning_rate():  # AdaBound
+    _, found = statuses(
+        START + r"$v_t = \beta_2 v_{t-1} + (1-\beta_2) g_t^2$ $\eta_t = \text{Clip}(\alpha/\sqrt{v_t})$ "
+        r"$\theta_t = \theta_{t-1} - \eta_t m_t$"
+    )
+    row, = (r for r in found["symbols"] if r["second"] and r["second"]["symbol"] == "\\eta")
+    assert row["status"] == "different" and "computes it" in row["reason"]
+    assert "\\eta m" in found["steps"][-1]["changes"][-1]["latex"]
+
+
+def test_a_rate_the_other_way_round_is_not_the_same():  # Adan
+    steps, found = statuses(
+        r"with decay rate $\beta_1$. $g_t = \nabla f(\theta_{t-1})$ $m_t = (1-\beta_1) m_{t-1} + \beta_1 g_t$ "
+        r"$\theta_t = \theta_{t-1} - \alpha m_t$"
+    )
+    assert steps["m"] == "changed"
+    row, = (r for r in found["symbols"] if r["second"] and r["second"]["symbol"] == "\\beta_1")
+    assert row["status"] == "different"
+
+
+def test_two_averages_of_one_symbol_are_not_compared():  # Adan
+    steps, _ = statuses(
+        START + r"$m_t = \beta_1 m_{t-1} + g_t$ $\theta_t = \theta_{t-1} - \alpha m_t$"
+    )
+    assert steps["m"] == "not sure"
+
+
+def test_a_step_that_cannot_be_read_is_not_gone():  # AdaShift
+    steps, _ = statuses(START + r"$v_t = \beta_2 v_{t-1} = 1$ $\theta_t = \theta_{t-1} - \alpha m_t$")
+    assert steps["v"] == "not sure"
+    steps, _ = statuses(START + r"$\theta_t[i] = \theta_{t-1}[i] - \alpha m_t[i]$")
+    assert steps["\\theta"] == "changed" and steps["v"] == "removed"
+
+
+def test_no_rule_without_an_update_of_the_parameters():  # AdaShift
+    assert update_rule(paper(START + r"$p_t = p_{t-1} \beta_2$")) is None
+
+
+def test_unknown_commands_are_not_functions():  # Adan
+    steps, _ = statuses(START + r"$\theta_t = \theta_{t-1} - \alpha \foo(m_t)$")
+    assert steps["\\theta"] == "not sure"
+    steps, _ = statuses(START + r"$\theta_t = \theta_{t-1} - \alpha \text{sign}(m_t)$")
+    assert steps["\\theta"] == "changed"
+
+
+def test_symbols_of_the_own_rule_go_first():  # Adafactor
+    steps, _ = statuses(
+        r"Adam computes the gradient $g_t$ of the loss with parameters $x$. "
+        r"$G_t = \nabla f(X_{t-1})$ $U_t = G_t / 2$ $X_t = X_{t-1} - \alpha U_t$ $\epsilon_1 = 10^{-30}$"
+    )
+    assert steps["g"] == "same" and steps["\\theta"] == "changed"
+    assert "\\epsilon_1" not in steps
+
+
+def test_the_starting_value_is_no_update():  # QHAdam
+    assert update_rule(paper(START + r"$\theta_t = u_t + \theta_0$")) is None
+    assert update_rule(paper(START + r"$\theta_1 = \theta_0 - \alpha m_t$")) is None
+
+
+def test_renamed_formulas_stay_valid():  # Adafactor
+    from src.equation_diff import _renamed
+
+    assert _renamed(r"1_m^\top m", {"m": "n"}).split() == ["1_", "n^\\top", "n"]
+    assert _renamed(r"\hat{\beta_2}_t x", {"x": "y"}).split() == [r"\hat{\beta}_{2,t}", "y"]

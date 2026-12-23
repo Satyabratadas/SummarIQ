@@ -125,3 +125,7 @@ def test_wrapped_pdf_is_refused():
     files = {"a.tex": r"\documentclass{a}\begin{document}\includepdf[pages=-]{p.pdf}\end{document}"}
     with pytest.raises(LatexError, match="wraps a PDF"):
         merge_project(files)
+
+
+def test_commands_that_only_size_brackets():
+    assert readable(r"$m = \qty(1-\beta) x$") == r"$m = (1-\beta) x$"
