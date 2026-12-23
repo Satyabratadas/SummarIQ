@@ -266,8 +266,26 @@ Sections 2.1 to 2.4 describe the project before this phase.
   sent to the model; CI scans new commits for secrets.
 - [x] Papers are read in a separate process with a time limit, one at a time.
 - [ ] Check summaries from a real model on a few known papers.
-- [ ] Deploy the API and UI to a public URL.
+- [ ] Deploy the API and UI to a public URL (after Equation Diff).
 - *Done when:* a stranger can paste an arXiv link on a public URL and get a summary.
+
+**Equation Diff — current focus, before deployment**
+
+Paste two related arXiv links and see how the math changed, with evidence. Every
+symbol match must point to a sentence in the paper; otherwise the answer is
+"not sure". Version 1 covers optimizer papers only.
+- [x] Symbol table: each symbol, its meaning and the sentence that defines it
+  (`python -m src.symbols 1711.05101`). Checked by hand for Adam and AdamW.
+- [ ] Symbol matching: same, different, new or not sure. Must catch that λ is a
+  decay of β1 in Adam and the weight decay in AdamW. Decide here whether to go on.
+- [ ] Equation diff in one notation, showing AdamW's extra weight decay term.
+- [ ] Number check: Adam and AdamW agree when λ = 0 and η = 1.
+- [ ] Page with two link boxes and one result.
+- [ ] Score against a chatbot on 21 pairs: Adam, AdamW, AMSGrad, RAdam, AdaBelief,
+  LAMB and Lion.
+
+Adam has no LaTeX on arXiv, only a wrapped PDF, so its text comes from the PDF.
+Hats such as m̂ are lost there. The AdaBelief source is over the 20 MB limit.
 
 **Phase 3 — Trust**
 - [x] Each summary point links to its source passage; missing sources and

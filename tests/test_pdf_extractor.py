@@ -82,22 +82,27 @@ def test_joins_words_split_across_lines():
     assert PdfExtractor._join(["a hyphen-", "ated word"]) == "a hyphenated word"
 
 
-def make_pdf(path, content):
-    """A one-page PDF with the given drawing commands."""
+def make_pdf(path, content, wrap=False):
+    """A one-page PDF with the given drawing commands, maybe inside a form."""
+    drawn = content
+    if wrap:
+        content = b"/X Do"
     objects = [
         b"<</Type/Catalog/Pages 2 0 R>>",
         b"<</Type/Pages/Kids[3 0 R]/Count 1>>",
         b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R"
-        b"/Resources<</Font<</F 5 0 R>>>>>>",
+        b"/Resources<</Font<</F 5 0 R>>/XObject<</X 6 0 R>>>>>>",
         b"<</Length %d>>stream\n%s\nendstream" % (len(content), content),
         b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
+        b"<</Type/XObject/Subtype/Form/BBox[0 0 612 792]/Resources<</Font<</F 5 0 R>>>>"
+        b"/Length %d>>stream\n%s\nendstream" % (len(drawn), drawn),
     ]
     data, offsets = b"%PDF-1.4\n", []
     for i, body in enumerate(objects, 1):
         offsets.append(len(data))
         data += b"%d 0 obj\n%s\nendobj\n" % (i, body)
     table = b"".join(b"%010d 00000 n \n" % o for o in offsets)
-    data += b"xref\n0 6\n0000000000 65535 f \n%strailer\n<</Size 6/Root 1 0 R>>\n" % table
+    data += b"xref\n0 7\n0000000000 65535 f \n%strailer\n<</Size 7/Root 1 0 R>>\n" % table
     path.write_bytes(data + b"startxref\n%d\n%%%%EOF" % data.index(b"xref\n"))
     return str(path)
 
@@ -121,3 +126,14 @@ def test_hidden_text_is_ignored(tmp_path):
     assert "Visible sentence" in paper["full_text"]
     assert "Light on dark 97" in paper["full_text"]
     assert "HIDDEN" not in paper["full_text"]
+
+
+def test_pages_wrapped_in_a_form_are_read(tmp_path):
+    content = b"".join(
+        b"BT /F 11 Tf 72 %d Td (A sentence of a paper that sits inside a form.) Tj ET\n" % y
+        for y in (700, 680, 660, 640)
+    )
+    paper = PdfExtractor().extract_sections_from_file(
+        make_pdf(tmp_path / "form.pdf", content, wrap=True), "form.pdf"
+    )
+    assert "inside a form" in paper["full_text"]

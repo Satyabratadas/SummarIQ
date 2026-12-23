@@ -11,7 +11,7 @@ import signal
 import tempfile
 import threading
 
-from src import config
+from src import arxiv_client, config
 
 logger = logging.getLogger("summariq")
 
@@ -43,6 +43,22 @@ def read_project(files, name, known):
 
 def read_pdf(data, name, known):
     return _read(data, ".pdf", name, known)
+
+
+def read_arxiv(meta):
+    """Read an arXiv paper, from its LaTeX source when that is usable."""
+    known = {
+        "title": meta.title,
+        "authors": meta.authors,
+        "abstract_latex": meta.abstract,
+        "source_url": meta.url,
+    }
+    if files := arxiv_client.fetch_source(meta.id):
+        try:
+            return read_project(files, meta.id, known)
+        except ParseError as e:
+            logger.info("Using the PDF of %s: %s", meta.id, e)
+    return read_pdf(arxiv_client.fetch_pdf(meta.id), meta.id, known)
 
 
 def _read(source, suffix, name, known):

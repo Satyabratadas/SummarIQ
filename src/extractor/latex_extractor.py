@@ -98,6 +98,8 @@ def merge_project(files):
         )
 
     document = include(main, {main})
+    if "\\includepdf" in document and len(document) < 5000:
+        raise LatexError("This LaTeX source only wraps a PDF.")
     styles = "\n".join(v for k, v in files.items() if k.endswith((".sty", ".cls")))
     return styles + "\n" + document if styles else document
 
@@ -233,7 +235,7 @@ def readable(latex):
         + r"|(?<!\\)\$(?P<inline>[^$]+?)(?<!\\)\$|\\\((?P<paren>.+?)\\\)",
         keep, latex, flags=re.DOTALL,
     )
-    text = re.sub(r"\\(?:label|vspace|hspace|input|includegraphics|bibitem)\*?"
+    text = re.sub(r"\\(?:label|vspace|hspace|input|includegraphics|bibitem|color|textcolor)\*?"
                   r"\s*(?:\[[^\]]*\])?\s*\{[^{}]*\}", "", text)
     text = re.sub(r"\\(?:(?:sub)+section|(?:sub)?paragraph)\*?\s*\{([^{}]*)\}",
                   r" \1. ", text)
