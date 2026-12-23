@@ -51,10 +51,11 @@ def equation_roles(paper):
             name, {"meaning": meaning, "quote": quote, "passage": passage}
         )
 
+    # Lines rebuilt from a PDF come first: its text loses hats and roots.
+    if rebuilt := paper.get("update_passages"):
+        _latex_roles(rebuilt, add)
     passages = all_passages(paper)
-    own = [(p, m.end()) for p in passages for m in OWN.finditer(p["display"])]
-    if own:
-        passages = [{**p, "display": p["display"][start:]} for p, start in own]
+    passages = own_passages(passages)
     if any("$" in p["display"] for p in passages):
         _latex_roles(passages, add)
     else:
@@ -62,6 +63,12 @@ def equation_roles(paper):
     return {
         symbol: next(iter(roles.items())) for symbol, roles in found.items() if len(roles) == 1
     }
+
+
+def own_passages(passages):
+    """Only the paper's own algorithm, where it is marked as such."""
+    own = [(p, m.end()) for p in passages for m in OWN.finditer(p["display"])]
+    return [{**p, "display": p["display"][start:]} for p, start in own] or passages
 
 
 def _average(x, rate, old, gradient, squared, add, evidence):
@@ -78,7 +85,7 @@ def _average(x, rate, old, gradient, squared, add, evidence):
 
 def _latex_roles(passages, add):
     equations = [
-        (*_canonical(m[1] or m[2]), (m[0], p["id"]))
+        (*canonical(m[1] or m[2]), (m[0], p["id"]))
         for p in passages for m in MATH.finditer(p["display"]) if len(m[0]) <= MAX_CHARS
     ]
     gradients, moments = set(), {}
@@ -126,7 +133,7 @@ def _latex_roles(passages, add):
                     add(symbol, "denominator constant", "added to the square root", evidence)
 
 
-def _canonical(raw):
+def canonical(raw):
     """("<0>=<1><0>+(1-<1>)<2>", symbols), without spaces and layout."""
     text = re.sub(r"\\(?:text|operatorname|mathrm)\s*\{([^{}]*)\}",
                   lambda m: ";" if m[1].strip() in ("and", "") else f"\\{m[1].strip()}", raw)
@@ -145,6 +152,8 @@ def _canonical(raw):
         power = (power[1] or power[2] or "").strip() if power else ""
         # "x^{(i)}" is the part of x in layer i.
         shown = f"^{power}" if power and not re.fullmatch(r"\(\w\)", power) else ""
+        if len(power) > 1 and shown:
+            shown = f"^{{{power}}}"
         return f"<{symbols.index(symbol)}>{shown}"
 
     return re.sub(r"\s+", "", LATEX_SYMBOL.sub(number, text)), symbols

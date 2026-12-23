@@ -24,6 +24,25 @@ def number_appendix(paper):
     )
 
 
+def number_updates(paper):
+    """The update lines rebuilt from a PDF, under the passage they stand in."""
+    found = {}
+    for update in paper.get("updates", []):
+        # One entry per arrow on the page, in reading order.
+        arrows = [
+            p for p in paper["passages"] if p["page"] == update["page"]
+            for _ in range(p["display"].count("←"))
+        ]
+        for number, latex in update["lines"]:
+            if number < len(arrows):
+                passage = arrows[number]
+                found.setdefault(passage["id"], (passage, []))[1].append(latex)
+    return [
+        {**passage, "display": " ".join(f"${line}$" for line in lines)}
+        for passage, lines in found.values()
+    ]
+
+
 def all_passages(paper):
     return paper["passages"] + paper.get("appendix_passages", [])
 
