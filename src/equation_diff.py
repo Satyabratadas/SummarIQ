@@ -46,6 +46,10 @@ UNREAD = re.compile(r"<(\d+)>[^=<]*=()")
 STEP = re.compile(r"<(\d+)>=(?!=)([^=;]+)")
 
 
+class NoUpdateRule(ParseError):
+    """A paper was read, but has no algorithm that can be compared."""
+
+
 def diff(first, second):
     """Compare the update rules of two papers.
 
@@ -120,13 +124,32 @@ def diff(first, second):
 
 def compare_papers(first, second):
     """`diff`, with a message for the reader when it is not possible."""
-    for paper in (first, second):
-        if not update_rule(paper):
-            raise ParseError(
-                f"No update rule was found in “{paper['title']}”. This works for papers "
-                "about optimizers, such as Adam."
-            )
+    refused = [
+        f"“{paper['title']}” cannot be compared. {why_unread(paper)}"
+        for paper in (first, second) if not update_rule(paper)
+    ]
+    if refused:
+        raise NoUpdateRule("\n\n".join(refused))
     return diff(first, second)
+
+
+def why_unread(paper):
+    """Tell the reader why `update_rule` found nothing in a paper."""
+    blocks = _blocks(own_passages(paper.get("update_passages") or all_passages(paper)))
+    complete = [b for b in blocks if len(b) > 1 and _has_update(b)]
+    if any(not _is_cited(b) for b in complete):
+        return "It shows several algorithms, and it is not clear which one is its own."
+    if complete:
+        return "The algorithms that were found in it are cited from other papers."
+    if blocks:
+        return (
+            "It has an equation for the gradient, but no equation after it was recognized as "
+            "the update of the parameters. The paper may describe that step in words."
+        )
+    return (
+        "No equation for the gradient was found, such as g = ∇f(θ). The paper may not be about "
+        "an optimizer, or it may write this step in words or in another way."
+    )
 
 
 def update_rule(paper):
@@ -232,7 +255,8 @@ def _title_names(title):
     return names
 
 
-def _main_block(passages, names):
+def _blocks(passages):
+    """Runs of steps that each start at a gradient."""
     blocks, last = [], None
     for index, passage in enumerate(passages):
         for match in MATH.finditer(passage["display"]):
@@ -268,9 +292,16 @@ def _main_block(passages, names):
                 last = step
                 if blocks and _continues(blocks[-1], step):
                     blocks[-1].append(step)
+    return blocks
+
+
+def _is_cited(block):
+    return any(step.get("cited") for step in block)
+
+
+def _main_block(passages, names):
     best = _own_block([
-        b for b in blocks
-        if len(b) > 1 and _has_update(b) and not any(step.get("cited") for step in b)
+        b for b in _blocks(passages) if len(b) > 1 and _has_update(b) and not _is_cited(b)
     ], names)
     if not best:
         return None

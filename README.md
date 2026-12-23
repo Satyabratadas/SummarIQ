@@ -75,7 +75,7 @@ This check is simple. A sentence without a warning can still be wrong, so read t
 - ```/summarize-arxiv``` for an arXiv link or ID
 - ```/summarize``` for `.pdf` and `.tex` files
 - Each paper is processed once, then served from the cache
-- Daily limit on new papers, to protect the LLM quota
+- Daily limit on new papers, to protect the LLM quota, and one on new comparisons
 - Upload size and type checks
 - JSON structured output
 

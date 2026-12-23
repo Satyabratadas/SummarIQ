@@ -49,14 +49,14 @@ def save_summary(key, result):
         )
 
 
-def take_daily_slot():
-    """Count one new paper. False when today's limit is already reached."""
+def take_daily_slot(limit, kind=""):
+    """Count one new paper, or something else. False when today's limit is already reached."""
     with _connect() as db, db:
         row = db.execute(
-            "INSERT INTO usage (day, papers) SELECT DATE('now'), 1 WHERE ? > 0 "
+            "INSERT INTO usage (day, papers) SELECT DATE('now') || ?, 1 WHERE ? > 0 "
             "ON CONFLICT (day) DO UPDATE SET papers = papers + 1 WHERE papers < ? "
             "RETURNING papers",
-            (config.DAILY_LIMIT, config.DAILY_LIMIT),
+            (kind, limit, limit),
         ).fetchone()
     return row is not None
 

@@ -31,3 +31,5 @@ CORS_ORIGINS = _list("SUMMARIQ_CORS_ORIGINS", "http://localhost:7860")
 DB_PATH = os.getenv("SUMMARIQ_DB_PATH", "data/summariq.db")
 # New papers per day, for all visitors together. Cached papers do not count.
 DAILY_LIMIT = int(os.getenv("SUMMARIQ_DAILY_LIMIT", "50"))
+# The same for new comparisons. They need no language model, only time and arXiv.
+COMPARE_LIMIT = int(os.getenv("SUMMARIQ_COMPARE_LIMIT", "200"))
