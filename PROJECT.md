@@ -309,8 +309,10 @@ symbol match must point to a sentence in the paper; otherwise the answer is
   read and three refused. All claims about indices were right, but β1 and β2 of AdaX were
   compared by their names, "moment parameter", which gave a wrong reason and, for β1, a
   wrong result. That is fixed since.
-- [ ] A step or symbol that a paper never explains in words is shown as "gone" and "new",
-  even when both papers have it (seen by comparing a paper with itself).
+- [x] Symbols that no text explains are matched when both papers compute them with the same
+  equation, and are "not sure" when that equation has another unexplained symbol. Before,
+  19 papers compared with themselves showed such steps as "gone" and "new". Between
+  different papers this never happened: the results of all 342 ordered pairs are unchanged.
 
 Adam has no LaTeX on arXiv, only a wrapped PDF. Its update lines are rebuilt from the
 position of each character (`src/extractor/pdf_math.py`), for TeX's own math fonts only.

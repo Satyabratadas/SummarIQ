@@ -314,3 +314,45 @@ def test_no_index_claim_about_an_unread_step():  # Adafactor
     said, found = changes(START + v + end, START + unread + end)
     assert said["v"] == []
     assert "not sure" in {s["status"] for s in found["steps"]}
+
+
+# Symbols that no text explains, matched by the equations that compute them.
+
+def matched(first, second):
+    found = diff(paper(first), paper(second))
+    rows = {
+        (r["first"] and r["first"]["symbol"], r["second"] and r["second"]["symbol"]): r
+        for r in found["symbols"] if r["status"] == "same"
+    }
+    return {s["symbol"]: s["status"] for s in found["steps"]}, rows
+
+
+def test_the_same_equation_proves_a_symbol():
+    q = r"$q_t = \sqrt{m_t}$ $\theta_t = \theta_{t-1} - q_t$"
+    said, rows = matched(START + q, START + q)
+    assert set(said.values()) == {"same"}
+    assert "same equation" in rows["q", "q"]["reason"]
+    assert rows["q", "q"]["first"]["quote"] == rows["q", "q"]["second"]["quote"] == r"$q_t = \sqrt{m_t}$"
+    said, rows = matched(START + q, START + q.replace("q_t", "z_t"))  # also with another letter
+    assert set(said.values()) == {"same"} and ("q", "z") in rows
+
+
+def test_another_equation_proves_nothing():
+    q = r"$q_t = \sqrt{m_t}$ $\theta_t = \theta_{t-1} - q_t$"
+    said, rows = matched(START + q, START + q.replace(r"\sqrt{m_t}", "m_t / 2"))
+    assert ("q", "q") not in rows
+    assert said["q"] == "removed" and said["{q'}"] == "added"
+
+
+def test_an_equation_with_an_unknown_symbol_is_not_sure():
+    q = r"$q_t = c m_t$ $\theta_t = \theta_{t-1} - q_t$"
+    said, rows = matched(START + q, START + q)
+    assert said["q"] == said["\\theta"] == "not sure" and ("q", "q") not in rows
+
+
+def test_symbols_computed_from_each_other():  # Apollo
+    q = r"$q_t = z_{t-1} + m_t$ $z_t = q_t / 2$ $\theta_t = \theta_{t-1} - z_t$"
+    said, rows = matched(START + q, START + q)
+    assert set(said.values()) == {"same"} and {("q", "q"), ("z", "z")} <= set(rows)
+    said, _ = matched(START + q, START + q.replace("q_t / 2", "q_t / 3"))
+    assert said["z"] == "removed" and said["{z'}"] == "added"
