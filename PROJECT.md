@@ -276,8 +276,12 @@ symbol match must point to a sentence in the paper; otherwise the answer is
 "not sure". Version 1 covers optimizer papers only.
 - [x] Symbol table: each symbol, its meaning and the sentence that defines it
   (`python -m src.symbols 1711.05101`). Checked by hand for Adam and AdamW.
-- [ ] Symbol matching: same, different, new or not sure. Must catch that λ is a
-  decay of β1 in Adam and the weight decay in AdamW. Decide here whether to go on.
+- [x] Symbol matching: same, different, new, gone or not sure
+  (`python -m src.matching 1412.6980 1711.05101`). Catches that λ is a decay of β1
+  in Adam and the weight decay in AdamW.
+- [ ] More coverage before the page: AMSGrad, RAdam, LAMB and Lion rarely say in words
+  what m, v, β1 and β2 are, so most of their symbols are "not sure". Their update
+  equations show it (m = β1·m + (1 − β1)·g); use those as evidence too.
 - [ ] Equation diff in one notation, showing AdamW's extra weight decay term.
 - [ ] Number check: Adam and AdamW agree when λ = 0 and η = 1.
 - [ ] Page with two link boxes and one result.
