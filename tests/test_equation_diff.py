@@ -17,7 +17,7 @@ ADAMW = r"schedule multiplier $\eta_t$ " + ADAM.replace(
 
 
 def paper(text):
-    return {"passages": [{"id": 1, "display": text}]}
+    return {"passages": [{"id": 1, "display": text, "section_name": "Method", "page": None}]}
 
 
 def compare(first, second):
@@ -126,3 +126,9 @@ def test_not_equal(a, b):
 def test_refused(latex):
     with pytest.raises(algebra.Unreadable):
         parse(latex)
+
+
+def test_changes_are_marked_in_colour():
+    a, b = algebra.marked(parse("a - b c / d"), parse("a - b e c / d - k"))
+    assert a == r"a - \frac{b c}{d}"
+    assert b == r"a - \frac{b c \textcolor{#2da44e}{e}}{d} \textcolor{#2da44e}{- k}"

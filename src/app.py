@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 
 from src import arxiv_client, config, parsing, storage
 from src.arxiv_client import ArxivError
+from src.equation_diff import compare_papers
 from src.models.errors import ModelUnavailable
 from src.models.summarizer import create_summarizer
 from src.parsing import ParseError, ParserBusy
@@ -109,7 +110,7 @@ def metrics():
 get_summarizer = lru_cache(maxsize=1)(create_summarizer)
 
 # Part of the cache key: raise it when a change should refresh old summaries.
-PIPELINE_VERSION = "6"
+PIPELINE_VERSION = "7"
 
 
 @app.post("/feedback")
@@ -162,6 +163,44 @@ def summarize_arxiv(request: ArxivRequest):
     except ArxivError as e:
         raise HTTPException(422, str(e)) from e
     return _summarize_cached("arxiv:" + meta.id, lambda: parsing.read_arxiv(meta))
+
+
+class CompareRequest(BaseModel):
+    first: str = Field(max_length=300, description="arXiv link or ID")
+    second: str = Field(max_length=300, description="arXiv link or ID")
+
+
+# Part of the cache key: raise it when a change should refresh old comparisons.
+COMPARE_VERSION = "1"
+COMPARE_TIMEOUT = 30
+
+
+@app.post("/compare-arxiv")
+def compare_arxiv(request: CompareRequest):
+    """Show how the update rule changed between two papers. Uses no language model."""
+    try:
+        ids = [arxiv_client.parse_id(link) for link in (request.first, request.second)]
+        if ids[0] == ids[1]:
+            raise HTTPException(422, "Please choose two different papers.")
+        metas = [arxiv_client.fetch_metadata(i) for i in ids]
+        key = "|".join(("compare", COMPARE_VERSION, *(m.id for m in metas)))
+        if cached := storage.get_summary(key):
+            return cached
+
+        papers = [parsing.read_arxiv(meta) for meta in metas]
+        # In a child process, because a paper can be built to take very long.
+        result = parsing.run(compare_papers, *papers, timeout=COMPARE_TIMEOUT)
+    except (ParseError, ArxivError) as e:
+        raise HTTPException(422, str(e)) from e
+    except ParserBusy as e:
+        raise HTTPException(503, str(e)) from e
+
+    result["papers"] = [
+        {"title": m.title, "url": m.url, "source_type": p["source_type"]}
+        for m, p in zip(metas, papers, strict=True)
+    ]
+    storage.save_summary(key, result)
+    return result
 
 
 def _summarize_cached(source_key, extract):

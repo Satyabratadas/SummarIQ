@@ -152,7 +152,10 @@ def _known(paper):
         }
     for symbol, (name, definition) in equation_roles(paper).items():
         row = known.setdefault(symbol, {"definitions": [], "quantities": {}})
-        row["quantities"].setdefault(name, definition)
+        words = row["quantities"].setdefault(name, definition)
+        # The text of an algorithm in a PDF is scrambled; its equations are rebuilt.
+        if "←" in words["quote"] and "$" in definition["quote"]:
+            row["quantities"][name] = definition
         if name in DECAYS:
             row["quantities"].pop(EITHER_DECAY, None)
         row["definitions"] = row["definitions"] or [definition]

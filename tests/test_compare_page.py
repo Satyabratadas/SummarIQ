@@ -1,0 +1,100 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from deployment.gradio_app import render_diff
+from src import app as api
+from src import arxiv_client, config, parsing
+from src.equation_diff import diff
+from tests.test_equation_diff import ADAM, ADAMW
+
+
+def paper(text, title):
+    passage = {"id": 1, "display": text, "section_name": "Method <b>", "page": 3}
+    return {"title": title, "source_type": "tex", "passages": [passage]}
+
+
+PAPERS = {
+    "1412.6980": paper(ADAM, "Adam <script>"), "1711.05101": paper(ADAMW, "AdamW"),
+    "1706.03762": paper("No optimizer here.", "Attention"),
+}
+
+
+@pytest.fixture
+def client(monkeypatch, tmp_path):
+    monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "test.db"))
+    reads = []
+
+    def read(meta):
+        reads.append(meta.id)
+        return PAPERS[meta.id]
+
+    monkeypatch.setattr(
+        arxiv_client, "fetch_metadata",
+        lambda i: arxiv_client.ArxivPaper(i, PAPERS[i]["title"], [], ""),
+    )
+    monkeypatch.setattr(parsing, "read_arxiv", read)
+    monkeypatch.setattr(parsing, "run", lambda function, *args, timeout: function(*args))
+    client = TestClient(api.app)
+    client.reads = reads
+    return client
+
+
+def compare(client, first, second):
+    return client.post("/compare-arxiv", json={"first": first, "second": second})
+
+
+def test_compare(client):
+    answer = compare(client, "1412.6980", "https://arxiv.org/abs/1711.05101")
+    assert answer.status_code == 200
+    found = answer.json()
+    changed, = (s for s in found["steps"] if s["status"] == "changed")
+    assert changed["second"]["marked"].endswith(r"\textcolor{#2da44e}{- \eta \lambda \theta}")
+    assert changed["second"]["page"] == 3
+    assert found["check"]["settings"] == {"\\eta": 1, "\\lambda": 0}
+    # The second time, nothing is read again.
+    assert compare(client, "1412.6980", "1711.05101").json() == found
+    assert client.reads == ["1412.6980", "1711.05101"]
+
+
+@pytest.mark.parametrize("first, second, message", [
+    ("hello", "1412.6980", "arXiv link"),
+    ("1412.6980", "arxiv.org/abs/1412.6980", "two different"),
+    ("1412.6980", "1706.03762", "No update rule was found in “Attention”"),
+])
+def test_what_cannot_be_compared(client, first, second, message):
+    answer = compare(client, first, second)
+    assert answer.status_code == 422 and message in answer.json()["detail"]
+
+
+def page(first, second):
+    found = diff(first, second)
+    found["papers"] = [
+        {"title": p["title"], "url": "https://arxiv.org/abs/1", "source_type": "tex"}
+        for p in (first, second)
+    ]
+    return render_diff(found)
+
+
+def test_page():
+    text = page(PAPERS["1412.6980"], PAPERS["1711.05101"])
+    assert "same results when $\\eta = 1$ and $\\lambda = 0$" in text
+    assert "**New term:** $- \\eta \\lambda \\theta$" in text
+    assert "<script" not in text and "Method <b>" not in text
+    # Everything opens and closes on one line, so Markdown leaves it alone.
+    for line in text.split("\n"):
+        assert line.count("<details>") == line.count("</details>")
+        assert line.count("$") % 2 == 0
+
+
+def test_page_says_what_is_not_proven():
+    start = r"learning rate $\alpha$ $g_t = \nabla f(\theta_{t-1})$ "
+    unclear = paper(start + r"$\theta_t = \theta_{t-1} - \alpha g_t / \kappa$", "A")
+    text = page(unclear, unclear)
+    assert "Nothing proves that these mean the same in both papers: $\\kappa$." in text
+    assert "Not checked with numbers" in text
+
+
+def test_formulas_cannot_break_out():
+    from deployment.gradio_app import formula
+
+    assert formula("a $ <img src=x>\n\n b") == r"$a  \lt img src=x\gt b$"

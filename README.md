@@ -65,6 +65,7 @@ This check is simple. A sentence without a warning can still be wrong, so read t
 
 ### FastAPI Backend
 
+- ```/compare-arxiv``` for how the update rule changed between two arXiv papers about optimizers (needs no language model)
 - ```/summarize-arxiv``` for an arXiv link or ID
 - ```/summarize``` for `.pdf` and `.tex` files
 - Each paper is processed once, then served from the cache

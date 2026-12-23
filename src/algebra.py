@@ -17,6 +17,7 @@ FUNCTIONS = {"\\phi", "\\psi", "\\Pi", "f"}  # "φ(x)" is not a product
 TOKEN = re.compile(
     r"<\d+>|\d+(?:\.\d+)?|\\[a-zA-Z]+|[a-zA-Z]|\\[|{}]|[-+*/^_(){}\[\],|]"
 )
+ADDED, REMOVED = "#2da44e", "#e5534b"  # readable on light and dark pages
 ENDS = {"+", "-", ")", "}", "]", ",", "|", "\\|", "\\}"}
 ONE = frozenset()
 
@@ -211,21 +212,17 @@ def single_function(total):
     return None
 
 
-def compare(a, b):
-    """How `b` differs from `a`: [(change, LaTeX, the term it is in or None)].
-
-    The changes are "term added", "term removed", "factor added" and "factor
-    removed". Two terms are the same one changed when at least half of them is equal.
-    """
+def _pair(a, b):
+    """(pairs of terms that are one term changed, terms only in a, only in b)."""
     # Terms with another number in front count as removed and added.
     left = [t for t in a if a[t] != b.get(t)]
     right = [t for t in b if b[t] != a.get(t)]
-    pairs = sorted(
+    close = sorted(
         ((len(x & y), i, j) for i, x in enumerate(left) for j, y in enumerate(right)),
         key=lambda p: -p[0],
     )
-    changes, used_x, used_y = [], set(), set()
-    for common, i, j in pairs:
+    pairs, used_x, used_y = [], set(), set()
+    for common, i, j in close:
         x, y = left[i], right[j]
         if i in used_x or j in used_y or a[x] != b[y]:
             continue
@@ -233,20 +230,50 @@ def compare(a, b):
             continue
         used_x.add(i)
         used_y.add(j)
+        pairs.append((x, y))
+    return (
+        pairs, [x for i, x in enumerate(left) if i not in used_x],
+        [y for j, y in enumerate(right) if j not in used_y],
+    )
+
+
+def compare(a, b):
+    """How `b` differs from `a`: [(change, LaTeX, the term it is in or None)].
+
+    The changes are "term added", "term removed", "factor added" and "factor
+    removed". Two terms are the same one changed when at least half of them is equal.
+    """
+    pairs, only_a, only_b = _pair(a, b)
+    changes = []
+    for x, y in pairs:
         # The unchanged factors are enough to recognise the term.
         where = term_latex(x & y, 1)
         for name, factors in (("factor removed", x - y), ("factor added", y - x)):
             if factors:
                 changes.append((name, term_latex(factors, 1), where))
-    changes += [
-        ("term removed", term_latex(x, a[x], signed=True), None)
-        for i, x in enumerate(left) if i not in used_x
-    ]
-    changes += [
-        ("term added", term_latex(y, b[y], signed=True), None)
-        for j, y in enumerate(right) if j not in used_y
-    ]
+    changes += [("term removed", term_latex(x, a[x], signed=True), None) for x in only_a]
+    changes += [("term added", term_latex(y, b[y], signed=True), None) for y in only_b]
     return changes
+
+
+def marked(a, b):
+    """Both sides as LaTeX, with what only one of them has in colour."""
+    pairs, only_a, only_b = _pair(a, b)
+    in_a = {x: x - y for x, y in pairs} | dict.fromkeys(only_a, frozenset())
+    in_b = {y: y - x for x, y in pairs} | dict.fromkeys(only_b, frozenset())
+    return _marked_sum(a, in_a, only_a, REMOVED), _marked_sum(b, in_b, only_b, ADDED)
+
+
+def _marked_sum(total, factors, whole, colour):
+    shown = []
+    # Positive terms first: "θ − α m", not "−α m + θ".
+    for term in sorted(total, key=lambda t: (total[t] < 0, _order(t))):
+        if term in whole:
+            shown.append(coloured(term_latex(term, total[term], signed=True), colour))
+        else:
+            only = factors.get(term, frozenset())
+            shown.append(term_latex(term, total[term], signed=True, only=only, colour=colour))
+    return re.sub(r"^((?:\\textcolor\{#\w+\}\{)?)\+ ", r"\1", " ".join(shown)) or "0"
 
 
 def sum_latex(total):
@@ -254,10 +281,14 @@ def sum_latex(total):
     return re.sub(r"^\+ ", "", shown) or "0"
 
 
-def term_latex(term, number, signed=False):
+def term_latex(term, number, signed=False, only=frozenset(), colour=""):
+    """One term. The factors in `only` are shown in `colour`."""
     above, below = [], []
     for atom, exponent in sorted(term, key=lambda f: _order_atom(f[0])):
-        (above if exponent > 0 else below).append(_factor_latex(atom, abs(exponent)))
+        shown = _factor_latex(atom, abs(exponent))
+        if (atom, exponent) in only:
+            shown = coloured(shown, colour)
+        (above if exponent > 0 else below).append(shown)
     size = abs(number)
     if size.numerator != 1 or not above:
         above.insert(0, str(size.numerator))
@@ -266,8 +297,9 @@ def term_latex(term, number, signed=False):
     text = " ".join(above)
     if below:
         under = " ".join(below)
-        if len(below) == 1 and under.startswith(r"\left("):
-            under = under.removeprefix(r"\left(").removesuffix(r"\right)")
+        if len(below) == 1:  # a fraction needs no brackets around its lower part
+            under = re.sub(r"^(\\textcolor\{#\w+\}\{)?\\left\((.*)\\right\)(\})?$",
+                           lambda m: (m[1] or "") + m[2] + (m[3] or ""), under)
         text = rf"\frac{{{text}}}{{{under}}}"
     sign = "-" if number < 0 else "+" if signed else ""
     return f"{sign} {text}".strip()
@@ -284,7 +316,7 @@ def _factor_latex(atom, exponent):
     elif atom[0] == "norm":
         shown = rf"\|{sum_latex(dict(atom[1]))}\|"
     else:
-        name = atom[0] if atom[0] in FUNCTIONS else rf"\text{{{atom[0][1:]}}}"
+        name = function_latex(atom[0])
         arguments = ", ".join(sum_latex(dict(argument)) for argument in atom[1:])
         shown = rf"{name}\left({arguments}\right)"
     if exponent == 1:
@@ -292,6 +324,14 @@ def _factor_latex(atom, exponent):
     if exponent == Fraction(1, 2):
         return rf"\sqrt{{{shown}}}"
     return f"{{{shown}}}^{{{exponent}}}"
+
+
+def function_latex(name):
+    return name if name in FUNCTIONS else rf"\text{{{name[1:]}}}"
+
+
+def coloured(latex, colour):
+    return rf"\textcolor{{{colour}}}{{{latex}}}"
 
 
 def _order(term):
