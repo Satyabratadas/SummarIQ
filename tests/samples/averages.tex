@@ -1,0 +1,117 @@
+% Written for the tests of SummarIQ. To make the PDF: pdflatex averages.tex (twice)
+\documentclass[12pt,a5paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[margin=23mm]{geometry}
+\usepackage{lmodern,amsmath,amssymb,amsthm}
+\newtheorem{theorem}{Theorem}
+\newcommand{\E}{\mathbb{E}}
+\title{On the memory\\ of a moving average\\ with decay rate $\beta = 1 - n^{-1}$}
+\author{Test Author, Sample Writer}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+Starting from a simple counting argument, we describe how many past values a moving average
+still remembers. We show that the weight of old values falls by a fixed factor in every step, and
+that an average that starts at zero is too small at first. A short correction repairs this. The
+results are well known; this text exists to test software that reads papers.
+\end{abstract}
+
+\section{Introduction}
+Many programs watch a number that changes all the time, such as the temperature of a room or the
+error of a model. A single measurement says little, because it contains noise. The mean of all
+measurements says little too, because it still contains values from long ago. A moving average
+stands between the two: it follows the recent values and slowly forgets the old ones.
+
+Let $x_1, x_2, \dots$ be the measurements. The moving average starts at $m_0 = 0$ and is then
+updated in every step by
+\begin{equation}\label{eq:update}
+  m_t = \beta m_{t-1} + (1 - \beta) x_t ,
+\end{equation}
+where the decay rate $\beta$ lies between zero and one. Only one number has to be stored, however
+many measurements there are.\footnote{A plain mean of the last $n$ values needs all $n$ of them.}
+This is the reason why the method is used so often in practice.
+
+The decay rate decides how much the average remembers. With $\beta$ close to one, the average
+changes slowly and hides sudden events. With $\beta$ close to zero, it repeats the last
+measurement and hides nothing, not even the noise. It is therefore useful to know what a value
+such as $0.9$ or $0.99$ means in terms of measurements.
+
+In this text we answer that question. We first write the average as a sum of all measurements. Then
+we look at its first steps, which need special care, and at the noise that is left in it. The
+arguments use only the geometric series and can be found in many textbooks~\cite{first,second}.
+
+\section{The weights of past values and their effective number in a long series}
+If the update rule~\eqref{eq:update} is used again and again, every measurement appears in the
+result with its own weight. The newest one has the weight $1 - \beta$. The one before it has been
+multiplied by $\beta$ once, the one before that twice, and so on.
+
+\begin{theorem}\label{thm:sum}
+For every $t \ge 1$, the moving average is
+\begin{equation}\label{eq:sum}
+  m_t = (1 - \beta) \sum_{i=1}^{t} \beta^{t-i} x_i .
+\end{equation}
+\end{theorem}
+\begin{proof}
+For $t = 1$ both sides are $(1 - \beta) x_1$. If the formula holds for $t - 1$, then the update rule
+multiplies each weight by $\beta$ and adds the new term $(1 - \beta) x_t$. This is the formula for $t$.
+\end{proof}
+
+A measurement that is $k$ steps old has the weight $(1 - \beta) \beta^k$. After $n = 1/(1 - \beta)$
+steps, the factor $\beta^n$ is close to $1/e$, or about $0.37$, when $\beta$ is close to one. It is common
+to call this $n$ the memory of the average. For $\beta = 0.9$ it is $10$ steps, and for $\beta = 0.99$
+it is $100$ steps.
+
+The word memory should not be taken literally. Values older than $n$ steps still have more than a
+third of the total weight. An average with a memory of ten steps can therefore show the effect of
+an event that happened twenty steps ago, though only weakly.
+
+\section{The first steps}
+At the start, the average contains the value zero, which is not a measurement. The weights
+in~\eqref{eq:sum} do not add up to one, but to
+\begin{equation}\label{eq:weights}
+  (1 - \beta) \sum_{i=1}^{t} \beta^{t-i} = 1 - \beta^t .
+\end{equation}
+This follows from the geometric series. When $t$ is large, the missing part $\beta^t$ is tiny. In the
+first steps it is not. With $\beta = 0.99$, the average after one step is only one hundredth of the
+first measurement.
+
+The repair is to divide by the sum of the weights. The corrected average is
+\begin{equation}\label{eq:corrected}
+  \hat{m}_t = \frac{m_t}{1 - \beta^t} .
+\end{equation}
+After the first step it is exactly $x_1$, as one would expect. If all measurements have the same
+mean $\mu$, then $\E[\hat{m}_t] = \mu$ in every step, while $\E[m_t] = (1 - \beta^t) \mu$ is too small.
+
+One could also start the average at the first measurement instead of zero. The result then has the
+right mean as well, but the first measurement keeps a large weight for a long time. If it was an
+unusual one, the average stays wrong until it is forgotten.
+
+\section{The noise that is left}
+Suppose that the measurements are independent and that each has the variance $\sigma^2$. The variance
+of a sum is then the sum of the variances, each multiplied by the square of its weight. For large
+$t$ this gives
+\begin{equation}\label{eq:noise}
+  \mathrm{Var}(m_t) \to (1 - \beta)^2 \sum_{k=0}^{\infty} \beta^{2k} \sigma^2
+  = \frac{1 - \beta}{1 + \beta} \sigma^2 .
+\end{equation}
+For $\beta = 0.9$ the variance is about $5$ percent of that of a single measurement. A plain mean of
+$19$ values has the same variance. In this sense the average uses nearly twice as many values as
+its memory suggests, because it never forgets a value completely.
+
+There is a price for less noise. If the mean of the measurements suddenly changes, the average
+needs about $n$ steps to cover two thirds of the way to the new mean. A choice of $\beta$ is always a
+choice between a quiet average and a quick one, and no value is best for every purpose.
+
+\section{Conclusion}
+A moving average with the decay rate $\beta$ remembers about $1/(1 - \beta)$ steps. Its first values
+are too small when it starts at zero, and formula~\eqref{eq:corrected} corrects them. The noise falls
+as the memory grows, but so does the speed at which the average follows a change. None of this is
+new. We hope that the text is still long enough to be a fair test for a program that has to find
+its title, its sections and its pages.
+
+\begin{thebibliography}{9}
+\bibitem{first} A. Sample. \emph{A made-up book about series}. Example Press, 2001.
+\bibitem{second} B. Sample. A made-up article about averages. \emph{Journal of Examples}, 2002.
+\end{thebibliography}
+\end{document}

@@ -6,7 +6,7 @@ from src.passages import MAX_CHARS, check_claim, number_passages, join_formulas
 
 
 def test_pdf_passages_know_their_page():
-    paper = PdfExtractor().extract_sections_from_file("src/data/Test_pdf/tower.pdf", "x")
+    paper = PdfExtractor().extract_sections_from_file("tests/samples/averages.pdf", "x")
     passages = number_passages(paper)
     assert [p["id"] for p in passages] == list(range(1, len(passages) + 1))
     assert passages[0]["section_name"] == "Abstract"

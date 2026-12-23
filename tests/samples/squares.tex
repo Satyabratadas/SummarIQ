@@ -1,0 +1,53 @@
+% Written for the tests of SummarIQ. To make the PDF: pdflatex squares.tex (twice)
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newtheorem{theorem}{Theorem}[section]
+\title{Sums and differences of square numbers}
+\author{Test Author}
+\begin{document}
+\begin{abstract}
+The present note collects a few facts about square numbers. We show which numbers $n \in \N$ are the
+difference of two squares, and why the first odd numbers add up to a square. The facts are well
+known; the note exists to test software that reads papers.
+\end{abstract}
+\maketitle
+
+\section{Introduction}
+A square number is the product of a whole number with itself. The first ones are $1$, $4$, $9$ and
+$16$. Their distances are $3$, $5$ and $7$, which are the odd numbers in order. This is no accident,
+and it is the starting point of this note.
+\begin{equation}\label{odd}
+  \sum_{k=1}^{n} (2k - 1) = n^2
+\end{equation}
+Formula~\eqref{odd} can be seen in a picture. A square of $n$ by $n$ stones grows to the next size
+when a corner of $2n + 1$ stones is added to it. We use~\eqref{odd} in all that follows. % a comment
+
+\section{Differences of squares}
+Every student knows the identity
+\[ a^2 - b^2 = (a - b)(a + b) . \]
+\begin{theorem}\label{main}
+A number $n \in \N$ is the difference of two squares if and only if it does not leave the remainder
+$2$ when it is divided by $4$.
+\end{theorem}
+\begin{proof}
+A square leaves the remainder $0$ or $1$, so a difference of two squares leaves $0$, $1$ or $3$. For
+the other direction, an odd number $n = 2k + 1$ is $(k + 1)^2 - k^2$, and a multiple $n = 4k$ is
+$(k + 1)^2 - (k - 1)^2$.
+\end{proof}
+
+\section{Examples and a table}
+The number $15$ is odd and has two forms, $8^2 - 7^2$ and $4^2 - 1^2$. The number $6$ has none, because
+it leaves the remainder $2$. The distance between neighbouring squares is
+\begin{align}\label{distance}
+  \abs{(n + 1)^2 - n^2} &= 2n + 1 .
+\end{align}
+So squares become rare among large numbers. Below $100$ there are nine of them, and below $10000$ there are
+ninety-nine.
+
+\begin{thebibliography}{9}
+\bibitem{a} A. Sample. \emph{A made-up book about numbers}. Example Press, 2001.
+\end{thebibliography}
+\end{document}
