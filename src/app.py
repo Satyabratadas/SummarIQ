@@ -2,6 +2,7 @@ import hashlib
 import logging
 import os
 import time
+from datetime import date
 from functools import lru_cache
 
 from fastapi import FastAPI, File, HTTPException, Request, Response, UploadFile
@@ -11,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from src import arxiv_client, config, parsing, storage
 from src.arxiv_client import ArxivError
-from src.equation_diff import compare_papers
+from src.equation_diff import NoUpdateRule, compare_papers
 from src.models.errors import ModelUnavailable
 from src.models.summarizer import create_summarizer
 from src.parsing import ParseError, ParserBusy
@@ -171,8 +172,14 @@ class CompareRequest(BaseModel):
 
 
 # Part of the cache key: raise it when a change should refresh old comparisons.
-COMPARE_VERSION = "6"
+COMPARE_VERSION = "7"
 COMPARE_TIMEOUT = 30
+
+
+@lru_cache(maxsize=1000)
+def _metadata(arxiv_id, day):
+    """Asked once a day, so that a saved comparison does not wait for arXiv."""
+    return arxiv_client.fetch_metadata(arxiv_id)
 
 
 @app.post("/compare-arxiv")
@@ -182,14 +189,24 @@ def compare_arxiv(request: CompareRequest):
         ids = [arxiv_client.parse_id(link) for link in (request.first, request.second)]
         if ids[0] == ids[1]:
             raise HTTPException(422, "Please choose two different papers.")
-        metas = [arxiv_client.fetch_metadata(i) for i in ids]
+        metas = [_metadata(i, date.today()) for i in ids]
         key = "|".join(("compare", COMPARE_VERSION, *(m.id for m in metas)))
         if cached := storage.get_summary(key):
+            if "refused" in cached:
+                raise HTTPException(422, cached["refused"])
             return cached
 
+        if not storage.take_daily_slot(config.COMPARE_LIMIT, " compare"):
+            raise HTTPException(429, (
+                "Today's limit for new comparisons is reached. Pairs that were compared "
+                "before still work. Please come back tomorrow for new ones."
+            ))
         papers = [parsing.read_arxiv(meta) for meta in metas]
         # In a child process, because a paper can be built to take very long.
         result = parsing.run(compare_papers, *papers, timeout=COMPARE_TIMEOUT)
+    except NoUpdateRule as e:
+        storage.save_summary(key, {"refused": str(e)})  # the answer stays the same
+        raise HTTPException(422, str(e)) from e
     except (ParseError, ArxivError) as e:
         raise HTTPException(422, str(e)) from e
     except ParserBusy as e:
@@ -211,7 +228,7 @@ def _summarize_cached(source_key, extract):
             return cached
 
         paper = extract()
-        if not storage.take_daily_slot():
+        if not storage.take_daily_slot(config.DAILY_LIMIT):
             raise HTTPException(
                 429, "Today's limit for new papers is reached. Please come back tomorrow."
             )

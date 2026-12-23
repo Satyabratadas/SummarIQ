@@ -315,8 +315,10 @@ symbol match must point to a sentence in the paper; otherwise the answer is
 
   The four wrong ones took a cited method for the paper's own, or used words and equations
   from elsewhere in the paper. Two of them were wrong before this work too.
-- [ ] Most unseen papers are still refused (9 of the last 10), so the page should say what
-  works. Common reasons: several versions side by side, steps told in words, a gradient that
+- [x] The page says what works: pairs to try with one click, a list of the 28 papers that can
+  be read, and for a refused paper the reason. Refusals are saved like results, and new
+  comparisons have a daily limit (`SUMMARIQ_COMPARE_LIMIT`), for all visitors together.
+- [ ] Most unseen papers are still refused (9 of the last 10). Common reasons: several versions side by side, steps told in words, a gradient that
   is never written as ∇f, and time written as a power (`g^t`).
 - [x] Time indices: α or α_t, β1 or β1t, and g_t or g_{t−n} in AdaShift, are told apart.
   A fourth set of unseen papers (Padam, NosAdam, SWATS, AdaX, diffGrad, ACProp) had three

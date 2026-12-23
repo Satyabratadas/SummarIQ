@@ -145,7 +145,11 @@ def render(data):
 def compare(first, second):
     if not (first and first.strip() and second and second.strip()):
         raise gr.Error("Paste two arXiv links first.")
-    return render_diff(post("/compare-arxiv", 300, json={"first": first, "second": second}))
+    try:
+        return render_diff(post("/compare-arxiv", 300, json={"first": first, "second": second}))
+    except gr.Error as e:
+        # On the page, not in a pop-up, so there is time to read it.
+        return f"### No comparison\n\n{safe(e.message)}"
 
 
 def formula(latex):
@@ -299,13 +303,51 @@ def details(summary, body):
     )
 
 
+# Their results were checked against evaluation/ANSWER_KEY.md, for every pair.
+CHECKED = {
+    "Adam": "1412.6980", "AdamW": "1711.05101", "AMSGrad": "1904.09237", "RAdam": "1908.03265",
+    "LAMB": "1904.00962", "Lion": "2302.06675", "AdaBelief": "2010.07468",
+}
+EXAMPLES = [
+    ("Adam", "AdamW"), ("Adam", "AMSGrad"), ("Adam", "RAdam"), ("Adam", "AdaBelief"),
+    ("Adam", "Lion"), ("AdamW", "LAMB"),
+]
+READABLE = {
+    "AdaBound": "1902.09843", "Adafactor": "1804.04235", "Adai": "2006.15815",
+    "AdaMod": "1910.12249", "Adan": "2208.06677", "AdaShift": "1810.00143", "AdaX": "2004.09740",
+    "Apollo": "2009.13586", "CAME": "2307.02047", "D-Adaptation": "2301.07733",
+    "LaProp": "2002.04839", "LARS": "1708.03888", "MADGRAD": "2101.11075",
+    "NosAdam": "1805.07557", "NovoGrad": "1905.11286", "Padam": "1806.06763",
+    "Prodigy": "2306.06101", "Ranger21": "2106.13731", "Schedule-Free": "2405.15682",
+    "Sophia": "2305.14342", "SWATS": "1712.07628",
+}
+
+
+def paper_links(papers):
+    return ", ".join(f"[{name}](https://arxiv.org/abs/{i})" for name, i in papers.items())
+
+
+WHAT_WORKS = f"""
+**Checked against an answer key, in every pair:** {paper_links(CHECKED)}.
+
+**Can be read, but checked less closely:** {paper_links(READABLE)}.
+
+**Other papers:** try them. Many cannot be read yet, and then you get the reason instead of a
+guess. It works best when a paper has one algorithm of its own, written as equations that start
+with the gradient, such as $g_t = \\nabla f(\\theta_{{t-1}})$, and end with the update of the
+parameters.
+
+**What a result means:** two symbols count as the same only when a sentence or an equation in
+both papers shows it. Otherwise you see "not sure".
+"""
+
 with gr.Blocks(title="SummarIQ") as demo:
     gr.Markdown("# 📘 SummarIQ\nUnderstand a paper, including its equations.")
 
     with gr.Tab("Compare equations"):
         gr.Markdown(
             "See how the math changed between two papers, with proof for each match. "
-            "Works for papers about optimizers."
+            "Works for papers about optimizers. A new pair takes about half a minute."
         )
         with gr.Row():
             paper_1 = gr.Textbox(
@@ -315,14 +357,17 @@ with gr.Blocks(title="SummarIQ") as demo:
                 label="Paper 2: arXiv link or ID", placeholder="https://arxiv.org/abs/1711.05101"
             )
         compare_button = gr.Button("Compare", variant="primary")
-        gr.Examples(
-            [
-                ["https://arxiv.org/abs/1412.6980", "https://arxiv.org/abs/1711.05101"],
-                ["https://arxiv.org/abs/1412.6980", "https://arxiv.org/abs/2302.06675"],
-            ],
-            [paper_1, paper_2], label="Try Adam with AdamW, or Adam with Lion",
+        difference = gr.Markdown(
+            latex_delimiters=MATH, min_height=80, elem_classes="result", render=False
         )
-        difference = gr.Markdown(latex_delimiters=MATH, min_height=80, elem_classes="result")
+        gr.Examples(
+            [[f"https://arxiv.org/abs/{CHECKED[name]}" for name in pair] for pair in EXAMPLES],
+            [paper_1, paper_2], difference, compare, run_on_click=True, cache_examples=False,
+            example_labels=[" → ".join(pair) for pair in EXAMPLES], label="Try one of these",
+        )
+        with gr.Accordion("Which papers work?", open=False):
+            gr.Markdown(WHAT_WORKS, latex_delimiters=MATH)
+        difference.render()
         gr.on(
             [compare_button.click, paper_1.submit, paper_2.submit],
             compare, inputs=[paper_1, paper_2], outputs=difference,

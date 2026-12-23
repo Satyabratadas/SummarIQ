@@ -1,10 +1,12 @@
+import gradio as gr
 import pytest
 from fastapi.testclient import TestClient
 
+from deployment import gradio_app
 from deployment.gradio_app import render_diff
 from src import app as api
-from src import arxiv_client, config, parsing
-from src.equation_diff import diff
+from src import arxiv_client, config, parsing, storage
+from src.equation_diff import diff, update_rule, why_unread
 from tests.test_equation_diff import ADAM, ADAMW
 
 
@@ -22,6 +24,7 @@ PAPERS = {
 @pytest.fixture
 def client(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "test.db"))
+    api._metadata.cache_clear()
     reads = []
 
     def read(meta):
@@ -59,7 +62,7 @@ def test_compare(client):
 @pytest.mark.parametrize("first, second, message", [
     ("hello", "1412.6980", "arXiv link"),
     ("1412.6980", "arxiv.org/abs/1412.6980", "two different"),
-    ("1412.6980", "1706.03762", "No update rule was found in “Attention”"),
+    ("1412.6980", "1706.03762", "“Attention” cannot be compared"),
 ])
 def test_what_cannot_be_compared(client, first, second, message):
     answer = compare(client, first, second)
@@ -98,3 +101,47 @@ def test_formulas_cannot_break_out():
     from deployment.gradio_app import formula
 
     assert formula("a $ <img src=x>\n\n b") == r"$a  \lt img src=x\gt b$"
+
+
+def test_refusals_are_remembered(client):
+    first = compare(client, "1412.6980", "1706.03762")
+    assert "No equation for the gradient" in first.json()["detail"]
+    assert compare(client, "1412.6980", "1706.03762").json() == first.json()
+    assert client.reads == ["1412.6980", "1706.03762"]
+
+
+def test_daily_limit_counts_only_new_comparisons(client, monkeypatch):
+    monkeypatch.setattr(config, "COMPARE_LIMIT", 1)
+    monkeypatch.setattr(config, "DAILY_LIMIT", 1)
+    assert compare(client, "1412.6980", "1711.05101").status_code == 200
+    assert compare(client, "1412.6980", "1711.05101").status_code == 200
+    answer = compare(client, "1711.05101", "1412.6980")
+    assert answer.status_code == 429 and "Today's limit" in answer.json()["detail"]
+    assert len(client.reads) == 2
+    assert storage.take_daily_slot(1)  # summaries are counted on their own
+
+
+GRADIENT = r"$g_t = \nabla f(\theta_{t-1})$ "
+UPDATE = r"$\theta_t = \theta_{t-1} - \alpha g_t$ "
+
+
+@pytest.mark.parametrize("text, reason", [
+    ("Only words.", "No equation for the gradient"),
+    (GRADIENT + "Then the parameters are updated.", "no equation after it"),
+    ("SGD [citation] is " + GRADIENT + UPDATE, "cited from other papers"),
+    (GRADIENT + UPDATE + GRADIENT + r"$\theta_t = \theta_{t-1} - \eta g_t^2$", "several algorithms"),
+])
+def test_refusal_says_why(text, reason):
+    unread = paper(text, "New <b>")
+    assert update_rule(unread) is None
+    assert reason in why_unread(unread)
+
+
+def test_refusal_is_shown_on_the_page(monkeypatch):
+    def refuse(*args, **kwargs):
+        raise gr.Error("“A <b>” cannot be compared.\n\n“B” cannot be compared.")
+
+    monkeypatch.setattr(gradio_app, "post", refuse)
+    assert gradio_app.compare("1", "2") == (
+        "### No comparison\n\n“A &lt;b&gt;” cannot be compared.\n\n“B” cannot be compared."
+    )
