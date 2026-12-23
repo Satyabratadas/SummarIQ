@@ -13,7 +13,7 @@ from itertools import groupby
 import pypdfium2 as pdfium
 import pytesseract
 from pdfminer.high_level import extract_pages
-from pdfminer.layout import LTChar, LTTextBox, LTTextLineHorizontal
+from pdfminer.layout import LAParams, LTChar, LTFigure, LTTextBox, LTTextLineHorizontal
 from pdfminer.pdfdocument import PDFPasswordIncorrect
 from pdfminer.pdfparser import PDFSyntaxError
 from pdfminer.psexceptions import PSException
@@ -22,6 +22,9 @@ logging.getLogger("pdfminer").setLevel(logging.ERROR)  # noisy on valid files
 
 MIN_CHARS_PER_PAGE = 100  # fewer than this means the page is probably a scan
 OCR_DPI = 300
+# Math symbols often sit above or below the box of their line. With the default
+# overlap (0.5) they split the line and scramble the reading order.
+LAYOUT = LAParams(line_overlap=0.1, all_texts=True)
 VISIBLE_SCALE = 2  # pixels per point when checking that text can be seen
 VISIBLE_CONTRAST = 20  # out of 255
 
@@ -105,7 +108,9 @@ class PdfExtractor:
 
             lines, ocr_pages = [], []
             try:
-                for number, layout in enumerate(extract_pages(path), start=1):
+                for number, layout in enumerate(
+                    extract_pages(path, laparams=LAYOUT), start=1
+                ):
                     page_lines = self._text_layer(
                         layout, number, self._visibility(doc[number - 1])
                     )
@@ -162,9 +167,22 @@ class PdfExtractor:
         return visible
 
     @staticmethod
+    def _boxes(layout):
+        """The page's text boxes, without the labels inside figures.
+
+        Some PDFs wrap every page in one large "figure"; that text does count.
+        """
+        for item in layout:
+            if isinstance(item, LTFigure):
+                if item.width * item.height > 0.8 * layout.width * layout.height:
+                    yield from PdfExtractor._boxes(item)
+            else:
+                yield item
+
+    @staticmethod
     def _text_layer(layout, number, visible):
         lines = []
-        for box in layout:
+        for box in PdfExtractor._boxes(layout):
             if not isinstance(box, LTTextBox):
                 continue
             for line in box:
@@ -179,7 +197,11 @@ class PdfExtractor:
                 if hidden and len(hidden) == len(words):
                     continue
                 kept = [c for c in line if id(c) not in hidden]
-                text = "".join(c.get_text() for c in kept)
+                text = "".join(
+                    # Epsilon in TeX's math font has no Unicode name in many PDFs.
+                    "ϵ" if c.get_text() == "(cid:15)" and "CMMI" in c.fontname
+                    else c.get_text() for c in kept
+                )
                 text = re.sub(r"\(cid:\d+\)", " ", text)
                 text = re.sub(r"\s+", " ", text).strip()
                 chars = [c for c in kept if isinstance(c, LTChar) and c.upright]

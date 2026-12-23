@@ -109,7 +109,7 @@ def metrics():
 get_summarizer = lru_cache(maxsize=1)(create_summarizer)
 
 # Part of the cache key: raise it when a change should refresh old summaries.
-PIPELINE_VERSION = "4"
+PIPELINE_VERSION = "5"
 
 
 @app.post("/feedback")
@@ -161,7 +161,7 @@ def summarize_arxiv(request: ArxivRequest):
         meta = arxiv_client.fetch_metadata(arxiv_client.parse_id(request.paper))
     except ArxivError as e:
         raise HTTPException(422, str(e)) from e
-    return _summarize_cached("arxiv:" + meta.id, lambda: _extract_arxiv(meta))
+    return _summarize_cached("arxiv:" + meta.id, lambda: parsing.read_arxiv(meta))
 
 
 def _summarize_cached(source_key, extract):
@@ -190,21 +190,6 @@ def _summarize_cached(source_key, extract):
     result["ocr_pages"] = paper.get("ocr_pages", [])
     storage.save_summary(key, result)
     return result
-
-
-def _extract_arxiv(meta):
-    known = {
-        "title": meta.title,
-        "authors": meta.authors,
-        "abstract_latex": meta.abstract,
-        "source_url": meta.url,
-    }
-    if files := arxiv_client.fetch_source(meta.id):
-        try:
-            return parsing.read_project(files, meta.id, known)
-        except ParseError:
-            logger.info("Unusable LaTeX for %s, using the PDF", meta.id)
-    return parsing.read_pdf(arxiv_client.fetch_pdf(meta.id), meta.id, known)
 
 
 @app.get("/")

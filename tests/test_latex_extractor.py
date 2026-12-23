@@ -105,3 +105,10 @@ def test_hidden_text_is_removed():
 ])
 def test_equations_stay_valid(macros, raw, expected):
     assert to_katex(raw, "", read_macros(macros)) == expected
+
+
+def test_wrapped_pdf_is_refused():
+    """Adam (1412.6980) is like this; the real PDF is read instead."""
+    files = {"a.tex": r"\documentclass{a}\begin{document}\includepdf[pages=-]{p.pdf}\end{document}"}
+    with pytest.raises(LatexError, match="wraps a PDF"):
+        merge_project(files)
