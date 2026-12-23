@@ -207,3 +207,6 @@ Powered by SwiftUI (planned for Phase 2 deployment).
 - Advanced Grafana dashboards
 - Semantic equation understanding
 - User accounts + authentication
+
+## Licence
+The code is under the [MIT licence](LICENSE). This does not cover the papers in `src/data` and the text quoted from papers, such as in `src/examples.json`. They belong to their authors.
