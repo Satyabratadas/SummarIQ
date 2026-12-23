@@ -90,7 +90,7 @@ class _Reader:
             return base
         self.next()
         exponent = self.group() if self.peek() == "{" else [self.next()]
-        text = "".join(exponent)
+        text = re.sub(r"<(\d+)>", lambda m: self.symbols[int(m[1])], "".join(exponent))
         if re.fullmatch(r"[1-9]|1/2", text):
             return power(base, Fraction(text))
         return {frozenset({(("power", _freeze(base), text), Fraction(1))}): Fraction(1)}

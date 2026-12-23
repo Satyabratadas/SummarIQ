@@ -289,9 +289,10 @@ symbol match must point to a sentence in the paper; otherwise the answer is
   `POST /compare-arxiv`. Uses no language model, so it needs no API key.
 - [x] Answer key for the score, written by hand from the papers
   (`evaluation/ANSWER_KEY.md`): 14 questions and the symbols of each of the 7 papers.
-- [x] Score of SummarIQ on the 21 pairs (`python -m evaluation.score`): 107 of 121
-  differences found, 14 missed, none wrong; 173 of 173 "same" right; 139 of 139 symbols.
-  All 14 misses are time indices: α or α_t, β1 or β1t.
+- [x] Score of SummarIQ on the 21 pairs (`python -m evaluation.score`): 121 of 121
+  differences found, none wrong; 173 of 173 "same" right; 139 of 139 symbols. These seven
+  papers were used during development, so this shows that nothing is broken, not how well
+  it does on others (see the unseen papers below).
 - [ ] Score of a chatbot on the same 21 pairs.
 - [x] No wrong claims about papers it was not built on. The seven above were used during
   development, so their score says nothing about others. Three sets of six unseen papers
@@ -303,7 +304,13 @@ symbol match must point to a sentence in the paper; otherwise the answer is
   | 2: AdaMod, MADGRAD, QHAdam, NovoGrad, AdaHessian, ADOPT | 2 | 3 | 1 |
   | 3, after all fixes: Apollo, Adai, CAME, Prodigy, LARS, Amos | 2 | 4 | 0 |
 - [ ] Read more papers: most unseen ones are refused.
-- [ ] Time indices: α or α_t, β1 or β1t, and g_{t−n} in AdaShift, are not told apart yet.
+- [x] Time indices: α or α_t, β1 or β1t, and g_t or g_{t−n} in AdaShift, are told apart.
+  A fourth set of unseen papers (Padam, NosAdam, SWATS, AdaX, diffGrad, ACProp) had three
+  read and three refused. All claims about indices were right, but β1 and β2 of AdaX were
+  compared by their names, "moment parameter", which gave a wrong reason and, for β1, a
+  wrong result. That is fixed since.
+- [ ] A step or symbol that a paper never explains in words is shown as "gone" and "new",
+  even when both papers have it (seen by comparing a paper with itself).
 
 Adam has no LaTeX on arXiv, only a wrapped PDF. Its update lines are rebuilt from the
 position of each character (`src/extractor/pdf_math.py`), for TeX's own math fonts only.

@@ -21,8 +21,8 @@ S = r"<(\d+)>"
 LEFT = r"(?:^|(?<=[;}\])]))<(\d+)>="  # starts a line; not the i of "\sum_{i=1}"
 END = r"(?![+\-*/^<(])"
 AVERAGE = re.compile(rf"{LEFT}<(\d+)>{S}\+\(1-<\2>\)\(?{S}(\^2)?\)?{END}")
-# Adan: the rate is the weight of the new value, not of the old average.
-FLIPPED = re.compile(rf"{LEFT}\(1-{S}\)<\1>\+<\2>(?:{S}(\^2)?{END}|(?=[<(]))")
+# Adan, and AdaX with "1+": the rate is the weight of the new value, not of the old average.
+FLIPPED = re.compile(rf"{LEFT}\(1[+-]{S}\)<\1>\+<\2>(?:{S}(\^2)?{END}|(?=[<(]))")
 # AdaBelief: how far the gradient is from its average.
 VARIANCE = re.compile(
     rf"{LEFT}<(\d+)><\1>\+\(1-<\2>\)\{{?\({S}-{S}\)\^2\}}?(?:\+{S}\}}?)?{END}"
@@ -153,8 +153,11 @@ def _latex_roles(passages, add):
                     add(symbol, "denominator constant", "added to the square root", evidence)
 
 
-def canonical(raw):
-    """("<0>=<1><0>+(1-<1>)<2>", symbols), without spaces and layout."""
+def canonical(raw, name=latex_symbol):
+    """("<0>=<1><0>+(1-<1>)<2>", symbols), without spaces and layout.
+
+    `name` gives the name of a symbol for its match.
+    """
     text = re.sub(r"\\(?:text|operatorname|mathrm)\s*\{([^{}]*)\}",
                   lambda m: ";" if m[1].strip() in ("and", "") else f"\\{m[1].strip()}", raw)
     text = clean_math(text)
@@ -166,7 +169,7 @@ def canonical(raw):
     symbols = []
 
     def number(match):
-        symbol = latex_symbol(match)
+        symbol = name(match)
         if symbol not in symbols:
             symbols.append(symbol)
         power = re.search(r"\^\s*(?:\{([^{}]*)\}|(\\[a-zA-Z]+|\w))", match["marks"])

@@ -127,5 +127,9 @@ def test_wrapped_pdf_is_refused():
         merge_project(files)
 
 
+def test_accent_on_a_styled_letter():
+    assert readable(r"$\hat\mathbf{v} = \hat{v} + x$") == r"$\hat{\mathbf{v}} = \hat{v} + x$"
+
+
 def test_commands_that_only_size_brackets():
     assert readable(r"$m = \qty(1-\beta) x$") == r"$m = (1-\beta) x$"

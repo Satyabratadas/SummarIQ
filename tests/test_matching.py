@@ -112,6 +112,8 @@ def test_writes():
     ("weight decay/L$_2$ regularization factor", "weight decay"),
     ("L$_2$ coefficient", "weight decay"),
     ("loss of the model with parameters $x$", "objective"),
+    ("first moment parameter", "first moment decay rate"),  # AdaX
+    ("second moment parameter", "second moment decay rate"),
     ("effective stepsize", None),
     ("squared gradient", None),
     ("variance of the adaptive learning rate", None),

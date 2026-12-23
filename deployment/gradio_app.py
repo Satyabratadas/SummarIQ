@@ -157,6 +157,7 @@ CHANGES = {
     "term added": "New term", "term removed": "Term gone", "factor added": "New factor",
     "factor removed": "Factor gone", "function added": "New function around it",
     "function removed": "Function around it gone",
+    "index added": "Can now change every step", "index removed": "No longer changes every step",
 }
 STATUS = [
     ("changed", "What changed"), ("added", "New in paper 2"), ("removed", "Only in paper 1"),
@@ -202,10 +203,13 @@ def paper_link(paper):
 
 def verdict(check):
     settings = " and ".join(formula(f"{k} = {v}") for k, v in check["settings"].items())
+    fixed = " and ".join(map(formula, check["constant"]))
+    fixed = f", as long as {fixed} stays the same" if fixed else ""
     return {
-        "equal": "🟰 **Checked with numbers:** both update rules give the same results.",
+        "equal": "🟰 **Checked with numbers:** both update rules give the same results"
+                 f"{fixed}.",
         "equal when": "🟰 **Checked with numbers:** both update rules give the same results "
-                      f"when {settings}.",
+                      f"when {settings}{fixed}.",
         "different": "↔️ **Checked with numbers:** the two update rules give different results.",
         "not computed": f"❔ **Not checked with numbers.** {plain_symbols(check['detail'] or '')}",
     }[check["status"]]
@@ -235,7 +239,8 @@ def render_step(step):
     if step["changes"]:
         out.append("\n".join(
             f"- **{CHANGES[c['change']]}:** {formula(c['latex'])}"
-            + (f" in {formula(c['where'])}" if c["where"] else "")
+            + (f" {'instead of' if c['change'].startswith('index') else 'in'} {formula(c['where'])}"
+               if c["where"] else "")
             for c in step["changes"]
         ))
     if step["status"] == "not sure":

@@ -260,3 +260,57 @@ def test_renamed_formulas_stay_valid():  # Adafactor
 
     assert _renamed(r"1_m^\top m", {"m": "n"}).split() == ["1_", "n^\\top", "n"]
     assert _renamed(r"\hat{\beta_2}_t x", {"x": "y"}).split() == [r"\hat{\beta}_{2,t}", "y"]
+
+
+def changes(first, second):
+    found = diff(paper(first), paper(second))
+    return {s["symbol"]: [(c["change"], c["latex"]) for c in s["changes"]] for s in found["steps"]}, found
+
+
+def test_a_fixed_symbol_that_can_now_change():  # AMSGrad
+    text = START + r"$\theta_t = \theta_{t-1} - \alpha m_t$"
+    indexed = text.replace(r"\beta_1", r"\beta_{1t}").replace(r"\alpha", r"\alpha_t")
+    said, found = changes(text, indexed)
+    assert said["m"] == [("index added", "\\beta_{1,t}")]
+    assert said["\\theta"] == [("index added", "\\alpha_{t}")]
+    assert found["check"]["status"] == "equal"  # for constant ones, and it says so
+    assert found["check"]["constant"] == ["\\beta_{1,t}", "\\alpha_{t}"]
+    said, _ = changes(indexed, text)
+    assert said["m"] == [("index removed", "\\beta_1")]
+    assert not any(changes(indexed, indexed)[0].values())
+
+
+def test_an_older_value_is_another_value():  # AdaShift
+    v = r"$v_t = \beta_2 v_{t-1} + (1-\beta_2) g_t^2$ "
+    end = r"$\theta_t = \theta_{t-1} - \alpha m_t / \sqrt{v_t}$"
+    said, found = changes(START + v + end, START + v.replace("g_t", "g_{t-n}") + end)
+    assert any("{g}_{t-n}" in latex for _, latex in said["v"])
+    assert found["check"]["status"] == "not computed"
+    # Both count from the last value, only from another start.
+    later = r"$g_t = \nabla f(\theta_t)$ $m_{t+1} = \beta_1 m_t + (1-\beta_1) g_t$ $\theta_{t+1} = \theta_t - \alpha m_{t+1}$"
+    said, _ = changes(START + r"$\theta_t = \theta_{t-1} - \alpha m_t$", later)
+    assert not any(said.values())
+
+
+def test_the_difference_of_two_gradients_is_not_zero():  # Adan
+    said, _ = changes(
+        START + r"$\theta_t = \theta_{t-1} - \alpha m_t$",
+        START + r"$\theta_t = \theta_{t-1} - \alpha (m_t + g_t - g_{t-1})$",
+    )
+    assert len(said["\\theta"]) == 2
+
+
+def test_a_symbol_as_power():  # Padam
+    text = START + r"$\theta_t = \theta_{t-1} - \alpha m_t / {(m_t + 1)}^{p}$"
+    said, found = changes(START + r"$\theta_t = \theta_{t-1} - \alpha m_t$", text)
+    assert any("^{p}" in latex for _, latex in said["\\theta"])
+    assert "<" not in str(said) + str(found["check"])
+
+
+def test_no_index_claim_about_an_unread_step():  # Adafactor
+    v = r"$v_t = \beta_2 v_{t-1} + (1-\beta_2) g_t^2$ "
+    end = r"$\theta_t = \theta_{t-1} - \alpha m_t / \sqrt{v_t}$"
+    unread = r"$v_t = \beta_{2t} v_{t-1} + (1-\beta_{2t}) g_t^2 \foo$ "
+    said, found = changes(START + v + end, START + unread + end)
+    assert said["v"] == []
+    assert "not sure" in {s["status"] for s in found["steps"]}

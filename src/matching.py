@@ -26,7 +26,11 @@ QUANTITIES = [(name, re.compile(pattern, re.I)) for name, pattern in (
     ("decay of another symbol", r"\bdecays? exponentially with\b"),
     ("weight decay", r"weight decay|\bL[\W_]{0,3}2\W{0,3}(?:regulari[sz]ation|coefficient|penalty)"),
     ("schedule multiplier", r"schedule multiplier"),
-    ("first moment decay rate", r"\bmomentum (?:factor|coefficient|parameter|constant)"),
+    ("first moment decay rate",
+     r"\bmomentum (?:factor|coefficient|parameter|constant)"
+     r"|\b(?:first|1st)(?:[- ]order)? moment (?:factor|coefficient|parameter)\b"),
+    ("second moment decay rate",
+     r"\b(?:second|2nd)(?:[- ]order)? moment (?:factor|coefficient|parameter)\b"),
     ("moment decay rate", r"\bdecay rates?\b"),
     ("infinity norm", r"infinity norm"),
     ("second moment",
@@ -44,7 +48,7 @@ QUANTITIES = [(name, re.compile(pattern, re.I)) for name, pattern in (
 PATTERNS = dict(QUANTITIES)
 # Known only from equations; the words are for finding traces of them.
 PATTERNS |= {name: re.compile(pattern, re.I) for name, pattern in (
-    ("second moment decay rate", r"\bdecay rates?\b"),
+    ("second moment decay rate", r"\bdecay rates?\b|\bmoment parameter\b"),
     ("corrected first moment", r"\bbias"),
     ("corrected second moment", r"\bbias"),
     ("largest first moment", r"\bmaximum of"),
@@ -59,7 +63,7 @@ PATTERNS |= {name: re.compile(pattern, re.I) for name, pattern in (
 )}
 EITHER_DECAY = "moment decay rate"  # does not say of which moment
 DECAYS = {EITHER_DECAY, "first moment decay rate", "second moment decay rate"}
-LONG_NAMES = 8  # these are looked for in the whole phrase
+LONG_NAMES = 9  # these are looked for in the whole phrase
 # These words turn a known quantity into another one: "squared gradient".
 CHANGED = re.compile(
     r"\b(?:squared|adaptive|effective|ratio|corrected|variance|norm of|number of"

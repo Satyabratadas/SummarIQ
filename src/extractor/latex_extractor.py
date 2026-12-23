@@ -287,6 +287,9 @@ KATEX_SUBSTITUTES = [
     (r"\\(?:eq|c|C|auto)?ref\*?\s*\{[^{}]*\}", r"\\text{[ref]}"),
     (r"\\footnote\s*\{[^{}]*\}", ""),
     (r"\\mathbbm(?![a-zA-Z])", r"\\mathbb"),
+    # "\\hat\\mathbf{v}" works in LaTeX, but not in KaTeX.
+    (r"(\\(?:hat|widehat|tilde|widetilde|bar|overline|vec|dot)\s*)"
+     r"(\\(?:math(?:bf|it|rm|sf|bb|cal|frak|scr)|bm|boldsymbol)\s*(?:\{[^{}]*\}|\\?[a-zA-Z]+))", r"\1{\2}"),
     # Names that style files often generate, such as \calN and \bbZ.
     (r"\\(cal|bb|frak|scr)([A-Z])(?![a-zA-Z])", r"\\math\1{\2}"),
     (r"\\mathhyphen(?![a-zA-Z])", r"\\text{-}"),

@@ -6,6 +6,7 @@ assumed about a function that a paper leaves open, such as φ in LAMB.
 """
 import math
 import random
+import re
 from itertools import combinations, product
 
 SIZE = 3  # numbers in the parameter vector
@@ -36,6 +37,9 @@ def check(first, second, unsure=()):
         rules = [_Rule(first), _Rule(second)]
         if rules[0].parameters != rules[1].parameters:
             raise NotComputable("The two rules do not update the same symbol.")
+        older = [s for rule in rules for s in rule.settings if re.search(r"_\{[tk][+-]", s)]
+        if older:
+            raise NotComputable(f"It uses an older value, {older[0]}.")
         shared = set(unsure) & rules[0].settings & rules[1].settings
         if shared:
             raise NotComputable(f"Not proven to be the same: {', '.join(sorted(shared))}.")
