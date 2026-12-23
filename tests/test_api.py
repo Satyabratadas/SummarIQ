@@ -7,7 +7,7 @@ from src.arxiv_client import ArxivPaper
 from src.models.errors import ModelUnavailable
 from src.models.summarizer import RemoteSummarizer, Summarizer
 
-SAMPLES = "src/data/Test_pdf"
+SAMPLES = "tests/samples"
 
 
 class EchoSummarizer(Summarizer):
@@ -34,7 +34,7 @@ def sample(name):
 
 
 def test_pdf(client):
-    res = upload(client, "tower.PDF", sample("tower.pdf"))
+    res = upload(client, "averages.PDF", sample("averages.pdf"))
     assert res.status_code == 200
     body = res.json()
     assert body["source_type"] == "pdf"
@@ -44,10 +44,10 @@ def test_pdf(client):
 
 @pytest.mark.parametrize("url", ["/summarize", "/summarize-latex"])
 def test_latex(client, url):
-    res = upload(client, "sm.tex", sample("sm.tex"), url)
+    res = upload(client, "squares.tex", sample("squares.tex"), url)
     assert res.status_code == 200
     body = res.json()
-    assert body["title"] == "Computations and ML for surjective rational maps"
+    assert body["title"] == "Sums and differences of square numbers"
     assert body["important_equations"][0]["latex"]
 
 
@@ -63,7 +63,7 @@ def test_missing_model_is_reported(client, monkeypatch):
         raise ModelUnavailable("No model is configured")
 
     monkeypatch.setattr(api, "get_summarizer", unavailable)
-    res = upload(client, "sm.tex", sample("sm.tex"))
+    res = upload(client, "squares.tex", sample("squares.tex"))
     assert res.status_code == 503
     assert "No model" in res.json()["detail"]
 
@@ -87,9 +87,9 @@ def arxiv(monkeypatch):
     meta = ArxivPaper("2510.00001v1", "API title", ["A One"], "Abs")
     monkeypatch.setattr(arxiv_client, "fetch_metadata", lambda i: meta)
     monkeypatch.setattr(
-        arxiv_client, "fetch_source", lambda i: {"main.tex": sample("sm.tex").decode()}
+        arxiv_client, "fetch_source", lambda i: {"main.tex": sample("squares.tex").decode()}
     )
-    monkeypatch.setattr(arxiv_client, "fetch_pdf", lambda i: sample("tower.pdf"))
+    monkeypatch.setattr(arxiv_client, "fetch_pdf", lambda i: sample("averages.pdf"))
 
 
 def test_arxiv_source(client, arxiv):
@@ -112,7 +112,7 @@ def test_bad_arxiv_link(client):
 
 def test_cached_papers_do_not_use_the_daily_limit(client, monkeypatch):
     monkeypatch.setattr(config, "DAILY_LIMIT", 1)
-    first = upload(client, "sm.tex", sample("sm.tex"))
+    first = upload(client, "squares.tex", sample("squares.tex"))
     assert first.status_code == 200
-    assert upload(client, "tower.pdf", sample("tower.pdf")).status_code == 429
-    assert upload(client, "sm.tex", sample("sm.tex")).json() == first.json()
+    assert upload(client, "averages.pdf", sample("averages.pdf")).status_code == 429
+    assert upload(client, "squares.tex", sample("squares.tex")).json() == first.json()

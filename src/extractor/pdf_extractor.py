@@ -23,6 +23,7 @@ from src.extractor.pdf_math import update_lines
 logging.getLogger("pdfminer").setLevel(logging.ERROR)  # noisy on valid files
 
 MIN_CHARS_PER_PAGE = 100  # fewer than this means the page is probably a scan
+MAX_TITLE_LINES = 4
 OCR_DPI = 300
 # Math symbols often sit above or below the box of their line. With the default
 # overlap (0.5) they split the line and scramble the reading order.
@@ -58,6 +59,7 @@ class Line:
     bold: bool = False
     page: int = 0
     font: str = ""
+    gap: bool = False  # OCR: an empty line follows
 
 
 def _heading_name(text):
@@ -236,7 +238,11 @@ class PdfExtractor:
             ) from e
         except RuntimeError as e:  # raised by pytesseract on timeout
             raise PdfError(f"OCR took too long on page {number}.") from e
-        return [Line(t.strip(), page=number) for t in text.splitlines() if t.strip()]
+        rows = [t.strip() for t in text.splitlines()]
+        return [
+            Line(row, page=number, gap=not after)
+            for row, after in zip(rows, [*rows[1:], ""], strict=True) if row
+        ]
 
     @staticmethod
     def _drop_repeated(lines, page_count):
@@ -269,8 +275,11 @@ class PdfExtractor:
         largest = max(x.size for x in first)
         if largest > body_size * 1.1:
             return self._join(x.text for x in first if x.size >= largest - 0.2)
-        # OCR, or a title set in body size: take the text above the first gap.
-        return first[0].text
+        # OCR: the text above the first gap, unless there is none near the top.
+        for end, line in enumerate(first[:MAX_TITLE_LINES], 1):
+            if line.gap:
+                return self._join(x.text for x in first[:end])
+        return first[0].text  # also for a title set in body size
 
     @staticmethod
     def _is_heading(line, body_size, body_font):

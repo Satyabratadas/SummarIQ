@@ -352,6 +352,7 @@ the title shows which one is its own. If that does not settle it, there is no re
 - [ ] Evaluation set (section 4) and a score table against the T5 baseline.
 
 **Phase 4 — Equations from PDFs**
+- Only the first line of a long section heading is kept in PDFs.
 - Benchmark formula-aware PDF parsers on the paired set; integrate the winner.
 
 **Phase 5 — Growth**

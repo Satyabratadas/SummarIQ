@@ -8,6 +8,5 @@ documentation/
 monitoring/
 tests/
 evaluation/
-src/data/
 *.ipynb
 *.pdf
