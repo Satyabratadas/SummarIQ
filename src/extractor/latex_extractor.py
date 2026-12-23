@@ -132,7 +132,7 @@ class LatexExtractor:
             if re.search(rf"\\(?:begin|end)\{{(?:{DISPLAY_ENVS})\*?\}}", macro.body)
         }
         body = expand(body, shortcuts, max_chars=2 * len(body))
-        body = re.split(r"\\begin\{thebibliography\}|\\bibliography\s*\{", body)[0]
+        body, appendix = _split_bibliography(body)
 
         abstract = self._abstract(content)
         return {
@@ -144,6 +144,7 @@ class LatexExtractor:
             "abstract": self.clean_latex(abstract),
             "abstract_latex": abstract,
             "sections": self._sections(body),
+            "appendix": self._sections(appendix) if "\\section" in appendix else [],
             "equations": self._equations(body, macros),
             "macros": macros,
         }
@@ -215,6 +216,27 @@ class LatexExtractor:
         return list(dict.fromkeys(latex for *_, latex in sorted(found)))
 
 
+BIBLIOGRAPHY = re.compile(
+    r"\\begin\{thebibliography\}.*?(?:\\end\{thebibliography\}|\Z)|\\bibliography\s*\{[^}]*\}",
+    re.DOTALL,
+)
+
+
+def _split_bibliography(body):
+    """(main part, what follows the references)."""
+    first = BIBLIOGRAPHY.search(body)
+    if not first:
+        return body, ""
+    return body[:first.start()], BIBLIOGRAPHY.sub("", body[first.end():])
+
+
+# "$x \colorbox{green}{$+ y$}$" is one formula: the inner $ do not end it.
+BOXED = re.compile(
+    r"\\(?:colorbox|fcolorbox\s*\{[^{}]*\}|fbox|framebox|boxed|hl|mbox|text)\s*"
+    r"(?:\{[^{}$]*\}\s*)?\{\s*\$([^$]*)\$\s*\}"
+)
+
+
 def readable(latex):
     """LaTeX prose as text with $math$, close enough to compare with the paper."""
     math = []
@@ -223,15 +245,18 @@ def readable(latex):
         raw = next((g for g in (
             m.group("body"), m.group("bracket"), m.group("dollars")) if g), None)
         if raw is None:
-            inline = _substitute(m.group("inline") or m.group("paren") or "").strip()
+            inline = m.group("nested") or m.group("inline") or m.group("paren") or ""
+            inline = BOXED.sub(r"{\1}", inline)
+            inline = _substitute(inline).strip()
             math.append(f"${inline}$" if inline else "")
         else:
-            shown = to_katex(raw, m.group("env") or "", {})
+            shown = to_katex(BOXED.sub(r"{\1}", raw), m.group("env") or "", {})
             math.append(f" $${shown}$$ " if shown else " [formula] ")
         return f"\0{len(math) - 1}\0"
 
     text = re.sub(
         DISPLAY.pattern
+        + r"|(?<!\\)\$(?P<nested>(?:\{\s*\$[^$]*\$\s*\}|(?!\{\s*\$)[^$])+?)(?<!\\)\$"
         + r"|(?<!\\)\$(?P<inline>[^$]+?)(?<!\\)\$|\\\((?P<paren>.+?)\\\)",
         keep, latex, flags=re.DOTALL,
     )

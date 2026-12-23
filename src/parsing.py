@@ -84,7 +84,7 @@ def _parse(source, suffix, name, known, folder):
     """Runs in the child."""
     from src.extractor.latex_extractor import LatexError, LatexExtractor, merge_project
     from src.extractor.pdf_extractor import PdfError, PdfExtractor
-    from src.passages import number_passages
+    from src.passages import number_appendix, number_passages
 
     tempfile.tempdir = folder  # for the images that OCR writes
     try:
@@ -97,6 +97,7 @@ def _parse(source, suffix, name, known, folder):
         raise ParseError(str(e)) from e
     paper |= {"source_type": suffix[1:], **known}
     paper["passages"] = number_passages(paper)
+    paper["appendix_passages"] = number_appendix(paper)
     return paper
 
 

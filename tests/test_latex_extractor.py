@@ -4,6 +4,7 @@ from src.extractor.latex_extractor import (
     LatexError,
     LatexExtractor,
     merge_project,
+    readable,
     strip_comments,
     to_katex,
 )
@@ -51,6 +52,18 @@ def test_equations_are_ranked_and_expanded(paper):
     assert first == r"\|x\|_{2} \in \mathbb{R}"  # referenced twice
     assert second.startswith(r"\begin{aligned}a &= b")  # labelled
     assert third == r"c = \operatorname{Hom}(A)"
+
+
+def test_text_after_the_references_is_kept_apart():
+    source = MAIN.replace("\\end{document}", r"\section{Proofs} Last. \end{document}")
+    paper = LatexExtractor().extract(source, "x")
+    assert [s["name"] for s in paper["sections"]] == ["Intro", "Main result"]
+    assert [(s["name"], s["latex"]) for s in paper["appendix"]] == [("Proofs", "Last.")]
+
+
+def test_math_in_a_colour_box():
+    source = r"so $x - (y \colorbox{green}{$+ \lambda x$})$ and $z$"
+    assert readable(source) == r"so $x - (y {+ \lambda x})$ and $z$"
 
 
 def test_include_loop_ends():
