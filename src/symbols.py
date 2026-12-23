@@ -25,6 +25,7 @@ STYLE = re.compile(
     r"\\(?:bm|boldsymbol|pmb|math(?:bf|it|rm|sf|bb|cal|frak|scr)|text(?:it|bf|rm)"
     r"|displaystyle|bf|it|rm|left|right|big|Big)(?![a-zA-Z])\s*"
 )
+STYLED_SYMBOL = re.compile(STYLE.pattern + r"\{\s*(\\?[a-zA-Z]+)\s*\}")
 MATH = re.compile(r"\$\$(.+?)\$\$|\$([^$]+)\$")
 LATEX_SYMBOL = re.compile(
     r"(?:\\(?P<accent>hat|widehat|tilde|widetilde|bar|overline)\s*)?"
@@ -197,6 +198,9 @@ def _mentions(text):
 
 def clean_math(raw):
     """Math without fonts and with single symbols out of their braces."""
+    # "\\lambda\\bm{x}" first: without its font, {x} would look like an argument.
+    while (flat := STYLED_SYMBOL.sub(r" \1 ", raw)) != raw:
+        raw = flat
     raw = STYLE.sub("", raw)
     while (flat := re.sub(r"(?<![_^a-zA-Z])\{\s*(\\?[a-zA-Z]+)\s*\}", r" \1 ", raw)) != raw:
         raw = flat

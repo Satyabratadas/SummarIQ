@@ -1,0 +1,291 @@
+"""Show how the update rule changed between two optimizer papers.
+
+The second paper is written in the notation of the first, using only symbols
+that `matching` proved to be the same. Each step is then compared term by term.
+
+To compare two arXiv papers: python -m src.equation_diff 1412.6980 1711.05101
+"""
+import re
+
+from src import algebra
+from src.equations import (
+    CORRECTED,
+    GRADIENT,
+    MAX_CHARS,
+    canonical,
+    equation_roles,
+    own_passages,
+)
+from src.matching import DIFFERENT, NOT_SURE, SAME, match_symbols
+from src.passages import all_passages
+from src.symbols import LATEX_SYMBOL, MATH, TIME, clean_math, latex_symbol, load
+
+CHANGED, ADDED, REMOVED = "changed", "added", "removed"
+STEP = re.compile(r"<(\d+)>=(?!=)([^=;]+)")
+
+
+def diff(first, second):
+    """Compare the update rules of two papers.
+
+    Returns {steps, notation}, or None when one paper has no readable algorithm.
+    `steps` is [{status, first, second, changes, unsure}]. A side is {latex,
+    original, quote, passage, skipped}, with `latex` in the common notation and
+    in `skipped` formulas next to it that are no step of their own. `changes`
+    is [{change, latex, where}]; `unsure` lists symbols taken as the same only
+    because they are written the same. `notation` says how symbols of the
+    second paper are written here.
+    """
+    a, b = update_rule(first), update_rule(second)
+    if not a or not b:
+        return None
+    rows = match_symbols(first, second)
+    names, unsure = _common_names(rows, a, b)
+    hats = _clashing_hats(first, second, a, b)
+    names |= {hat: _primed(hat) for hat in hats}
+    a = [_rewrite(step, {}) for step in a]
+    b = [_rewrite(step, names, hats) for step in b]
+
+    steps, used = [], set()
+    for x in a:
+        y = next((y for y in b if y["symbol"] == x["symbol"] and id(y) not in used), None)
+        if y:
+            used.add(id(y))
+        steps.append(_compare(x, y, unsure))
+    # The steps that only the second paper has, each after the one before it.
+    for i, y in enumerate(b):
+        if id(y) not in used:
+            before = b[i - 1] if i else None
+            place = next((
+                k + 1 for k, s in enumerate(steps) if before and s["second"] is before
+            ), 0 if not i else len(steps))
+            steps.insert(place, _compare(None, y, unsure))
+    shown = {s for step in b for s in step["symbols"]}
+    for step in b:
+        if step.get("corrects"):
+            names[f"corrected {step['corrects']}"] = step["symbol"]
+            shown.add(step["symbol"])
+    return {
+        "steps": [_public(step) for step in steps],
+        "notation": [
+            {"symbol": old, "shown": new} for old, new in names.items() if old != new and new in shown
+        ],
+    }
+
+
+def update_rule(paper):
+    """The steps of the paper's main algorithm, from the gradient on."""
+    every = paper.get("update_passages") or all_passages(paper)
+    own = own_passages(every)
+    # Appendices hold variants of the algorithm; look there last.
+    main = [] if own is not every else paper.get("update_passages") or paper["passages"]
+    return _main_block(main) or _main_block(own)
+
+
+def _main_block(passages):
+    blocks = []
+    for index, passage in enumerate(passages):
+        for match in MATH.finditer(passage["display"]):
+            if len(match[0]) > MAX_CHARS:
+                continue
+            text, symbols = canonical(match[1] or match[2])
+            step = STEP.fullmatch(text.rstrip(".,;"))
+            if text[:1] in "+-" and blocks and blocks[-1] and blocks[-1][-1]["index"] == index:
+                blocks[-1][-1]["skipped"].append(match[0])
+            if not step:
+                continue
+            step = {
+                "symbol": symbols[int(step[1])], "right": step[2], "symbols": symbols,
+                "text": text, "gradient": bool(GRADIENT.search(text)),
+                "latex": match[1] or match[2], "quote": match[0], "passage": passage["id"],
+                "index": index, "skipped": [],
+            }
+            if step["gradient"]:
+                blocks.append([])
+            if blocks and _continues(blocks[-1], step):
+                blocks[-1].append(step)
+    # The algorithm is the block that computes most things from the gradient.
+    best = max(blocks, key=lambda b: len({s["symbol"] for s in b}), default=[])
+    if len(best) < 2 or not any(_updates_itself(s) for s in best):
+        return None
+    # LAMB writes the corrected value over the old one, "m = m/(1 − β^t)". From
+    # there on, its m is what other papers call m̂.
+    hats = {}
+    for step in best:
+        step["hats"] = dict(hats)
+        if CORRECTED.search(step["text"]) and _updates_itself(step):
+            hats[step["symbol"]] = f"\\hat{{{step['symbol']}}}"
+            step["corrects"] = step["symbol"]
+    return best
+
+
+def _continues(block, step):
+    if step["symbol"] == "t" or re.fullmatch(r"[\d.]+", step["right"]):
+        return False  # "t = t + 1" and starting values
+    if not block:
+        return True
+    if step["index"] == block[-1]["index"]:
+        return True
+    # An algorithm can go on in the next passage until the parameters change.
+    done = any(_updates_itself(s) and s["symbol"] in ("\\theta", "x", "w") for s in block)
+    return step["index"] == block[-1]["index"] + 1 and not done
+
+
+def _updates_itself(step):
+    return step["symbol"] in [step["symbols"][int(n)] for n in re.findall(r"<(\d+)>", step["right"])]
+
+
+def _common_names(rows, a, b):
+    """({symbol of the second paper: name in the first}, unsure symbols)."""
+    names = {
+        row["second"]["symbol"]: row["first"]["symbol"] for row in rows if row["status"] == SAME
+    }
+    different = {row["second"]["symbol"] for row in rows if row["status"] == DIFFERENT}
+    taken = {s for step in a for s in step["symbols"]} | set(names.values())
+    computed = {step["symbol"] for step in a} & {step["symbol"] for step in b}
+    unsure = set()
+    for symbol in dict.fromkeys(s for step in b for s in step["symbols"]):
+        if symbol in names or symbol in ("t", "T", "f"):
+            continue
+        if symbol not in taken:
+            names[symbol] = symbol
+        elif symbol not in different | computed | set(names.values()):
+            names[symbol] = symbol
+            unsure.add(symbol)
+        else:  # the letter stands for something else in the first paper
+            names[symbol] = _primed(symbol)
+    return names, unsure
+
+
+def _primed(symbol):
+    return f"{{{symbol}'}}"
+
+
+def _clashing_hats(first, second, a, b):
+    """Hats given to a corrected value that mean something else in the other paper."""
+    given, corrected = [], []
+    for paper, steps in ((first, a), (second, b)):
+        given.append({_with_hat(s["corrects"]) for s in steps if s.get("corrects")})
+        corrected.append(given[-1] | {
+            symbol for symbol, (name, _) in equation_roles(paper).items()
+            if name.startswith("corrected")
+        })
+    used = [{s for step in steps for s in step["symbols"]} for steps in (a, b)]
+    return {
+        hat for hat in given[0] | given[1]
+        if hat in given[0] | used[0] and hat in given[1] | used[1]
+        and not (hat in corrected[0] and hat in corrected[1])
+    }
+
+
+def _rewrite(step, names, clashing=()):
+    def hat(symbol):
+        shown = _with_hat(symbol)
+        return _primed(shown) if shown in clashing else shown
+
+    names = {**names, **{s: hat(names.get(s, s)) for s in step["hats"]}}
+    symbols = [names.get(s, s) for s in step["symbols"]]
+    try:
+        value = algebra.parse(step["right"], symbols)
+    except algebra.Unreadable:
+        value = None
+    symbol, latex = names.get(step["symbol"], step["symbol"]), _renamed(step["latex"], names)
+    if step.get("corrects"):
+        left, sign, right = re.split(r"(=|\\leftarrow|\\gets)", latex, maxsplit=1)
+        latex = _renamed(left, {symbol: hat(symbol)}) + sign + right
+        symbol = hat(symbol)
+    return {
+        **step, "symbol": symbol, "symbols": symbols,
+        "value": value, "original": step["latex"], "latex": latex,
+    }
+
+
+def _with_hat(symbol):
+    return f"\\hat{{{symbol}}}"
+
+
+def _renamed(latex, names):
+    """The equation as the paper writes it, with other names for its symbols."""
+    def replace(match):
+        symbol = latex_symbol(match)
+        name = names.get(symbol, symbol)
+        if name == symbol:
+            return match[0]
+        # Keep what latex_symbol left out: time indices and powers.
+        subs = [
+            s for mark in re.findall(r"_\s*(\{[^{}]*\}|\\?\w)", match["marks"])
+            for s in mark.strip("{}").split(",") if TIME.fullmatch(s)
+        ]
+        ups = re.findall(r"\^\s*(\{[^{}]*\}|\\?\w)", match["marks"])
+        base, _, own = (name, "", "") if name[0] == "{" else name.partition("_")
+        subs = [own.strip("{}")] * bool(own) + subs
+        return (
+            f" {base}" + (f"_{{{','.join(subs)}}}" if subs else "") + "".join(f"^{u}" for u in ups) + " "
+        )
+
+    if all(old == new for old, new in names.items()):
+        return latex
+    return LATEX_SYMBOL.sub(replace, clean_math(latex)).strip()
+
+
+def _compare(x, y, unsure):
+    result = {"first": x, "second": y, "changes": [], "unsure": []}
+    if not x or not y:
+        return {**result, "status": REMOVED if x else ADDED}
+    result["unsure"] = sorted(unsure & set(x["symbols"]) & set(y["symbols"]))
+    if x["gradient"] and y["gradient"]:
+        return {**result, "status": SAME}  # of whatever each paper minimizes
+    if x["value"] is None or y["value"] is None:
+        return {**result, "status": NOT_SURE}
+    if x["value"] == y["value"]:
+        return {**result, "status": NOT_SURE if result["unsure"] else SAME}
+    values, changes = [x["value"], y["value"]], []
+    for i, change in enumerate(("removed", "added")):
+        # AMSGrad: the whole update is inside a projection Π(...).
+        inner = algebra.single_function(values[i])
+        if inner and not algebra.single_function(values[1 - i]):
+            values[i] = inner[1]
+            changes.append((f"function {change}", inner[0], None))
+    changes += algebra.compare(*values)
+    return {**result, "status": CHANGED, "changes": [
+        {"change": change, "latex": latex, "where": where} for change, latex, where in changes
+    ]}
+
+
+def _public(step):
+    keep = ("latex", "original", "quote", "passage", "skipped")
+    sides = {k: step[k] and {key: step[k][key] for key in keep} for k in ("first", "second")}
+    return {**step, **sides}
+
+
+def main():
+    import sys
+
+    if len(sys.argv) != 3:
+        sys.exit("Usage: python -m src.equation_diff <arXiv link or ID> <arXiv link or ID>")
+    papers = [load(link) for link in sys.argv[1:]]
+    for i, (meta, paper) in enumerate(papers, 1):
+        print(f"{i}. {meta.title} ({meta.id}, read from {paper['source_type']})")
+    result = diff(papers[0][1], papers[1][1])
+    if not result:
+        sys.exit("No update rule could be read in one of the papers.")
+    print_diff(result)
+
+
+def print_diff(result):
+    for row in result["notation"]:
+        print(f"{row['symbol']} of paper 2 is written {row['shown']}")
+    for step in result["steps"]:
+        print(f"\n{step['status'].upper()}")
+        for i, side in enumerate((step["first"], step["second"]), 1):
+            if side:
+                print(f"    {i}. [P{side['passage']}] {side['latex']}")
+                for formula in side["skipped"]:
+                    print(f"       Left out, not a full equation: {formula}")
+        for c in step["changes"]:
+            print(f"    -> {c['change']}: {c['latex']}" + (f"   in {c['where']}" if c["where"] else ""))
+        if step["unsure"]:
+            print(f"    Not proven to be the same: {', '.join(step['unsure'])}")
+
+
+if __name__ == "__main__":
+    main()

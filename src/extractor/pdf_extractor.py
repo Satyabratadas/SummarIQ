@@ -1,7 +1,7 @@
 """Extract title, abstract and sections from a PDF.
 
 Pages with a text layer are read directly. Pages without one (scans) go through
-Tesseract OCR. Equations are not returned: neither route yields usable LaTeX.
+Tesseract OCR. Of the equations, only the update lines of algorithms are returned.
 """
 import logging
 import re
@@ -17,6 +17,8 @@ from pdfminer.layout import LAParams, LTChar, LTFigure, LTTextBox, LTTextLineHor
 from pdfminer.pdfdocument import PDFPasswordIncorrect
 from pdfminer.pdfparser import PDFSyntaxError
 from pdfminer.psexceptions import PSException
+
+from src.extractor.pdf_math import update_lines
 
 logging.getLogger("pdfminer").setLevel(logging.ERROR)  # noisy on valid files
 
@@ -70,6 +72,7 @@ class PdfExtractor:
         self.max_ocr_pages = max_ocr_pages
 
     def extract_sections_from_file(self, file_path, file_name):
+        self.updates = []
         lines, page_count, ocr_pages = self._read_lines(file_path)
         if not lines:
             raise PdfError("No readable text was found in this PDF.")
@@ -86,6 +89,7 @@ class PdfExtractor:
             "abstract": abstract,
             "sections": sections,
             "equations": [],
+            "updates": self.updates,
             "full_text": self._join(line.text for line in lines),
             "page_count": page_count,
             "ocr_pages": ocr_pages,
@@ -111,9 +115,10 @@ class PdfExtractor:
                 for number, layout in enumerate(
                     extract_pages(path, laparams=LAYOUT), start=1
                 ):
-                    page_lines = self._text_layer(
-                        layout, number, self._visibility(doc[number - 1])
-                    )
+                    visible = self._visibility(doc[number - 1])
+                    page_lines = self._text_layer(layout, number, visible)
+                    if lines_found := update_lines(layout, visible):
+                        self.updates.append({"page": number, "lines": lines_found})
                     if sum(len(x.text) for x in page_lines) < MIN_CHARS_PER_PAGE:
                         if self._is_scan(doc[number - 1]):
                             if len(ocr_pages) >= self.max_ocr_pages:

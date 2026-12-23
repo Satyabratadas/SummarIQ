@@ -281,14 +281,16 @@ symbol match must point to a sentence in the paper; otherwise the answer is
   in Adam and the weight decay in AdamW.
 - [x] Update equations as evidence, for papers that never say in words what m or β1
   is (`src/equations.py`). Text after the references is read too, for this only.
-- [ ] Equation diff in one notation, showing AdamW's extra weight decay term.
+- [x] Equation diff in one notation (`python -m src.equation_diff 1412.6980 1711.05101`).
+  For Adam and AdamW: the extra term is −ηλθ, the extra factor is η, the rest is the same.
 - [ ] Number check: Adam and AdamW agree when λ = 0 and η = 1.
 - [ ] Page with two link boxes and one result.
 - [ ] Score against a chatbot on 21 pairs: Adam, AdamW, AMSGrad, RAdam, AdaBelief,
   LAMB and Lion.
 
-Adam has no LaTeX on arXiv, only a wrapped PDF, so its text comes from the PDF.
-Hats such as m̂ are lost there. The AdaBelief source is over the 20 MB limit.
+Adam has no LaTeX on arXiv, only a wrapped PDF. Its update lines are rebuilt from the
+position of each character (`src/extractor/pdf_math.py`), for TeX's own math fonts only.
+The AdaBelief source is over the 20 MB limit.
 
 **Phase 3 — Trust**
 - [x] Each summary point links to its source passage; missing sources and
