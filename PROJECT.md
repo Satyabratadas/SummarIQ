@@ -289,8 +289,21 @@ symbol match must point to a sentence in the paper; otherwise the answer is
   `POST /compare-arxiv`. Uses no language model, so it needs no API key.
 - [x] Answer key for the score, written by hand from the papers
   (`evaluation/ANSWER_KEY.md`): 14 questions and the symbols of each of the 7 papers.
-- [ ] Score against a chatbot on 21 pairs: Adam, AdamW, AMSGrad, RAdam, AdaBelief,
-  LAMB and Lion.
+- [x] Score of SummarIQ on the 21 pairs (`python -m evaluation.score`): 107 of 121
+  differences found, 14 missed, none wrong; 173 of 173 "same" right; 139 of 139 symbols.
+  All 14 misses are time indices: α or α_t, β1 or β1t.
+- [ ] Score of a chatbot on the same 21 pairs.
+- [ ] Papers it was not built on. The seven above were used during development, so their
+  score says nothing about other papers. A first look at six others, compared with Adam:
+
+  | Paper | Result |
+  |---|---|
+  | Sophia | Useful |
+  | AdaBound | Mostly right, but takes the clipped step size for the learning rate α |
+  | Adan | Partly wrong: reads the macro `\qty` as a function |
+  | AdaShift | Partly wrong: misses the parameter update |
+  | Adafactor | Useless: matches no symbol, so everything is new or gone |
+  | AdamP | No result, and says so |
 
 Adam has no LaTeX on arXiv, only a wrapped PDF. Its update lines are rebuilt from the
 position of each character (`src/extractor/pdf_math.py`), for TeX's own math fonts only.

@@ -1,0 +1,2505 @@
+[
+ {
+  "pair": [
+   "adam",
+   "adamw"
+  ],
+  "questions": {
+   "second_average": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "m_corrected": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "second_corrected": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "maximum": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "epsilon_update": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "epsilon_average": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "mixed_gradient": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "sign": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "weight_decay": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "layer_scaling": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "rectified": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "projection": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "step_size": {
+    "said": [
+     null,
+     "constant times a schedule"
+    ],
+    "key": [
+     "constant",
+     "constant times a schedule"
+    ],
+    "result": "right"
+   },
+   "beta1_changes": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   }
+  },
+  "symbols": {
+   "parameters": "right",
+   "gradient": "right",
+   "step_size": "right",
+   "m": "right",
+   "m_decay": "right",
+   "v": "right",
+   "v_decay": "right",
+   "epsilon": "right"
+  }
+ },
+ {
+  "pair": [
+   "adam",
+   "amsgrad"
+  ],
+  "questions": {
+   "second_average": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "m_corrected": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "second_corrected": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "maximum": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "epsilon_update": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "epsilon_average": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "mixed_gradient": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "sign": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "weight_decay": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "layer_scaling": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "rectified": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "projection": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "step_size": {
+    "said": "same",
+    "key": [
+     "constant",
+     "can change per step"
+    ],
+    "result": "missed"
+   },
+   "beta1_changes": {
+    "said": "same",
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "missed"
+   }
+  },
+  "symbols": {
+   "parameters": "right",
+   "gradient": "right",
+   "step_size": "right",
+   "m": "right",
+   "m_decay": "right",
+   "v": "right",
+   "v_decay": "right"
+  }
+ },
+ {
+  "pair": [
+   "adam",
+   "radam"
+  ],
+  "questions": {
+   "second_average": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "m_corrected": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "second_corrected": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "maximum": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "epsilon_update": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "epsilon_average": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "mixed_gradient": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "sign": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "weight_decay": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "layer_scaling": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "rectified": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "projection": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "step_size": {
+    "said": "same",
+    "key": [
+     "constant",
+     "can change per step"
+    ],
+    "result": "missed"
+   },
+   "beta1_changes": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   }
+  },
+  "symbols": {
+   "parameters": "right",
+   "gradient": "right",
+   "step_size": "right",
+   "m": "right",
+   "m_decay": "right",
+   "v": "right",
+   "v_decay": "right"
+  }
+ },
+ {
+  "pair": [
+   "adam",
+   "lamb"
+  ],
+  "questions": {
+   "second_average": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "m_corrected": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "second_corrected": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "maximum": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "epsilon_update": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "epsilon_average": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "mixed_gradient": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "sign": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "weight_decay": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "layer_scaling": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "rectified": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "projection": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "step_size": {
+    "said": "same",
+    "key": [
+     "constant",
+     "can change per step"
+    ],
+    "result": "missed"
+   },
+   "beta1_changes": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   }
+  },
+  "symbols": {
+   "parameters": "right",
+   "gradient": "right",
+   "step_size": "right",
+   "m": "right",
+   "m_decay": "right",
+   "v": "right",
+   "v_decay": "right",
+   "epsilon": "right"
+  }
+ },
+ {
+  "pair": [
+   "adam",
+   "lion"
+  ],
+  "questions": {
+   "second_average": {
+    "said": [
+     "g²",
+     "none"
+    ],
+    "key": [
+     "g²",
+     "none"
+    ],
+    "result": "right"
+   },
+   "m_corrected": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "second_corrected": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "maximum": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "epsilon_update": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "epsilon_average": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "mixed_gradient": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "sign": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "weight_decay": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "layer_scaling": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "rectified": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "projection": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "step_size": {
+    "said": "same",
+    "key": [
+     "constant",
+     "can change per step"
+    ],
+    "result": "missed"
+   },
+   "beta1_changes": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   }
+  },
+  "symbols": {
+   "parameters": "right",
+   "gradient": "right",
+   "step_size": "right",
+   "m": "right",
+   "m_decay": "right"
+  }
+ },
+ {
+  "pair": [
+   "adam",
+   "adabelief"
+  ],
+  "questions": {
+   "second_average": {
+    "said": [
+     "g²",
+     "(g − m)²"
+    ],
+    "key": [
+     "g²",
+     "(g − m)²"
+    ],
+    "result": "right"
+   },
+   "m_corrected": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "second_corrected": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "maximum": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "epsilon_update": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "epsilon_average": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "mixed_gradient": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "sign": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "weight_decay": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "layer_scaling": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "rectified": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "projection": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "step_size": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "beta1_changes": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   }
+  },
+  "symbols": {
+   "parameters": "right",
+   "gradient": "right",
+   "step_size": "right",
+   "m": "right",
+   "m_decay": "right",
+   "v_decay": "right",
+   "epsilon": "right"
+  }
+ },
+ {
+  "pair": [
+   "adamw",
+   "amsgrad"
+  ],
+  "questions": {
+   "second_average": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "m_corrected": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "second_corrected": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "maximum": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "epsilon_update": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "epsilon_average": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "mixed_gradient": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "sign": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "weight_decay": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "layer_scaling": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "rectified": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "projection": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "step_size": {
+    "said": [
+     "constant times a schedule",
+     null
+    ],
+    "key": [
+     "constant times a schedule",
+     "can change per step"
+    ],
+    "result": "right"
+   },
+   "beta1_changes": {
+    "said": "same",
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "missed"
+   }
+  },
+  "symbols": {
+   "parameters": "right",
+   "gradient": "right",
+   "step_size": "right",
+   "m": "right",
+   "m_decay": "right",
+   "v": "right",
+   "v_decay": "right"
+  }
+ },
+ {
+  "pair": [
+   "adamw",
+   "radam"
+  ],
+  "questions": {
+   "second_average": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "m_corrected": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "second_corrected": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "maximum": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "epsilon_update": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "epsilon_average": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "mixed_gradient": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "sign": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "weight_decay": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "layer_scaling": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "rectified": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "projection": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "step_size": {
+    "said": [
+     "constant times a schedule",
+     null
+    ],
+    "key": [
+     "constant times a schedule",
+     "can change per step"
+    ],
+    "result": "right"
+   },
+   "beta1_changes": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   }
+  },
+  "symbols": {
+   "parameters": "right",
+   "gradient": "right",
+   "step_size": "right",
+   "m": "right",
+   "m_decay": "right",
+   "v": "right",
+   "v_decay": "right"
+  }
+ },
+ {
+  "pair": [
+   "adamw",
+   "lamb"
+  ],
+  "questions": {
+   "second_average": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "m_corrected": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "second_corrected": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "maximum": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "epsilon_update": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "epsilon_average": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "mixed_gradient": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "sign": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "weight_decay": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "layer_scaling": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "rectified": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "projection": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "step_size": {
+    "said": [
+     "constant times a schedule",
+     null
+    ],
+    "key": [
+     "constant times a schedule",
+     "can change per step"
+    ],
+    "result": "right"
+   },
+   "beta1_changes": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   }
+  },
+  "symbols": {
+   "parameters": "right",
+   "gradient": "right",
+   "step_size": "right",
+   "m": "right",
+   "m_decay": "right",
+   "v": "right",
+   "v_decay": "right",
+   "weight_decay": "right",
+   "epsilon": "right"
+  }
+ },
+ {
+  "pair": [
+   "adamw",
+   "lion"
+  ],
+  "questions": {
+   "second_average": {
+    "said": [
+     "g²",
+     "none"
+    ],
+    "key": [
+     "g²",
+     "none"
+    ],
+    "result": "right"
+   },
+   "m_corrected": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "second_corrected": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "maximum": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "epsilon_update": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "epsilon_average": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "mixed_gradient": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "sign": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "weight_decay": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "layer_scaling": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "rectified": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "projection": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "step_size": {
+    "said": [
+     "constant times a schedule",
+     null
+    ],
+    "key": [
+     "constant times a schedule",
+     "can change per step"
+    ],
+    "result": "right"
+   },
+   "beta1_changes": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   }
+  },
+  "symbols": {
+   "parameters": "right",
+   "gradient": "right",
+   "step_size": "right",
+   "m": "right",
+   "m_decay": "right",
+   "weight_decay": "right"
+  }
+ },
+ {
+  "pair": [
+   "adamw",
+   "adabelief"
+  ],
+  "questions": {
+   "second_average": {
+    "said": [
+     "g²",
+     "(g − m)²"
+    ],
+    "key": [
+     "g²",
+     "(g − m)²"
+    ],
+    "result": "right"
+   },
+   "m_corrected": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "second_corrected": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "maximum": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "epsilon_update": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "epsilon_average": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "mixed_gradient": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "sign": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "weight_decay": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "layer_scaling": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "rectified": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "projection": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "step_size": {
+    "said": [
+     "constant times a schedule",
+     null
+    ],
+    "key": [
+     "constant times a schedule",
+     "constant"
+    ],
+    "result": "right"
+   },
+   "beta1_changes": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   }
+  },
+  "symbols": {
+   "parameters": "right",
+   "gradient": "right",
+   "step_size": "right",
+   "m": "right",
+   "m_decay": "right",
+   "v_decay": "right",
+   "epsilon": "right"
+  }
+ },
+ {
+  "pair": [
+   "amsgrad",
+   "radam"
+  ],
+  "questions": {
+   "second_average": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "m_corrected": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "second_corrected": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "maximum": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "epsilon_update": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "epsilon_average": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "mixed_gradient": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "sign": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "weight_decay": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "layer_scaling": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "rectified": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "projection": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "step_size": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "beta1_changes": {
+    "said": "same",
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "missed"
+   }
+  },
+  "symbols": {
+   "parameters": "right",
+   "gradient": "right",
+   "step_size": "right",
+   "m": "right",
+   "m_decay": "right",
+   "v": "right",
+   "v_decay": "right"
+  }
+ },
+ {
+  "pair": [
+   "amsgrad",
+   "lamb"
+  ],
+  "questions": {
+   "second_average": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "m_corrected": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "second_corrected": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "maximum": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "epsilon_update": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "epsilon_average": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "mixed_gradient": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "sign": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "weight_decay": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "layer_scaling": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "rectified": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "projection": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "step_size": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "beta1_changes": {
+    "said": "same",
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "missed"
+   }
+  },
+  "symbols": {
+   "parameters": "right",
+   "gradient": "right",
+   "step_size": "right",
+   "m": "right",
+   "m_decay": "right",
+   "v": "right",
+   "v_decay": "right"
+  }
+ },
+ {
+  "pair": [
+   "amsgrad",
+   "lion"
+  ],
+  "questions": {
+   "second_average": {
+    "said": [
+     "g²",
+     "none"
+    ],
+    "key": [
+     "g²",
+     "none"
+    ],
+    "result": "right"
+   },
+   "m_corrected": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "second_corrected": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "maximum": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "epsilon_update": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "epsilon_average": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "mixed_gradient": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "sign": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "weight_decay": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "layer_scaling": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "rectified": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "projection": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "step_size": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "beta1_changes": {
+    "said": "same",
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "missed"
+   }
+  },
+  "symbols": {
+   "parameters": "right",
+   "gradient": "right",
+   "step_size": "right",
+   "m": "right",
+   "m_decay": "right"
+  }
+ },
+ {
+  "pair": [
+   "amsgrad",
+   "adabelief"
+  ],
+  "questions": {
+   "second_average": {
+    "said": [
+     "g²",
+     "(g − m)²"
+    ],
+    "key": [
+     "g²",
+     "(g − m)²"
+    ],
+    "result": "right"
+   },
+   "m_corrected": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "second_corrected": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "maximum": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "epsilon_update": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "epsilon_average": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "mixed_gradient": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "sign": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "weight_decay": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "layer_scaling": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "rectified": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "projection": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "step_size": {
+    "said": "same",
+    "key": [
+     "can change per step",
+     "constant"
+    ],
+    "result": "missed"
+   },
+   "beta1_changes": {
+    "said": "same",
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "missed"
+   }
+  },
+  "symbols": {
+   "parameters": "right",
+   "gradient": "right",
+   "step_size": "right",
+   "m": "right",
+   "m_decay": "right",
+   "v_decay": "right"
+  }
+ },
+ {
+  "pair": [
+   "radam",
+   "lamb"
+  ],
+  "questions": {
+   "second_average": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "m_corrected": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "second_corrected": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "maximum": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "epsilon_update": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "epsilon_average": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "mixed_gradient": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "sign": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "weight_decay": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "layer_scaling": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "rectified": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "projection": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "step_size": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "beta1_changes": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   }
+  },
+  "symbols": {
+   "parameters": "right",
+   "gradient": "right",
+   "step_size": "right",
+   "m": "right",
+   "m_decay": "right",
+   "v": "right",
+   "v_decay": "right"
+  }
+ },
+ {
+  "pair": [
+   "radam",
+   "lion"
+  ],
+  "questions": {
+   "second_average": {
+    "said": [
+     "g²",
+     "none"
+    ],
+    "key": [
+     "g²",
+     "none"
+    ],
+    "result": "right"
+   },
+   "m_corrected": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "second_corrected": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "maximum": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "epsilon_update": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "epsilon_average": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "mixed_gradient": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "sign": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "weight_decay": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "layer_scaling": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "rectified": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "projection": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "step_size": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "beta1_changes": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   }
+  },
+  "symbols": {
+   "parameters": "right",
+   "gradient": "right",
+   "step_size": "right",
+   "m": "right",
+   "m_decay": "right"
+  }
+ },
+ {
+  "pair": [
+   "radam",
+   "adabelief"
+  ],
+  "questions": {
+   "second_average": {
+    "said": [
+     "g²",
+     "(g − m)²"
+    ],
+    "key": [
+     "g²",
+     "(g − m)²"
+    ],
+    "result": "right"
+   },
+   "m_corrected": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "second_corrected": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "maximum": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "epsilon_update": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "epsilon_average": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "mixed_gradient": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "sign": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "weight_decay": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "layer_scaling": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "rectified": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "projection": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "step_size": {
+    "said": "same",
+    "key": [
+     "can change per step",
+     "constant"
+    ],
+    "result": "missed"
+   },
+   "beta1_changes": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   }
+  },
+  "symbols": {
+   "parameters": "right",
+   "gradient": "right",
+   "step_size": "right",
+   "m": "right",
+   "m_decay": "right",
+   "v_decay": "right"
+  }
+ },
+ {
+  "pair": [
+   "lamb",
+   "lion"
+  ],
+  "questions": {
+   "second_average": {
+    "said": [
+     "g²",
+     "none"
+    ],
+    "key": [
+     "g²",
+     "none"
+    ],
+    "result": "right"
+   },
+   "m_corrected": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "second_corrected": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "maximum": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "epsilon_update": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "epsilon_average": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "mixed_gradient": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "sign": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "weight_decay": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "layer_scaling": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "rectified": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "projection": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "step_size": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "beta1_changes": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   }
+  },
+  "symbols": {
+   "parameters": "right",
+   "gradient": "right",
+   "step_size": "right",
+   "m": "right",
+   "m_decay": "right",
+   "weight_decay": "right"
+  }
+ },
+ {
+  "pair": [
+   "lamb",
+   "adabelief"
+  ],
+  "questions": {
+   "second_average": {
+    "said": [
+     "g²",
+     "(g − m)²"
+    ],
+    "key": [
+     "g²",
+     "(g − m)²"
+    ],
+    "result": "right"
+   },
+   "m_corrected": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "second_corrected": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "maximum": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "epsilon_update": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "epsilon_average": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "mixed_gradient": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "sign": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "weight_decay": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "layer_scaling": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "rectified": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "projection": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "step_size": {
+    "said": "same",
+    "key": [
+     "can change per step",
+     "constant"
+    ],
+    "result": "missed"
+   },
+   "beta1_changes": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   }
+  },
+  "symbols": {
+   "parameters": "right",
+   "gradient": "right",
+   "step_size": "right",
+   "m": "right",
+   "m_decay": "right",
+   "v_decay": "right",
+   "epsilon": "right"
+  }
+ },
+ {
+  "pair": [
+   "lion",
+   "adabelief"
+  ],
+  "questions": {
+   "second_average": {
+    "said": [
+     "none",
+     "(g − m)²"
+    ],
+    "key": [
+     "none",
+     "(g − m)²"
+    ],
+    "result": "right"
+   },
+   "m_corrected": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "second_corrected": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "maximum": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "epsilon_update": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "epsilon_average": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "mixed_gradient": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "sign": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "weight_decay": {
+    "said": [
+     "yes",
+     "no"
+    ],
+    "key": [
+     "yes",
+     "no"
+    ],
+    "result": "right"
+   },
+   "layer_scaling": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "rectified": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   },
+   "projection": {
+    "said": [
+     "no",
+     "yes"
+    ],
+    "key": [
+     "no",
+     "yes"
+    ],
+    "result": "right"
+   },
+   "step_size": {
+    "said": "same",
+    "key": [
+     "can change per step",
+     "constant"
+    ],
+    "result": "missed"
+   },
+   "beta1_changes": {
+    "said": "same",
+    "key": null,
+    "result": "right"
+   }
+  },
+  "symbols": {
+   "parameters": "right",
+   "gradient": "right",
+   "step_size": "right",
+   "m": "right",
+   "m_decay": "right"
+  }
+ }
+]
