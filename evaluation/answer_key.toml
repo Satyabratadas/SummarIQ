@@ -1,0 +1,313 @@
+# Answer key for Equation Diff: seven optimizer papers, 21 pairs.
+#
+# Written by hand from the papers, not from the output of SummarIQ. Each paper
+# answers the same questions about its main algorithm, exactly as printed there.
+# An answer is ["value", "line", ...]: the lines are the equations that show it.
+# The differences of a pair are the questions that its two papers answer differently.
+#
+# To check it, read ANSWER_KEY.md next to the papers. After a change here, run
+#   python -m evaluation.answer_key
+
+[questions]
+second_average = "What is the second moving average of?"
+m_corrected = "Is the moving average of the gradient corrected for its start at zero?"
+second_corrected = "Is the second moving average corrected for its start at zero?"
+maximum = "Is the largest second average so far used, instead of the current one?"
+epsilon_update = "Is a small constant ε added to the square root in the update?"
+epsilon_average = "Is ε added inside the second moving average?"
+mixed_gradient = "Does the update use a separate mix of m and the gradient, instead of m?"
+sign = "Does the update use only the sign of its direction?"
+weight_decay = "Is there a weight decay term (λ times the parameters)?"
+layer_scaling = "Is the update scaled per layer by norms?"
+rectified = "Is there a factor that corrects the variance of the step size early in training?"
+projection = "Are the parameters projected onto an allowed set?"
+step_size = "How is the step size written?"
+beta1_changes = "Can the decay rate of m change from step to step?"
+
+[symbols]
+parameters = "Parameters"
+gradient = "Gradient"
+step_size = "Learning rate"
+m = "Moving average of the gradient"
+m_decay = "Decay rate of that average"
+v = "Moving average of the squared gradient"
+v_decay = "Decay rate of the second moving average"
+weight_decay = "Weight decay"
+epsilon = "Small constant ε"
+
+[papers.adam]
+name = "Adam"
+arxiv = "1412.6980v9"
+page = 2
+algorithm = "Algorithm 1"
+
+[papers.adam.lines]
+g = 'g_{t} \leftarrow\nabla_{\theta} f_{t} (\theta_{t - 1} )'
+m = 'm_{t} \leftarrow\beta_{1} \cdot m_{t - 1} + (1 - \beta_{1} ) \cdot g_{t}'
+v = 'v_{t} \leftarrow\beta_{2} \cdot v_{t - 1} + (1 - \beta_{2} ) \cdot g_{t}^{2}'
+m_hat = '\hat{m}_{t} \leftarrow m_{t} / (1 - \beta_{1}^{t} )'
+v_hat = '\hat{v}_{t} \leftarrow v_{t} / (1 - \beta_{2}^{t} )'
+update = '\theta_{t} \leftarrow\theta_{t - 1} - \alpha\cdot\hat{m}_{t} / (\sqrt{\hat{v}_{t}} + \epsilon)'
+
+[papers.adam.answers]
+second_average = ["g²", "v"]
+m_corrected = ["yes", "m_hat"]
+second_corrected = ["yes", "v_hat"]
+maximum = ["no", "update"]
+epsilon_update = ["yes", "update"]
+epsilon_average = ["no", "v"]
+mixed_gradient = ["no", "update"]
+sign = ["no", "update"]
+weight_decay = ["no", "update"]
+layer_scaling = ["no", "update"]
+rectified = ["no", "update"]
+projection = ["no", "update"]
+step_size = ["constant", "update"]
+beta1_changes = ["no", "m"]
+
+[papers.adam.symbols]
+parameters = '\theta'
+gradient = 'g'
+step_size = '\alpha'
+m = 'm'
+m_decay = '\beta_1'
+v = 'v'
+v_decay = '\beta_2'
+epsilon = '\epsilon'
+
+[papers.adamw]
+name = "AdamW"
+arxiv = "1711.05101v3"
+page = 3
+algorithm = "Algorithm 2, the green parts (AdamW)"
+
+[papers.adamw.lines]
+g = '\textit{\textbf{g}}_t \leftarrow \nabla f_t(\bm{\theta}_{t-1})'
+m = '\textit{\textbf{m}}_t \leftarrow \beta_1 \textit{\textbf{m}}_{t-1} + (1 - \beta_1) \textit{\textbf{g}}_t'
+v = '\textit{\textbf{v}}_t \leftarrow \beta_2 \textit{\textbf{v}}_{t-1} + (1 - \beta_2) \textit{\textbf{g}}^2_t'
+m_hat = '\hat{\textit{\textbf{m}}}_t \leftarrow \textit{\textbf{m}}_t/(1 - \beta_1^t)'
+v_hat = '\hat{\textit{\textbf{{v}}}}_t \leftarrow \textit{\textbf{v}}_t/(1 - \beta_2^t)'
+schedule = '\eta_t \leftarrow \text{SetScheduleMultiplier}(t)'
+update = '\bm{\theta}_t \leftarrow \bm{\theta}_{t-1} - \eta_t \left( \alpha \hat{\textit{\textbf{m}}}_t / (\sqrt{\hat{\textit{\textbf{v}}}_t} + \epsilon) {\displaystyle + \lambda\bm{\theta}_{t-1}} \right)'
+
+[papers.adamw.answers]
+second_average = ["g²", "v"]
+m_corrected = ["yes", "m_hat"]
+second_corrected = ["yes", "v_hat"]
+maximum = ["no", "update"]
+epsilon_update = ["yes", "update"]
+epsilon_average = ["no", "v"]
+mixed_gradient = ["no", "update"]
+sign = ["no", "update"]
+weight_decay = ["yes", "update"]
+layer_scaling = ["no", "update"]
+rectified = ["no", "update"]
+projection = ["no", "update"]
+step_size = ["constant times a schedule", "schedule", "update"]
+beta1_changes = ["no", "m"]
+
+[papers.adamw.symbols]
+parameters = '\theta'
+gradient = 'g'
+step_size = '\alpha'
+m = 'm'
+m_decay = '\beta_1'
+v = 'v'
+v_decay = '\beta_2'
+weight_decay = '\lambda'
+epsilon = '\epsilon'
+
+[papers.amsgrad]
+name = "AMSGrad"
+arxiv = "1904.09237v1"
+page = 5
+algorithm = "Algorithm 2"
+
+[papers.amsgrad.lines]
+g = 'g_t = \nabla f_t(x_t)'
+m = 'm_{t} = \beta_{1t} m_{t-1} + (1 - \beta_{1t}) g_{t}'
+v = 'v_{t} = \beta_2 v_{t-1} + (1 - \beta_2) g_{t}^2'
+v_hat = '\hat{v}_{t} = \max(\hat{v}_{t-1}, v_t)'
+update = 'x_{t+1} = \Pi_{\mathcal{F},\sqrt{\hat{V}_t}}(x_{t} - \alpha_t m_{t}/ \sqrt{\hat{v}_t})'
+
+[papers.amsgrad.answers]
+second_average = ["g²", "v"]
+m_corrected = ["no", "update"]
+second_corrected = ["no", "v_hat"]
+maximum = ["yes", "v_hat"]
+epsilon_update = ["no", "update"]
+epsilon_average = ["no", "v"]
+mixed_gradient = ["no", "update"]
+sign = ["no", "update"]
+weight_decay = ["no", "update"]
+layer_scaling = ["no", "update"]
+rectified = ["no", "update"]
+projection = ["yes", "update"]
+step_size = ["can change per step", "update"]
+beta1_changes = ["yes", "m"]
+
+[papers.amsgrad.symbols]
+parameters = 'x'
+gradient = 'g'
+step_size = '\alpha'
+m = 'm'
+m_decay = '\beta_1'
+v = 'v'
+v_decay = '\beta_2'
+
+[papers.radam]
+name = "RAdam"
+arxiv = "1908.03265v4"
+page = 5
+algorithm = "Algorithm 2"
+
+[papers.radam.lines]
+g = 'g_t \gets \nabla_{\theta} f_t(\theta_{t - 1})'
+v = 'v_t \gets \beta_2 v_{t - 1} + (1 - \beta_2) g_t^2'
+m = 'm_t \gets \beta_1 m_{t - 1} + (1 - \beta_1) g_t'
+m_hat = '\widehat{m_t} \gets m_t / (1 - \beta_1^t)'
+l = 'l_t \gets \sqrt{(1 - \beta_2^{t}) / v_t}'
+r = 'r_t \gets \sqrt{\frac{(\rho_t - 4)(\rho_t - 2)\rho_\infty}{(\rho_\infty - 4)(\rho_\infty - 2)\rho_t}}'
+update = '\theta_t \gets \theta_{t-1} - \alpha_t r_t \widehat{m_t} l_t'
+
+[papers.radam.answers]
+second_average = ["g²", "v"]
+m_corrected = ["yes", "m_hat"]
+second_corrected = ["yes", "l"]  # l = 1/√v̂, written in one step
+maximum = ["no", "l"]
+epsilon_update = ["no", "l"]
+epsilon_average = ["no", "v"]
+mixed_gradient = ["no", "update"]
+sign = ["no", "update"]
+weight_decay = ["no", "update"]
+layer_scaling = ["no", "update"]
+rectified = ["yes", "r", "update"]
+projection = ["no", "update"]
+step_size = ["can change per step", "update"]
+beta1_changes = ["no", "m"]
+
+[papers.radam.symbols]
+parameters = '\theta'
+gradient = 'g'
+step_size = '\alpha'
+m = 'm'
+m_decay = '\beta_1'
+v = 'v'
+v_decay = '\beta_2'
+
+[papers.lamb]
+name = "LAMB"
+arxiv = "1904.00962v5"
+page = 5
+algorithm = "Algorithm 2"
+
+[papers.lamb.lines]
+g = 'g_t = \frac{1}{|\mathcal{S}_t|} \sum_{s_t \in \mathcal{S}_t}\nabla \ell(x_t, s_t)'
+m = 'm_{t} = \beta_{1} m_{t-1} + (1 - \beta_{1}) g_{t}'
+v = 'v_{t} = \beta_{2} v_{t-1} + (1 - \beta_{2}) g_{t}^2'
+m_hat = 'm_t = m_t/(1 - {\beta}_1^t)'
+v_hat = 'v_t = v_t/(1 - {\beta}_2^t)'
+r = 'r_t = \frac{m_t}{\sqrt{v_t} + \epsilon}'
+update = 'x_{t+1}^{(i)} = x_{t}^{(i)} - \eta_t \frac{\phi(\|x_t^{(i)}\|)}{\|r_t^{(i)} + \lambda x_t^{(i)}\|} (r_t^{(i)} + \lambda x_t^{(i)})'
+
+[papers.lamb.answers]
+second_average = ["g²", "v"]
+m_corrected = ["yes", "m_hat"]
+second_corrected = ["yes", "v_hat"]
+maximum = ["no", "r"]
+epsilon_update = ["yes", "r"]
+epsilon_average = ["no", "v"]
+mixed_gradient = ["no", "r"]
+sign = ["no", "update"]
+weight_decay = ["yes", "update"]
+layer_scaling = ["yes", "update"]
+rectified = ["no", "update"]
+projection = ["no", "update"]
+step_size = ["can change per step", "update"]
+beta1_changes = ["no", "m"]
+
+[papers.lamb.symbols]
+parameters = 'x'
+gradient = 'g'
+step_size = '\eta'
+m = 'm'
+m_decay = '\beta_1'
+v = 'v'
+v_decay = '\beta_2'
+weight_decay = '\lambda'
+epsilon = '\epsilon'
+
+[papers.lion]
+name = "Lion"
+arxiv = "2302.06675v4"
+page = 24
+algorithm = "Algorithm 2 (Lion Optimizer, ours)"
+
+[papers.lion.lines]
+g = 'g_t \leftarrow \nabla_\theta f(\theta_{t-1})'
+c = 'c_t \leftarrow \beta_1 m_{t-1} + (1-\beta_1)g_t'
+update = '\theta_t \leftarrow \theta_{t-1} - \eta_t(\text{sign}(c_t) + \lambda\theta_{t-1})'
+m = 'm_t \leftarrow \beta_2 m_{t-1} + (1 - \beta_2)g_t'
+
+[papers.lion.answers]
+second_average = ["none", "update"]
+m_corrected = ["no", "c"]
+second_corrected = ["no", "update"]
+maximum = ["no", "update"]
+epsilon_update = ["no", "update"]
+epsilon_average = ["no", "update"]
+mixed_gradient = ["yes", "c", "update"]
+sign = ["yes", "update"]
+weight_decay = ["yes", "update"]
+layer_scaling = ["no", "update"]
+rectified = ["no", "update"]
+projection = ["no", "update"]
+step_size = ["can change per step", "update"]
+beta1_changes = ["no", "m"]
+
+[papers.lion.symbols]
+parameters = '\theta'
+gradient = 'g'
+step_size = '\eta'
+m = 'm'
+m_decay = '\beta_2'  # β1 is the weight of the mix c
+weight_decay = '\lambda'
+
+[papers.adabelief]
+name = "AdaBelief"
+arxiv = "2010.07468v5"
+page = 2
+algorithm = "Algorithm 2 (AdaBelief Optimizer)"
+
+[papers.adabelief.lines]
+g = 'g_t \leftarrow \nabla_{\theta}f_t(\theta_{t-1})'
+m = 'm_t \leftarrow \beta_1 m_{t-1} + (1 - \beta_1) g_t'
+s = 's_t \leftarrow \beta_2 s_{t-1}{+}(1 {-}\beta_2){\color{blue}(g_t {-} m_t)^2 {+}\epsilon}'
+m_hat = '\widehat{m_t} \leftarrow \frac{m_t} {1-\beta_1^t}'
+s_hat = '\widehat{s_t} \leftarrow \frac{s_t} {1-\beta_2^t}'
+update = '\theta_t \leftarrow \prod_{\mathcal{F},\sqrt{ \widehat{s_t}}} \Big( \theta_{t-1} - \frac{\alpha \widehat{m_t}} { \sqrt{{\color{blue} \widehat{s_t}}} + {\color{black} \epsilon} } \Big)'
+
+[papers.adabelief.answers]
+second_average = ["(g − m)²", "s"]
+m_corrected = ["yes", "m_hat"]
+second_corrected = ["yes", "s_hat"]
+maximum = ["no", "update"]
+epsilon_update = ["yes", "update"]
+epsilon_average = ["yes", "s"]
+mixed_gradient = ["no", "update"]
+sign = ["no", "update"]
+weight_decay = ["no", "update"]
+layer_scaling = ["no", "update"]
+rectified = ["no", "update"]
+projection = ["yes", "update"]
+step_size = ["constant", "update"]
+beta1_changes = ["no", "m"]
+
+[papers.adabelief.symbols]  # no "v": its second average, s, is of something else
+parameters = '\theta'
+gradient = 'g'
+step_size = '\alpha'
+m = 'm'
+m_decay = '\beta_1'
+v_decay = '\beta_2'
+epsilon = '\epsilon'

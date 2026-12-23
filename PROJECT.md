@@ -287,6 +287,8 @@ symbol match must point to a sentence in the paper; otherwise the answer is
   the same gradients. It finds by itself that Adam and AdamW agree when λ = 0 and η = 1.
 - [x] Page with two link boxes and one result: the "Compare equations" tab, on
   `POST /compare-arxiv`. Uses no language model, so it needs no API key.
+- [x] Answer key for the score, written by hand from the papers
+  (`evaluation/ANSWER_KEY.md`): 14 questions and the symbols of each of the 7 papers.
 - [ ] Score against a chatbot on 21 pairs: Adam, AdamW, AMSGrad, RAdam, AdaBelief,
   LAMB and Lion.
 
