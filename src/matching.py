@@ -1,0 +1,182 @@
+"""Match the symbols of two optimizer papers, with the sentences that prove it.
+
+Every pair gets one of these answers:
+  same      both papers define it, and the two meanings are the same quantity
+  different both papers define this symbol, as two different quantities
+  new       defined in the second paper; symbol and meaning are nowhere in the first
+  gone      the other way round
+  not sure  a definition is missing or unclear
+No language model is used: two wordings are the same quantity only when both are
+in QUANTITIES below.
+
+To compare two arXiv papers: python -m src.matching 1412.6980 1711.05101
+"""
+import re
+
+from src.symbols import load, symbol_table, writes
+
+SAME, DIFFERENT, NEW, GONE, NOT_SURE = "same", "different", "new", "gone", "not sure"
+ORDER = (DIFFERENT, NEW, GONE, SAME, NOT_SURE)
+
+# The names optimizer papers use for each quantity. The first match counts.
+QUANTITIES = [(name, re.compile(pattern, re.I)) for name, pattern in (
+    ("decay of another symbol", r"\bdecays? exponentially with\b"),
+    ("weight decay", r"weight decay|\bL[\W_]{0,3}2\W{0,3}(?:regulari[sz]ation|coefficient|penalty)"),
+    ("schedule multiplier", r"schedule multiplier"),
+    ("moment decay rate",
+     r"(?:exponential )?decay rates?\b|\bmomentum (?:factor|coefficient|parameter|constant)"),
+    ("infinity norm", r"infinity norm"),
+    ("second moment",
+     r"\b(?:second|2nd)(?:[- ]order)?(?: raw)? moment"
+     r"|moving averages? of (?:the )?squared gradients?"),
+    ("first moment",
+     r"\b(?:first|1st)(?:[- ]order)? moment|\bmomentum (?:vector|buffer)"
+     r"|moving averages? of (?:the )?gradients?"),
+    ("learning rate", r"\blearning rates?\b|\bstep[- ]?sizes?\b|\bstep length"),
+    ("time step", r"\btime[- ]?steps?\b"),
+    ("gradient", r"\bgradients?\b"),
+    ("objective", r"\bobjective\b|\bloss\b|\bcost function"),
+    ("parameters", r"\bparameters?\b|\bweights\b"),
+)]
+PATTERNS = dict(QUANTITIES)
+# These words turn a known quantity into another one: "squared gradient".
+CHANGED = re.compile(
+    r"\b(?:squared|adaptive|effective|ratio|corrected|variance|norm of|number of"
+    r"|bound|difference|schedule(?! multiplier)|large)\b", re.I,
+)
+# "gradient of the loss" is about the gradient, not the loss.
+DETAIL = re.compile(r"\s(?:of|w\.r\.t|with|for|on|at|in|made|that|when)\b", re.I)
+
+
+def quantity(meaning):
+    """The quantity a meaning names, or None when it is unknown or unclear."""
+    text = re.sub(r"^(?:defines?|controls?) the (?:rate of the )?", "", meaning)
+    if CHANGED.search(DETAIL.split(text)[0]):
+        return None
+    # Names such as "moving average of the gradient" include the detail.
+    for name, pattern in QUANTITIES[:7]:
+        if m := pattern.search(text):
+            head = DETAIL.search(text)
+            if not head or m.start() < head.start():
+                return name
+    names = [name for name, p in QUANTITIES[7:] if p.search(DETAIL.split(text)[0])]
+    return names[0] if len(names) == 1 else None
+
+
+def match_symbols(first, second):
+    """Return [{status, first, second, reason}] for two papers.
+
+    `first` and `second` are {symbol, meaning, quote, passage}, or None when the
+    symbol is not in that paper. An undefined symbol has the meaning None.
+    """
+    a, b = _known(first), _known(second)
+    rows, used_a, used_b = [], set(), set()
+
+    def add(status, x, y, reason, name=None):
+        rows.append({
+            "status": status, "first": _side(a, x, name), "second": _side(b, y, name),
+            "reason": reason,
+        })
+        used_a.add(x)
+        used_b.add(y)
+
+    # The same letter for the same quantity.
+    for symbol in b:
+        for name in b[symbol]["quantities"]:
+            if symbol in _having(a, name) and symbol in _having(b, name):
+                add(SAME, symbol, symbol, f"Both papers define it as the {name}.", name)
+                break
+    # Another letter, when only one symbol on each side is left for the quantity.
+    for name in PATTERNS:
+        xs, ys = _having(a, name), _having(b, name)
+        if len(xs) == len(ys) == 1 and xs[0] not in used_a and ys[0] not in used_b:
+            add(SAME, xs[0], ys[0], f"Both are the {name}, written differently.", name)
+    # The same letter for something else. A letter that was matched above to
+    # another one is reported here too, since that is easy to misread.
+    for symbol in b:
+        x, y = a.get(symbol), b[symbol]
+        if x and x["clear"] and y["clear"] and not set(x["quantities"]) & set(y["quantities"]):
+            names = next(iter(x["quantities"])), next(iter(y["quantities"]))
+            add(DIFFERENT, symbol, symbol,
+                f"The {names[0]} in the first paper, the {names[1]} in the second.")
+    for symbol in b:
+        if symbol not in used_b:
+            twin = symbol if symbol in a and symbol not in used_a else None
+            status, reason = _unmatched(b[symbol], symbol, twin and a[twin], first, "first")
+            add(status, twin, symbol, reason)
+    for symbol in a:
+        if symbol not in used_a:
+            status, reason = _unmatched(a[symbol], symbol, None, second, "second")
+            add(GONE if status == NEW else status, symbol, None, reason)
+    return sorted(rows, key=lambda row: ORDER.index(row["status"]))
+
+
+def _known(paper):
+    known = {}
+    for row in symbol_table(paper):
+        quantities = {}
+        for definition in row["definitions"]:
+            if name := quantity(definition["meaning"]):
+                quantities.setdefault(name, definition)
+        definitions = row["definitions"]
+        known[row["symbol"]] = {
+            "in_rule": row["in_rule"],
+            "definitions": definitions,
+            "quantities": quantities,
+            # "different" needs the best definition to be one we understand.
+            "clear": bool(definitions and quantity(definitions[0]["meaning"])),
+        }
+    return known
+
+
+def _having(known, name):
+    """The symbols for a quantity; those of the update rule go before side remarks."""
+    symbols = [symbol for symbol, row in known.items() if name in row["quantities"]]
+    return [symbol for symbol in symbols if known[symbol]["in_rule"]] or symbols
+
+
+def _side(known, symbol, name=None):
+    if symbol is None:
+        return None
+    row = known[symbol]
+    best = row["quantities"].get(name) or next(iter(row["definitions"]), None)
+    return {"symbol": symbol, **(best or {"meaning": None, "quote": None, "passage": None})}
+
+
+def _unmatched(row, symbol, twin, other, which):
+    """(status, reason) of a symbol without a partner in the `other` paper."""
+    if not row["definitions"]:
+        return NOT_SURE, "No sentence defines it."
+    if twin:
+        return NOT_SURE, (
+            "The two meanings could not be compared." if twin["definitions"]
+            else f"No sentence in the {which} paper defines it."
+        )
+    if not row["clear"]:
+        return NOT_SURE, "Its meaning is not one of the known quantities."
+    if writes(other, symbol):
+        return NOT_SURE, f"The {which} paper uses it without a definition."
+    text = " ".join(p["display"] for p in other["passages"])
+    if any(PATTERNS[name].search(text) for name in row["quantities"]):
+        return NOT_SURE, f"The {which} paper mentions this quantity, but no symbol was matched."
+    return NEW, f"Neither the symbol nor its meaning was found in the {which} paper."
+
+
+def main():
+    import sys
+
+    if len(sys.argv) != 3:
+        sys.exit("Usage: python -m src.matching <arXiv link or ID> <arXiv link or ID>")
+    papers = [load(link) for link in sys.argv[1:]]
+    for i, (meta, paper) in enumerate(papers, 1):
+        print(f"{i}. {meta.title} ({meta.id}, read from {paper['source_type']})")
+    for row in match_symbols(papers[0][1], papers[1][1]):
+        symbols = [side["symbol"] for side in (row["first"], row["second"]) if side]
+        print(f"\n{row['status'].upper()}  {' -> '.join(dict.fromkeys(symbols))}  {row['reason']}")
+        for i, side in enumerate((row["first"], row["second"]), 1):
+            if side and side["quote"]:
+                print(f"    {i}. {side['meaning']}\n       [P{side['passage']}] {side['quote']}")
+
+
+if __name__ == "__main__":
+    main()

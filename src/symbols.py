@@ -23,6 +23,7 @@ STYLE = re.compile(
     r"\\(?:bm|boldsymbol|pmb|math(?:bf|it|rm|sf|bb|cal|frak|scr)|text(?:it|bf|rm)"
     r"|displaystyle|bf|it|rm|left|right|big|Big)(?![a-zA-Z])\s*"
 )
+MATH = re.compile(r"\$\$(.+?)\$\$|\$([^$]+)\$")
 LATEX_SYMBOL = re.compile(
     r"(?:\\(?P<accent>hat|widehat|tilde|widetilde|bar|overline)\s*)?"
     rf"(?P<base>\\(?:{GREEK_NAMES})(?![a-zA-Z])|(?<![\\a-zA-Z])[a-zA-Z](?![a-zA-Z]))"
@@ -117,6 +118,26 @@ def symbol_table(paper):
     return sorted(table, key=lambda row: not row["in_rule"])
 
 
+def writes(paper, symbol):
+    """Whether the letter of `symbol` is anywhere in the math, also as an index."""
+    letter = re.search(r"\\?[a-zA-Z]+", re.sub(r"\\(?:hat|tilde|bar)\{", "", symbol))[0]
+    if letter[0] == "\\":  # "\varepsilon" is the same letter as "\epsilon"
+        token = re.compile(rf"\\(?:var)?{letter[1:]}(?![a-zA-Z])")
+    else:
+        token = re.compile(rf"(?<![\\a-zA-Z]){letter}(?![a-zA-Z])")
+    for passage in paper["passages"]:
+        text = passage["display"]
+        if "$" in text:
+            if any(token.search(STYLE.sub("", m[0])) for m in MATH.finditer(text)):
+                return True
+            continue
+        for m in PDF_SYMBOL.finditer(text):
+            base = "\\" + GREEK[m["base"]] if m["base"] in GREEK else m["base"]
+            if letter == base or (letter == "t" and "t" in m["sub"]):
+                return True
+    return False
+
+
 # Finding symbols
 
 def latex_symbol(match):
@@ -147,7 +168,7 @@ def pdf_symbol(match):
 
 def _mentions(text):
     if "$" in text:
-        spans = re.finditer(r"\$\$(.+?)\$\$|\$([^$]+)\$", text)
+        spans = MATH.finditer(text)
         return [m for m in (_latex_mention(s) for s in spans) if m]
     found = [
         m for m in PDF_SYMBOL.finditer(text)
@@ -207,6 +228,7 @@ STATED = re.compile(
 )
 CONTROLS = re.compile(rf"\s?(?P<meaning>(?:defines?|controls?) the [^.;:()$]{{3,120}}?){END}")
 COMMENT = re.compile(r"\s?←[^←]*?\((?P<meaning>[A-Z][a-z][^()]{4,90})\)")
+SETTING = re.compile(r"[^.;]{0,80} (?:is|are) set to ")
 RATE = re.compile(r"(?:decay|decays|grow|grows)(?: exponentially)? with $")
 
 
@@ -232,6 +254,9 @@ def _definitions(text, mentions):
             yield 2, mention, ACTION.sub("", m["meaning"]), (start, m.end())
         # In pseudo-code, the words before "m0 ← 0" belong to the previous line.
         name = None if COMMENT.match(text, end) else _name_before(before)
+        # "The parameters β1 and β2 are set to ..." does not say what they are.
+        if name and re.fullmatch("parameters?", name, re.I) and SETTING.match(text, end):
+            name = None
         if name:
             # The starting value describes a symbol less well than its general use.
             rank = 4 if name.lower().startswith("initial ") else 3
@@ -312,18 +337,25 @@ def _outside_math(text, position, limit):
     return min(position, limit)
 
 
-def main():
+def load(link):
+    """Read an arXiv paper for the command line: (metadata, paper)."""
     import sys
 
     from src import arxiv_client, parsing
 
+    try:
+        meta = arxiv_client.fetch_metadata(arxiv_client.parse_id(link))
+        return meta, parsing.read_arxiv(meta)
+    except (arxiv_client.ArxivError, parsing.ParseError) as e:
+        sys.exit(f"{link}: {e}")
+
+
+def main():
+    import sys
+
     if len(sys.argv) != 2:
         sys.exit("Usage: python -m src.symbols <arXiv link or ID>")
-    try:
-        meta = arxiv_client.fetch_metadata(arxiv_client.parse_id(sys.argv[1]))
-        paper = parsing.read_arxiv(meta)
-    except (arxiv_client.ArxivError, parsing.ParseError) as e:
-        sys.exit(str(e))
+    meta, paper = load(sys.argv[1])
     print(f"{meta.title} ({meta.id}, read from {paper['source_type']})\n")
     for row in symbol_table(paper):
         print(row["symbol"])
