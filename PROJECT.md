@@ -285,7 +285,8 @@ symbol match must point to a sentence in the paper; otherwise the answer is
   For Adam and AdamW: the extra term is −ηλθ, the extra factor is η, the rest is the same.
 - [x] Number check (`src/number_check.py`): both rules, as read from the papers, run on
   the same gradients. It finds by itself that Adam and AdamW agree when λ = 0 and η = 1.
-- [ ] Page with two link boxes and one result.
+- [x] Page with two link boxes and one result: the "Compare equations" tab, on
+  `POST /compare-arxiv`. Uses no language model, so it needs no API key.
 - [ ] Score against a chatbot on 21 pairs: Adam, AdamW, AMSGrad, RAdam, AdaBelief,
   LAMB and Lion.
 

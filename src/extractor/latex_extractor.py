@@ -143,8 +143,8 @@ class LatexExtractor:
             ],
             "abstract": self.clean_latex(abstract),
             "abstract_latex": abstract,
-            "sections": self._sections(body),
-            "appendix": self._sections(appendix) if "\\section" in appendix else [],
+            "sections": self._sections(body, macros),
+            "appendix": self._sections(appendix, macros) if "\\section" in appendix else [],
             "equations": self._equations(body, macros),
             "macros": macros,
         }
@@ -178,12 +178,12 @@ class LatexExtractor:
         )
         return (match.group(1) if match else self._argument(content, "abstract")).strip()
 
-    def _sections(self, body):
+    def _sections(self, body, macros):
         starts = []
         for m in re.finditer(r"\\section\*?\s*(?:\[[^\]]*\]\s*)?(?=\{)", body):
             name, end = read_group(body, m.end())
             if name is not None:
-                starts.append((m.start(), end, self._plain(name)))
+                starts.append((m.start(), end, self._plain(expand(name, macros))))
 
         sections = []
         for i, (_, start, name) in enumerate(starts):

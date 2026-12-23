@@ -18,6 +18,7 @@ from src.equations import (
 )
 from src.matching import DIFFERENT, NOT_SURE, SAME, match_symbols
 from src.number_check import check
+from src.parsing import ParseError
 from src.passages import all_passages
 from src.symbols import LATEX_SYMBOL, MATH, TIME, clean_math, latex_symbol, load
 
@@ -28,18 +29,22 @@ STEP = re.compile(r"<(\d+)>=(?!=)([^=;]+)")
 def diff(first, second):
     """Compare the update rules of two papers.
 
-    Returns {steps, notation, check}, or None when one paper has no readable algorithm.
-    `steps` is [{status, first, second, changes, unsure}]. A side is {latex,
-    original, quote, passage, skipped}, with `latex` in the common notation and
-    in `skipped` formulas next to it that are no step of their own. `changes`
-    is [{change, latex, where}]; `unsure` lists symbols taken as the same only
-    because they are written the same. `notation` says how symbols of the
-    second paper are written here. `check` is the result of `number_check`.
+    Returns {steps, notation, symbols, check}, or None when one paper has no
+    readable algorithm. `steps` is [{symbol, status, first, second, changes,
+    unsure}]. A side is {latex, marked, original, quote, passage, section, page,
+    skipped}, with `latex` in the common notation, `marked` with the changes in
+    colour (None unless the step changed) and in `skipped` formulas next to it
+    that are no step of their own. `changes` is [{change, latex, where}];
+    `unsure` lists symbols taken as the same only because they are written the
+    same. `notation` says how symbols of the second paper are written here,
+    `symbols` has the evidence of `matching` for the symbols in the steps, and
+    `check` is the result of `number_check`.
     """
     a, b = update_rule(first), update_rule(second)
     if not a or not b:
         return None
     rows = match_symbols(first, second)
+    in_rules = [{s for step in steps for s in step["symbols"]} for steps in (a, b)]
     names, unsure = _common_names(rows, a, b)
     hats = _clashing_hats(first, second, a, b)
     names |= {hat: _primed(hat) for hat in hats}
@@ -65,13 +70,35 @@ def diff(first, second):
         if step.get("corrects"):
             names[f"corrected {step['corrects']}"] = step["symbol"]
             shown.add(step["symbol"])
+    places = [
+        {p["id"]: {"section": p["section_name"], "page": p["page"]} for p in all_passages(paper)}
+        for paper in (first, second)
+    ]
     return {
-        "steps": [_public(step) for step in steps],
+        "steps": [_public(step, places) for step in steps],
+        "symbols": [
+            _with_places(row, places) for row in rows
+            if any(
+                row[k] and row[k]["symbol"] in used
+                for k, used in zip(("first", "second"), in_rules, strict=True)
+            )
+        ],
         "notation": [
             {"symbol": old, "shown": new} for old, new in names.items() if old != new and new in shown
         ],
         "check": check(a, b, unsure),
     }
+
+
+def compare_papers(first, second):
+    """`diff`, with a message for the reader when it is not possible."""
+    for paper in (first, second):
+        if not update_rule(paper):
+            raise ParseError(
+                f"No update rule was found in “{paper['title']}”. This works for papers "
+                "about optimizers, such as Adam."
+            )
+    return diff(first, second)
 
 
 def update_rule(paper):
@@ -240,23 +267,37 @@ def _compare(x, y, unsure):
         return {**result, "status": NOT_SURE}
     if x["value"] == y["value"]:
         return {**result, "status": NOT_SURE if result["unsure"] else SAME}
-    values, changes = [x["value"], y["value"]], []
+    values, changes, outer = [x["value"], y["value"]], [], ["{}", "{}"]
     for i, change in enumerate(("removed", "added")):
         # AMSGrad: the whole update is inside a projection Π(...).
         inner = algebra.single_function(values[i])
         if inner and not algebra.single_function(values[1 - i]):
             values[i] = inner[1]
-            changes.append((f"function {change}", inner[0], None))
+            changes.append((f"function {change}", algebra.function_latex(inner[0]), None))
+            outer[i] = algebra.coloured(
+                algebra.function_latex(inner[0]), (algebra.REMOVED, algebra.ADDED)[i]
+            ) + r"\left({}\right)"
     changes += algebra.compare(*values)
+    for side, text, wrap in zip((x, y), algebra.marked(*values), outer, strict=True):
+        side["marked"] = rf"{side['symbol']} \leftarrow " + wrap.replace("{}", text)
     return {**result, "status": CHANGED, "changes": [
         {"change": change, "latex": latex, "where": where} for change, latex, where in changes
     ]}
 
 
-def _public(step):
-    keep = ("latex", "original", "quote", "passage", "skipped")
-    sides = {k: step[k] and {key: step[k][key] for key in keep} for k in ("first", "second")}
-    return {**step, **sides}
+def _public(step, places):
+    keep = ("latex", "marked", "original", "quote", "passage", "skipped")
+    symbol = (step["first"] or step["second"])["symbol"]
+    sides = {k: step[k] and {key: step[k].get(key) for key in keep} for k in ("first", "second")}
+    return _with_places({"symbol": symbol, **step, **sides}, places)
+
+
+def _with_places(row, places):
+    """Say where the passage of each side is, for a reader who has the paper."""
+    return row | {
+        k: row[k] and {**row[k], **place.get(row[k]["passage"], {"section": None, "page": None})}
+        for k, place in zip(("first", "second"), places, strict=True)
+    }
 
 
 def main():
