@@ -65,8 +65,9 @@ def diff(first, second):
         return None
     in_rules = [{s for step in steps for s in step["symbols"]} for steps in (a, b)]
     rows = [_computed_or_given(row, a, b) for row in match_symbols(first, second, in_rules)]
-    names, unsure = _common_names(rows, a, b)
     hats = _clashing_hats(first, second, a, b)
+    rows, alike = _match_by_equation(rows, a, b, hats)
+    names, unsure = _common_names(rows, a, b, alike)
     names |= {hat: _primed(hat) for hat in hats}
     for older, symbol in (item for step in b for item in step["older"].items()):
         names[older] = older.replace(f"{{{symbol}}}", f"{{{names.get(symbol, symbol)}}}", 1)
@@ -348,15 +349,120 @@ def _updates_parameters(step):
     return bool(match) and _updates_itself({**step, "right": match[2], "symbols": symbols})
 
 
-def _common_names(rows, a, b):
-    """({symbol of the second paper: name in the first}, unsure symbols)."""
+def _match_by_equation(rows, a, b, hats):
+    """Match symbols that no text explains, but that both papers compute the same way.
+
+    Returns the rows and the symbols whose equations are the same only if another
+    symbol, which nothing proves, is the same too.
+    """
+    alike = set()
+    first = _by_symbol([_rewrite(step, {}) for step in a], a)
+    second = _by_symbol(b, b)
+    while True:
+        matched = [{r[k]["symbol"] for r in rows if r["status"] == SAME} for k in ("first", "second")]
+        different = {
+            (r["first"]["symbol"], r["second"]["symbol"]) for r in rows if r["status"] == DIFFERENT
+        }
+        names, unsure = _common_names(rows, a, b, alike)
+        names |= {hat: _primed(hat) for hat in hats}
+        sure, open_ = [], []
+        for y, steps in second.items():
+            if y in matched[1] | alike:
+                continue
+            for x, others in first.items():
+                if x in matched[0] | alike or (x, y) in different or len(steps) != len(others):
+                    continue
+                mine = [_rewrite(step, {**names, y: x}, hats) for step in steps]
+                if any(_content(p) != _content(q) for p, q in zip(others, mine, strict=True)):
+                    continue
+                if not unsure & {s for step in mine for s in step["symbols"]} - {x}:
+                    sure.append((x, y))
+                elif x == y:
+                    open_.append(x)
+        # One of a kind on both sides, or else the same letter.
+        pairs = [
+            (x, y) for x, y in sure
+            if x == y or sum(x == p for p, _ in sure) == sum(y == q for _, q in sure) == 1
+        ]
+        if pairs:
+            x, y = pairs[0]
+            rows = _with_match(rows, x, y, first[x][0], second[y][0])
+        elif open_:
+            alike.add(open_[0])
+        else:
+            break
+    # Symbols that are computed from each other, as d and B in Apollo, can only be
+    # matched together: with the same equations, they stay the same in every step.
+    group = {
+        s for s in first.keys() & second.keys()
+        if s not in matched[0] | matched[1] | alike and (s, s) not in different
+    }
+    while group:
+        names, unsure = _common_names(rows, a, b, alike | group)
+        names |= {hat: _primed(hat) for hat in hats}
+        mine = {s: [_rewrite(step, names, hats) for step in second[s]] for s in group}
+        same = {s for s in group if [*map(_content, first[s])] == [*map(_content, mine[s])]}
+        if same == group:
+            used = {s for steps in mine.values() for step in steps for s in step["symbols"]}
+            if unsure & used - group:
+                return rows, alike | group
+            for s in sorted(group):
+                rows = _with_match(rows, s, s, first[s][0], second[s][0])
+            break
+        group = same
+    return rows, alike
+
+
+def _by_symbol(steps, written):
+    """{symbol as the paper writes it: its steps}, without the gradient."""
+    found = {}
+    for step, source in zip(steps, written, strict=True):
+        if not step["gradient"]:
+            found.setdefault(source["symbol"], []).append(step)
+    return found
+
+
+def _content(step):
+    if step["value"] is not None:
+        return step["value"]
+    return re.sub(r"<(\d+)>", lambda m: step["symbols"][int(m[1])], step["text"])
+
+
+def _with_match(rows, x, y, first, second):
+    """The rows with x and y as the same symbol, on the evidence of their equations."""
+    kept = []
+    for row in rows:
+        sides = {
+            k: row[k] if row[k] and row[k]["symbol"] != symbol else None
+            for k, symbol in (("first", x), ("second", y))
+        }
+        if row["status"] in (SAME, DIFFERENT):
+            kept.append(row)
+        elif sides["first"] or sides["second"]:
+            kept.append({**row, **sides})
+    meaning = "computed in the update rule"
+    last = max((i for i, row in enumerate(kept) if row["status"] == SAME), default=-1)
+    kept.insert(last + 1, {
+        "status": SAME, "reason": "Both papers compute it with the same equation.",
+        "first": {"symbol": x, "meaning": meaning, "quote": first["quote"], "passage": first["passage"]},
+        "second": {"symbol": y, "meaning": meaning, "quote": second["quote"], "passage": second["passage"]},
+    })
+    return kept
+
+
+def _common_names(rows, a, b, alike=()):
+    """({symbol of the second paper: name in the first}, unsure symbols).
+
+    `alike` are symbols of both papers to take as the same, but not for sure.
+    """
     names = {
         row["second"]["symbol"]: row["first"]["symbol"] for row in rows if row["status"] == SAME
     }
     different = {row["second"]["symbol"] for row in rows if row["status"] == DIFFERENT}
     taken = {s for step in a for s in step["symbols"]} | set(names.values())
     computed = {step["symbol"] for step in a} & {step["symbol"] for step in b}
-    unsure = set()
+    names |= {symbol: symbol for symbol in alike}
+    unsure = set(alike)
     for symbol in dict.fromkeys(s for step in b for s in step["symbols"]):
         if symbol in names or symbol in ("t", "T", "f"):
             continue
@@ -460,7 +566,9 @@ def _compare(x, y, unsure):
         return {**result, "status": NOT_SURE}
     if not x or not y:
         return {**result, "status": REMOVED if x else ADDED}
-    result["unsure"] = sorted(unsure & set(x["symbols"]) & set(y["symbols"]))
+    doubts = unsure & set(x["symbols"]) & set(y["symbols"])
+    # What is computed here is in doubt only because of the other symbols.
+    result["unsure"] = sorted(doubts - {x["symbol"]} or doubts)
     if x["gradient"] and y["gradient"]:
         return {**result, "status": SAME}  # of whatever each paper minimizes
     if x["value"] is None or y["value"] is None:
