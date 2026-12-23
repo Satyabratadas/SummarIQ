@@ -33,3 +33,5 @@ DB_PATH = os.getenv("SUMMARIQ_DB_PATH", "data/summariq.db")
 DAILY_LIMIT = int(os.getenv("SUMMARIQ_DAILY_LIMIT", "50"))
 # The same for new comparisons. They need no language model, only time and arXiv.
 COMPARE_LIMIT = int(os.getenv("SUMMARIQ_COMPARE_LIMIT", "200"))
+# New papers and comparisons per day for one visitor, so that nobody uses up the rest.
+VISITOR_LIMIT = int(os.getenv("SUMMARIQ_VISITOR_LIMIT", "20"))

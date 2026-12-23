@@ -1,3 +1,6 @@
+from collections import Counter
+from types import SimpleNamespace
+
 import gradio as gr
 import pytest
 from fastapi.testclient import TestClient
@@ -5,7 +8,7 @@ from fastapi.testclient import TestClient
 from deployment import gradio_app
 from deployment.gradio_app import render_diff
 from src import app as api
-from src import arxiv_client, config, parsing, storage
+from src import arxiv_client, config, examples, parsing, storage, visitors
 from src.equation_diff import diff, update_rule, why_unread
 from tests.test_equation_diff import ADAM, ADAMW
 
@@ -25,6 +28,8 @@ PAPERS = {
 def client(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "test.db"))
     api._metadata.cache_clear()
+    monkeypatch.setattr(visitors, "_used", Counter())
+    monkeypatch.setattr(examples, "_saved", dict)
     reads = []
 
     def read(meta):
@@ -145,3 +150,61 @@ def test_refusal_is_shown_on_the_page(monkeypatch):
     assert gradio_app.compare("1", "2") == (
         "### No comparison\n\n“A &lt;b&gt;” cannot be compared.\n\n“B” cannot be compared."
     )
+
+
+def test_limit_of_one_visitor(client, monkeypatch):
+    monkeypatch.setattr(config, "VISITOR_LIMIT", 1)
+
+    def go(first, second, visitor):
+        return client.post(
+            "/compare-arxiv", json={"first": first, "second": second},
+            headers={visitors.HEADER: visitor},
+        ).status_code
+
+    assert go("1412.6980", "1711.05101", "2001:db8:1:2::1") == 200
+    assert go("1412.6980", "1711.05101", "2001:db8:1:2::1") == 200  # saved
+    assert go("1711.05101", "1412.6980", "2001:db8:1:2:ffff::9") == 429  # the same home
+    assert go("1711.05101", "1412.6980", "192.0.2.7") == 200
+
+
+@pytest.mark.parametrize("forwarded, proxies, found", [
+    ("6.6.6.6, 192.0.2.7", 1, "192.0.2.7"),  # the first one is made up
+    ("6.6.6.6, 192.0.2.7, 10.0.0.1", 2, "192.0.2.7"),
+    ("6.6.6.6", 0, "10.0.0.9"),
+    (None, 1, "10.0.0.9"),
+    ("192.0.2.7", 2, "10.0.0.9"),
+])
+def test_address_behind_proxies(forwarded, proxies, found):
+    assert visitors.address("10.0.0.9", forwarded, proxies) == found
+
+
+def test_page_says_who_asks(monkeypatch):
+    sent = {}
+
+    def post(url, headers, **kwargs):
+        sent.update(headers)
+        raise gradio_app.requests.ConnectionError
+
+    monkeypatch.setattr(gradio_app.requests, "post", post)
+    monkeypatch.setattr(gradio_app, "PROXIES", 1)
+    request = SimpleNamespace(
+        client=SimpleNamespace(host="10.0.0.9"), headers={"x-forwarded-for": "192.0.2.7"}
+    )
+    assert "not reachable" in gradio_app.compare("1", "2", request)
+    assert sent == {visitors.HEADER: "192.0.2.7"}
+
+
+@pytest.mark.parametrize("pair", gradio_app.EXAMPLES)
+def test_examples_are_shipped(pair):
+    """If this fails after a new COMPARE_VERSION, run python -m src.examples."""
+    found = examples.find(*(gradio_app.CHECKED[name] for name in pair), api.COMPARE_VERSION)
+    assert "Checked with numbers" in render_diff(found) or "Not checked" in render_diff(found)
+
+
+def test_examples_need_neither_arxiv_nor_a_slot(client, monkeypatch):
+    monkeypatch.setattr(examples, "_saved", lambda: {
+        "version": api.COMPARE_VERSION, "results": {"1412.6980|1711.05101": {"steps": []}},
+    })
+    monkeypatch.setattr(config, "VISITOR_LIMIT", 0)
+    assert compare(client, "1412.6980", "arxiv.org/abs/1711.05101").json() == {"steps": []}
+    assert compare(client, "1711.05101", "1412.6980").status_code == 429

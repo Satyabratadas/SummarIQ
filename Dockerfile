@@ -10,11 +10,12 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY src ./src
-COPY deployment/gradio_app.py ./deployment/gradio_app.py
+COPY deployment/gradio_app.py deployment/server.py ./deployment/
 
 RUN useradd --create-home app && mkdir /data && chown app /data
-ENV SUMMARIQ_DB_PATH=/data/summariq.db
+ENV SUMMARIQ_DB_PATH=/data/summariq.db GRADIO_ANALYTICS_ENABLED=False
 USER app
 
-EXPOSE 8000
-CMD ["uvicorn", "src.app:app", "--host", "0.0.0.0", "--port", "8000"]
+# The page and the API together. Docker Compose starts them one by one.
+EXPOSE 7860
+CMD ["python", "-m", "deployment.server"]
