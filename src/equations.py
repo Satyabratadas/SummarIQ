@@ -14,18 +14,21 @@ from src.symbols import GREEK, LATEX_SYMBOL, MATH, clean_math, latex_symbol
 OWN = re.compile(r"\(ours\)(?=.{0,60}?\b(?:given|input|require|initiali[sz]e))", re.I | re.S)
 RATES = {"\\alpha", "\\eta", "\\gamma"}
 MAX_CHARS = 2000  # longer ones are proofs
-PARAMETERS = {"\\theta", "\\Theta", "x", "w", "W"}
+PARAMETERS = {"\\theta", "\\Theta", "x", "X", "w", "W"}
 
 # In these patterns <1> stands for symbol number 1 of the equation.
 S = r"<(\d+)>"
 LEFT = r"(?:^|(?<=[;}\])]))<(\d+)>="  # starts a line; not the i of "\sum_{i=1}"
 END = r"(?![+\-*/^<(])"
 AVERAGE = re.compile(rf"{LEFT}<(\d+)>{S}\+\(1-<\2>\)\(?{S}(\^2)?\)?{END}")
+# Adan: the rate is the weight of the new value, not of the old average.
+FLIPPED = re.compile(rf"{LEFT}\(1-{S}\)<\1>\+<\2>(?:{S}(\^2)?{END}|(?=[<(]))")
 # AdaBelief: how far the gradient is from its average.
 VARIANCE = re.compile(
     rf"{LEFT}<(\d+)><\1>\+\(1-<\2>\)\{{?\({S}-{S}\)\^2\}}?(?:\+{S}\}}?)?{END}"
 )
-GRADIENT = re.compile(rf"{LEFT}(?![^=;]*\\\|)[^=;+\-]*\\nabla[^=;+\-]*(?=$|[;=])")
+# Not a norm of it, and not a second derivative: ∇² or ∇(… ∇ …).
+GRADIENT = re.compile(rf"{LEFT}(?![^=;]*(?:\\\||\\nabla(?:\^|[^=;]*\\nabla)))[^=;+\-]*\\nabla[^=;+\-]*(?=$|[;=])")
 CORRECTED = re.compile(rf"{LEFT}(?:{S}/\(1-{S}\^t\)|\\frac\{{{S}\}}\{{1-{S}\^t\}}){END}")
 LARGEST = re.compile(rf"{LEFT}\\max[({{\\]+{S},{S}")
 UPDATE = re.compile(rf"{LEFT}[^=;]*?{S}-(?:(?:\\frac\{{)?{S})?")
@@ -39,6 +42,7 @@ PDF_AVERAGE = re.compile(
 PDF_GRADIENT = re.compile(r"\b([a-z])t ?[←=] ?∇\S*")
 PDF_SMALL = re.compile(r"√ ?[a-z]t \+ ϵ")  # "ˆϵ" is another constant in Adam
 
+NEW_WEIGHT = "weight of the new value"
 DECAYS = {"first moment": "first moment decay rate", "second moment": "second moment decay rate"}
 
 
@@ -105,6 +109,12 @@ def _latex_roles(passages, add):
                 if x == old:
                     moments[x] = "second moment" if m[5] else "first moment"
     for text, symbols, evidence in equations:
+        for m in FLIPPED.finditer(text):
+            x, rate = symbols[int(m[1])], symbols[int(m[2])]
+            add(rate, NEW_WEIGHT, f"weight of the new value in the average ${x}$", evidence)
+            if m[3] and symbols[int(m[3])] in gradients:
+                moments[x] = "second moment" if m[4] else "first moment"
+                add(x, moments[x], "moving average of the gradient" + " squared" * bool(m[4]), evidence)
         for m in VARIANCE.finditer(text):
             x, _, gradient, mean = (symbols[int(i)] for i in m.groups()[:4])
             if gradient in gradients and moments.get(mean) == "first moment":
@@ -152,13 +162,14 @@ def canonical(raw):
     text = re.sub(r"\\nabla\s*\\(?:cdot|times)(?![a-zA-Z])", r"\\divergence", text)
     text = re.sub(r"\\(?:cdot|odot|times|circ)(?![a-zA-Z])|\\[,;!]|&", "", text)
     text = re.sub(r"\\(?:leftarrow|gets|coloneqq)(?![a-zA-Z])|:=", "=", text)
+    text = re.sub(r"(?<=[\w}])\s*\[\s*[ijl]\s*\]", "", text)  # "x[i]" is the part i of x
     symbols = []
 
     def number(match):
         symbol = latex_symbol(match)
         if symbol not in symbols:
             symbols.append(symbol)
-        power = re.search(r"\^\s*(?:\{([^{}]*)\}|(\\?\w))", match["marks"])
+        power = re.search(r"\^\s*(?:\{([^{}]*)\}|(\\[a-zA-Z]+|\w))", match["marks"])
         power = (power[1] or power[2] or "").strip() if power else ""
         # "x^{(i)}" is the part of x in layer i.
         shown = f"^{power}" if power and not re.fullmatch(r"\(\w\)", power) else ""

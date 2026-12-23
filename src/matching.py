@@ -14,7 +14,7 @@ To compare two arXiv papers: python -m src.matching 1412.6980 1711.05101
 """
 import re
 
-from src.equations import equation_roles
+from src.equations import NEW_WEIGHT, equation_roles
 from src.passages import all_passages
 from src.symbols import load, symbol_table, writes
 
@@ -53,6 +53,7 @@ PATTERNS |= {name: re.compile(pattern, re.I) for name, pattern in (
     ("corrected gradient variance", r"\bbias"),
     ("largest gradient variance", r"\bmaximum of"),
     ("denominator constant", r"\bdenominator|numerical stability"),
+    (NEW_WEIGHT, r"\bmomentum|\bdecay rates?\b"),
     ("mixing weight", r"\binterpolat|\bmix"),
     ("mixed gradient", r"\binterpolat|\bmix"),
 )}
@@ -83,13 +84,19 @@ def quantity(meaning):
     return names[0] if len(names) == 1 else None
 
 
-def match_symbols(first, second):
+def match_symbols(first, second, own=((), ())):
     """Return [{status, first, second, reason}] for two papers.
 
     `first` and `second` are {symbol, meaning, quote, passage}, or None when the
     symbol is not in that paper. An undefined symbol has the meaning None.
+    `own` has the symbols of the update rule of each paper, which go before those
+    of an algorithm that a paper only repeats.
     """
     a, b = _known(first), _known(second)
+    for known, symbols in zip((a, b), own, strict=True):
+        for symbol in symbols:
+            if symbol in known:
+                known[symbol]["own"] = True
     rows, used_a, used_b = [], set(), set()
 
     def add(status, x, y, reason, *names):
@@ -161,6 +168,8 @@ def _known(paper):
             row["quantities"][name] = definition
         if name in DECAYS:
             row["quantities"].pop(EITHER_DECAY, None)
+        if name == NEW_WEIGHT:  # whatever the text calls it
+            row["quantities"] = {name: definition}
         row["definitions"] = row["definitions"] or [definition]
         row["in_rule"] = row["clear"] = True
         row["role"] = name
@@ -170,6 +179,8 @@ def _known(paper):
 def _having(known, name):
     """The symbols for a quantity; those of the update rule go before side remarks."""
     symbols = [symbol for symbol, row in known.items() if name in row["quantities"]]
+    if name != "time step":  # the index of a sum is in the rule, but is not the time
+        symbols = [symbol for symbol in symbols if known[symbol].get("own")] or symbols
     return (
         [symbol for symbol in symbols if known[symbol].get("role") == name]
         or [symbol for symbol in symbols if known[symbol]["in_rule"]] or symbols

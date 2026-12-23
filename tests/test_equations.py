@@ -76,3 +76,13 @@ def test_average_of_the_distance_to_the_average():
         assert found["s"] == "gradient variance"
         assert found["\\hat{s}"] == "corrected gradient variance"
         assert "s" not in roles(G + rule)  # what m is, is not known
+
+
+def test_a_rate_that_weighs_the_new_value():
+    found = roles(G + r"$m_t = (1 - \beta) m_{t-1} + \beta g_t$")
+    assert found["\\beta"] == "weight of the new value" and found["m"] == "first moment"
+
+
+def test_second_derivatives_are_no_gradient():
+    assert "h" not in roles(r"$h_t = u \odot \nabla (\langle \nabla f(x_t), u \rangle)$")
+    assert "h" not in roles(r"$h_t = \nabla^2 f(x_t)$")

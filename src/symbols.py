@@ -30,7 +30,7 @@ MATH = re.compile(r"\$\$(.+?)\$\$|\$([^$]+)\$")
 LATEX_SYMBOL = re.compile(
     r"(?:\\(?P<accent>hat|widehat|tilde|widetilde|bar|overline)\s*)?"
     rf"(?P<base>\\(?:{GREEK_NAMES})(?![a-zA-Z])|(?<![\\a-zA-Z])[a-zA-Z](?![a-zA-Z]))"
-    r"(?P<marks>(?:\s*(?:'|[_^]\s*(?:\{[^{}]*\}|\\?\w)))*)"
+    r"(?P<marks>(?:\s*(?:'|[_^]\s*(?:\{[^{}]*\}|\\[a-zA-Z]+|\w)))*)"
 )
 # In PDF text the subscript follows directly: "β1", "mt", "vt−1".
 PDF_SYMBOL = re.compile(
@@ -150,7 +150,7 @@ def latex_symbol(match):
     if "'" in marks or "\\prime" in marks:
         prime = "'"
     subs = []
-    for mark in re.findall(r"_\s*(\{[^{}]*\}|\\?\w)", marks):
+    for mark in re.findall(r"_\s*(\{[^{}]*\}|\\[a-zA-Z]+|\w)", marks):
         subs += [s.strip() for s in mark.strip("{}").split(",")]
     subs = [re.sub(r"^(\d)t$", r"\1", s) for s in subs if s and not TIME.fullmatch(s)]
     accent = {"widehat": "hat", "widetilde": "tilde", "overline": "bar"}.get(

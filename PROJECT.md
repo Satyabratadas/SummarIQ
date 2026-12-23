@@ -293,17 +293,17 @@ symbol match must point to a sentence in the paper; otherwise the answer is
   differences found, 14 missed, none wrong; 173 of 173 "same" right; 139 of 139 symbols.
   All 14 misses are time indices: α or α_t, β1 or β1t.
 - [ ] Score of a chatbot on the same 21 pairs.
-- [ ] Papers it was not built on. The seven above were used during development, so their
-  score says nothing about other papers. A first look at six others, compared with Adam:
+- [x] No wrong claims about papers it was not built on. The seven above were used during
+  development, so their score says nothing about others. Three sets of six unseen papers
+  were compared with Adam and judged by reading; the first two led to fixes, the last did not.
 
-  | Paper | Result |
-  |---|---|
-  | Sophia | Useful |
-  | AdaBound | Mostly right, but takes the clipped step size for the learning rate α |
-  | Adan | Partly wrong: reads the macro `\qty` as a function |
-  | AdaShift | Partly wrong: misses the parameter update |
-  | Adafactor | Useless: matches no symbol, so everything is new or gone |
-  | AdamP | No result, and says so |
+  | Set | Read well | Refused | Wrong claims |
+  |---|---|---|---|
+  | 1, before the fixes: Sophia, AdaBound, Adan, AdaShift, Adafactor, AdamP | 1 | 1 | 4 |
+  | 2: AdaMod, MADGRAD, QHAdam, NovoGrad, AdaHessian, ADOPT | 2 | 3 | 1 |
+  | 3, after all fixes: Apollo, Adai, CAME, Prodigy, LARS, Amos | 2 | 4 | 0 |
+- [ ] Read more papers: most unseen ones are refused.
+- [ ] Time indices: α or α_t, β1 or β1t, and g_{t−n} in AdaShift, are not told apart yet.
 
 Adam has no LaTeX on arXiv, only a wrapped PDF. Its update lines are rebuilt from the
 position of each character (`src/extractor/pdf_math.py`), for TeX's own math fonts only.

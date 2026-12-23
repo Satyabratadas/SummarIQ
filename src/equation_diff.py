@@ -12,6 +12,7 @@ from src.equations import (
     CORRECTED,
     GRADIENT,
     MAX_CHARS,
+    PARAMETERS,
     canonical,
     equation_roles,
     own_passages,
@@ -25,7 +26,14 @@ from src.symbols import LATEX_SYMBOL, MATH, TIME, clean_math, latex_symbol, load
 CHANGED, ADDED, REMOVED = "changed", "added", "removed"
 # A product over a set has no index: it is a projection, usually written \Pi.
 PROJECTION = re.compile(r"\\prod(?=\s*_\s*\{?\s*\\mathcal)")
+KNOWN_COMMANDS = {"\\nabla", "\\sum", "\\prod"} | {
+    f"\\{name}" for name in "max min log ln exp sin cos tan tanh sup inf det Pi phi psi".split()
+}
 CAPTION = 60  # characters after an algorithm in which its caption starts
+START_VALUE = re.compile(r"(?:\\[a-zA-Z]+|[a-zA-Z])\s*_\s*(?:0|\{\s*0\s*\})(?!\d)")
+AVERAGED = re.compile(r"<(\d+)>=[^=]*<\1>\+")  # "m = … m + …"
+# A step that cannot be read must not look as if the paper did not have it.
+UNREAD = re.compile(r"<(\d+)>[^=<]*=()")
 STEP = re.compile(r"<(\d+)>=(?!=)([^=;]+)")
 
 
@@ -46,8 +54,8 @@ def diff(first, second):
     a, b = update_rule(first), update_rule(second)
     if not a or not b:
         return None
-    rows = match_symbols(first, second)
     in_rules = [{s for step in steps for s in step["symbols"]} for steps in (a, b)]
+    rows = [_computed_or_given(row, a, b) for row in match_symbols(first, second, in_rules)]
     names, unsure = _common_names(rows, a, b)
     hats = _clashing_hats(first, second, a, b)
     names |= {hat: _primed(hat) for hat in hats}
@@ -73,6 +81,7 @@ def diff(first, second):
         if step.get("corrects"):
             names[f"corrected {step['corrects']}"] = step["symbol"]
             shown.add(step["symbol"])
+    _doubt_missing(steps)
     places = [
         {p["id"]: {"section": p["section_name"], "page": p["page"]} for p in all_passages(paper)}
         for paper in (first, second)
@@ -114,6 +123,38 @@ def update_rule(paper):
     return _main_block(main, names) or _main_block(own, names)
 
 
+def _doubt_missing(steps):
+    """What one paper seems to lack can be in a step of it that was not read."""
+    for side, other in (("first", "second"), ("second", "first")):
+        if any(s[side] and not s[other] and not s[side]["right"] for s in steps):
+            for step in steps:
+                if not step[side] or not step[other]:
+                    step["status"] = NOT_SURE
+
+
+def _computed_or_given(row, a, b):
+    """What one paper computes in its rule is not what the other takes as given.
+
+    The η of AdaBound stands where Adam has α, but is α divided by √v and clipped.
+    """
+    if row["status"] != SAME:
+        return row
+    computed = [
+        row[side]["symbol"] in {step["symbol"] for step in rule}
+        for side, rule in (("first", a), ("second", b))
+    ]
+    used = [
+        any(row[side]["symbol"] in step["symbols"] for step in rule)
+        for side, rule in (("first", a), ("second", b))
+    ]
+    if not all(used) or computed[0] == computed[1]:
+        return row
+    which = ("first", "second") if computed[0] else ("second", "first")
+    return {**row, "status": DIFFERENT, "reason": (
+        f"The {which[0]} paper computes it in every step, the {which[1]} takes it as given."
+    )}
+
+
 def _title_names(title):
     """Words of a title that can name a method: "Adam: …", "The AdaBelief Optimizer"."""
     before, colon, _ = title.partition(":")
@@ -131,13 +172,13 @@ def _main_block(passages, names):
                 continue
             latex = PROJECTION.sub(r"\\Pi", match[1] or match[2])
             text, symbols = canonical(latex)
-            step = STEP.fullmatch(text.rstrip(".,;"))
+            step = STEP.fullmatch(text.rstrip(".,;")) or UNREAD.match(text)
             if text[:1] in "+-" and blocks and blocks[-1] and blocks[-1][-1]["index"] == index:
                 blocks[-1][-1]["skipped"].append(match[0])
             if not step:
                 continue
             step = {
-                "symbol": symbols[int(step[1])], "right": step[2], "symbols": symbols,
+                "symbol": symbols[int(step[1])], "right": step[2] or "", "symbols": symbols,
                 "text": text, "gradient": bool(GRADIENT.search(text)),
                 "latex": latex, "written": match[1] or match[2], "quote": match[0], "passage": passage["id"],
                 "index": index, "skipped": [],
@@ -148,7 +189,7 @@ def _main_block(passages, names):
             if blocks and _continues(blocks[-1], step):
                 blocks[-1].append(step)
     best = _own_block([
-        b for b in blocks if len(b) > 1 and any(_updates_itself(s) for s in b)
+        b for b in blocks if len(b) > 1 and any(_updates_parameters(s) for s in b)
     ], names)
     if not best:
         return None
@@ -160,6 +201,14 @@ def _main_block(passages, names):
         if CORRECTED.search(step["text"]) and _updates_itself(step):
             hats[step["symbol"]] = f"\\hat{{{step['symbol']}}}"
             step["corrects"] = step["symbol"]
+    # Text can show an older average before the one it proposes. Which of the two
+    # counts is then unknown.
+    averages = [
+        step["symbol"] for step in best if step["symbol"] not in PARAMETERS
+        and AVERAGED.match(step["text"])
+    ]
+    for step in best:
+        step["unclear"] = averages.count(step["symbol"]) > 1
     return best
 
 
@@ -179,19 +228,30 @@ def _own_block(blocks, names):
 
 
 def _continues(block, step):
-    if step["symbol"] == "t" or re.fullmatch(r"[\d.]+", step["right"]):
-        return False  # "t = t + 1" and starting values
+    if step["symbol"] == "t" or re.fullmatch(r"[\d.^{}\-]+", step["right"]):
+        return False  # "t = t + 1", starting values and constants such as 10^{-8}
     if not block:
         return True
     if step["index"] == block[-1]["index"]:
         return True
     # An algorithm can go on in the next passage until the parameters change.
-    done = any(_updates_itself(s) and s["symbol"] in ("\\theta", "x", "w") for s in block)
+    done = any(_updates_parameters(s) for s in block)
     return step["index"] == block[-1]["index"] + 1 and not done
 
 
 def _updates_itself(step):
     return step["symbol"] in [step["symbols"][int(n)] for n in re.findall(r"<(\d+)>", step["right"])]
+
+
+def _updates_parameters(step):
+    if step["symbol"] not in PARAMETERS:
+        return False
+    if not step["right"]:
+        return True
+    # "θ = u + θ_0" starts from the first value; it does not update the last one.
+    text, symbols = canonical(START_VALUE.sub(r"\\start ", step["latex"]))
+    match = STEP.fullmatch(text.rstrip(".,;"))
+    return bool(match) and _updates_itself({**step, "right": match[2], "symbols": symbols})
 
 
 def _common_names(rows, a, b):
@@ -245,6 +305,9 @@ def _rewrite(step, names, clashing=()):
     names = {**names, **{s: hat(names.get(s, s)) for s in step["hats"]}}
     symbols = [names.get(s, s) for s in step["symbols"]]
     try:
+        if step["unclear"]:
+            raise algebra.Unreadable("two averages")
+        _check_commands(step)
         value = algebra.parse(step["right"], symbols)
     except algebra.Unreadable:
         value = None
@@ -259,6 +322,15 @@ def _rewrite(step, names, clashing=()):
     }
 
 
+def _check_commands(step):
+    """A command that is not known to be a function may be anything, even layout."""
+    called = re.findall(r"\\[a-zA-Z]+(?=[(_]|\\\{)", step["right"])
+    for name in set(called) - KNOWN_COMMANDS:
+        # Not so for "\\text{sign}(x)", which is written as a name.
+        if re.search(re.escape(name) + r"(?![a-zA-Z])", step["written"]):
+            raise algebra.Unreadable(name)
+
+
 def _with_hat(symbol):
     return f"\\hat{{{symbol}}}"
 
@@ -268,14 +340,14 @@ def _renamed(latex, names):
     def replace(match):
         symbol = latex_symbol(match)
         name = names.get(symbol, symbol)
-        if name == symbol:
+        if name == symbol and match["marks"].count("_") < 2:  # "β_2 _t" is not valid
             return match[0]
         # Keep what latex_symbol left out: time indices and powers.
         subs = [
-            s for mark in re.findall(r"_\s*(\{[^{}]*\}|\\?\w)", match["marks"])
+            s for mark in re.findall(r"_\s*(\{[^{}]*\}|\\[a-zA-Z]+|\w)", match["marks"])
             for s in mark.strip("{}").split(",") if TIME.fullmatch(s)
         ]
-        ups = re.findall(r"\^\s*(\{[^{}]*\}|\\?\w)", match["marks"])
+        ups = re.findall(r"\^\s*(\{[^{}]*\}|\\[a-zA-Z]+|\w)", match["marks"])
         base, _, own = (name, "", "") if name[0] == "{" else name.partition("_")
         subs = [own.strip("{}")] * bool(own) + subs
         return (
@@ -289,6 +361,8 @@ def _renamed(latex, names):
 
 def _compare(x, y, unsure):
     result = {"first": x, "second": y, "changes": [], "unsure": []}
+    if (x or y)["unclear"]:
+        return {**result, "status": NOT_SURE}
     if not x or not y:
         return {**result, "status": REMOVED if x else ADDED}
     result["unsure"] = sorted(unsure & set(x["symbols"]) & set(y["symbols"]))

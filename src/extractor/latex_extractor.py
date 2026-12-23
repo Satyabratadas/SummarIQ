@@ -280,6 +280,7 @@ def readable(latex):
 # Commands KaTeX lacks, with the closest thing it has.
 KATEX_SUBSTITUTES = [
     (r"\\label\s*\{[^}]*\}", ""),
+    (r"\\qty\s*(?=[(\[|])", ""),  # only sizes the bracket
     (r"\\(?:nonumber|notag|qedhere|centering|ensuremath|displaylimits|xspace"
      r"|allowbreak|noindent|small|footnotesize)(?![a-zA-Z])", ""),
     (r"\\[mhv]space\*?\s*\{[^}]*\}", " "),
