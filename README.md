@@ -1,27 +1,18 @@
-## 🚀 **SummarIQ – AI-Powered Scientific Paper Summarizer**
-**Extract** • **Understand** • **Summarize** • **Visualize (PDF + LaTeX)**
-Paste an **arXiv link**, or upload a **PDF** or **LaTeX** file, and get a structured summary: the main result, contributions, method, results, limitations, and the key equations with their symbols explained. Scanned PDFs are read with OCR.
+## 🚀 **SummarIQ – Understand Scientific Papers, Including Their Equations**
+**Extract** • **Understand** • **Summarize** • **Compare**
 
-> **Status:** a prototype being turned into a real product. See [PROJECT.md](PROJECT.md) for known limits and the plan.
+SummarIQ does two things:
 
-This project includes:
+1. **Compare equations.** Paste two arXiv links to papers about optimizers, such as Adam and AdamW, and see how the update rule changed, with the evidence for each match. This uses fixed rules and no language model, so it needs **no API key**.
+2. **Summarize a paper.** Paste an arXiv link, or upload a PDF or LaTeX file, and get the main result, contributions, method, results, limitations and key equations. Every sentence opens to the passage it came from. This needs a **language model** that you connect, see [Connect a model](#4-connect-a-model).
 
--  **arXiv, PDF and LaTeX input, with OCR for scanned pages**
--  **Summaries from any OpenAI-compatible LLM**, with T5-small kept as a baseline
--  **Click to verify:** every sentence opens to the passage it came from
--  **Compare equations:** how the update rule changed between two optimizer papers, with the evidence for each match
--  **Equation extraction, rendered in the browser**
--  **FastAPI backend**
--  **Gradio UI**
--  **Docker deployment**
--  **Prometheus + Grafana monitoring**
--  **iOS UI prototypes**
+> **Status:** a prototype being turned into a real product, not online yet. The equation comparison is tested on real papers. Summaries have not been checked with a real language model yet. See [PROJECT.md](PROJECT.md) for known limits and the plan.
 
 ---
 
 ## 🎥 System Demo Video
 
-Watch the system in action:
+This video shows the first version. The page looks different now, and the equation comparison is newer than the video.
 
 [![Watch the demo](https://img.youtube.com/vi/uZSs3ksrZ98/0.jpg)](https://youtu.be/uZSs3ksrZ98)
 
@@ -34,26 +25,44 @@ Watch the system in action:
 │   ├── config.py              settings from environment variables
 │   ├── arxiv_client.py        metadata, LaTeX source and PDF from arXiv
 │   ├── extractor/             PDF (text + OCR) and LaTeX, with macro expansion
+│   ├── parsing.py             reads papers in a separate process, with a time limit
 │   ├── models/                LLM backend and the T5 baseline
 │   ├── passages.py            numbered passages and the check on each statement
 │   ├── symbols.py, equations.py, matching.py
 │   │                          what each symbol means, and which ones match in two papers
 │   ├── algebra.py, equation_diff.py, number_check.py
 │   │                          what changed between two update rules
-│   ├── parsing.py             reads papers in a separate process, with a time limit
-│   ├── storage.py             SQLite: finished summaries, daily limit, feedback
-│   └── summarizer_kaggle.py   model server, run on a GPU machine
-├── deployment                 docker-compose.yml, Gradio UI, one-container server
-├── monitoring                 Prometheus and Grafana config, past reports
+│   ├── examples.py, examples.json
+│   │                          saved results of the example pairs
+│   ├── storage.py             SQLite: finished results, daily limits, feedback
+│   ├── visitors.py            daily limit per visitor, in memory only
+│   └── summarizer_kaggle.py   T5 server, run on a GPU machine
+├── deployment                 Gradio page, one-container server, docker-compose.yml
+├── evaluation                 answer key for the equation comparison, and its score
 ├── tests
+├── docs                       DEPLOY.md, and an early version of the plan as PDF
+├── monitoring                 Prometheus and Grafana config, past reports
 ├── Notebooks                  training and experiments
-├── documentation              report, poster, figures
-└── App design                 iOS prototype screens
+├── documentation              course report, poster, figures
+├── App design                 iOS prototype screens
+├── Dockerfile                 the page and the API in one container
+└── render.yaml                settings for Render
 ```
 
 ## Features
 
-### What each input supports
+### Compare equations
+
+- **What changed:** new and missing terms and factors, in one notation for both papers
+- **Evidence:** click a step or a symbol to see the equation or sentence in each paper
+- **"Not sure" instead of a guess:** two symbols count as the same only when a sentence or an equation in both papers shows it
+- **Checked with numbers:** when both rules can be computed, they run on the same gradients. This finds, for example, that AdamW gives the same results as Adam when λ = 0 and η = 1
+
+**Limits:** it works only for papers about optimizers. 28 papers are known to be readable, and the page lists them under "Which papers work?". Many others are refused, with the reason.
+
+**Score:** on the 21 pairs of 7 papers in the [answer key](evaluation/ANSWER_KEY.md), it finds 121 of 121 differences, with no wrong ones. These papers were used during development, so expect less on others. [PROJECT.md](PROJECT.md) has the results on papers it was not built on.
+
+### Summaries: what each input supports
 
 | | arXiv link | LaTeX (.tex) | PDF with text | Scanned PDF |
 |---|---|---|---|---|
@@ -69,42 +78,27 @@ The paper is split into numbered passages, and the model must cite them for ever
 
 This check is simple. A sentence without a warning can still be wrong, so read the source when it matters. The T5 baseline does not cite sources.
 
-### FastAPI Backend
+### API
 
-- ```/compare-arxiv``` for how the update rule changed between two arXiv papers about optimizers (needs no language model)
-- ```/summarize-arxiv``` for an arXiv link or ID
-- ```/summarize``` for `.pdf` and `.tex` files
-- Each paper is processed once, then served from the cache
-- Daily limit on new papers, to protect the LLM quota, and one on new comparisons. One visitor can only use a part of them
-- Upload size and type checks
-- JSON structured output
+| Endpoint | What it does |
+|---|---|
+| `POST /compare-arxiv` | how the update rule changed between two arXiv papers |
+| `POST /summarize-arxiv` | summary from an arXiv link or ID |
+| `POST /summarize` | summary of a `.pdf` or `.tex` file |
+| `POST /feedback` | saves a rating and a comment |
+| `GET /metrics` | numbers for Prometheus |
 
-### Gradio UI
+### Limits and safety
 
-- Upload interface
-- Real-time response
-- Feedback collection
-
-### Deployment
-
-- Dockerfile + docker-compose
-- Separate services for API, Gradio, Prometheus
-- Works on local + cloud environments
-
-### Monitoring
-
-- Prometheus for metric scraping
-- Grafana dashboards
-- Custom metric: ```summariq_feedback_total```
-
-### iOS Mobile App Prototype
-- Screens included in ```App design/```
-- Designed for future live deployment
+- Each result is saved, so the same paper or pair is processed only once
+- New work per day: 50 papers and 200 comparisons for everyone together, and 20 for one visitor. Visitor addresses are never stored
+- Uploads are checked for type and size (20 MB)
+- Papers are read in a separate process with a time limit
 
 ## Installation
 ### 1. Clone the repository
 ```
-git clone https://github.com/yourusername/SummarIQ.git
+git clone https://github.com/Satyabratadas/SummarIQ.git
 cd SummarIQ
 ```
 ### 2. Create a conda environment
@@ -124,46 +118,85 @@ Also install [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.ht
 `requirements_projects.txt` is the old environment used by the notebooks.
 
 ### 4. Connect a model
-Set `SUMMARIQ_LLM_URL`, `SUMMARIQ_LLM_API_KEY` and `SUMMARIQ_LLM_MODEL` for any OpenAI-compatible API, such as Gemini, Groq or a local Ollama.
+Skip this step if you only want to compare equations.
 
-The T5 baseline is still available with `SUMMARIQ_BACKEND=local` (after `pip install -r requirements-local.txt`), or `remote` for a server started from `Notebooks/kaggle_server_run.ipynb`.
+```
+cp -n .env.example deployment/.env
+```
+Open `deployment/.env` and fill in three values, for any OpenAI-compatible API such as Gemini, Groq or a local Ollama:
 
-All settings are listed in [.env.example](.env.example).
+| Setting | Value |
+|---|---|
+| `SUMMARIQ_LLM_URL` | the address of the API. For Gemini: `https://generativelanguage.googleapis.com/v1beta/openai` |
+| `SUMMARIQ_LLM_API_KEY` | your key. For Gemini, create one in [Google AI Studio](https://aistudio.google.com/apikey) |
+| `SUMMARIQ_LLM_MODEL` | a model name from the current list of your provider |
+
+Git ignores this file. Never put a key anywhere else in the project. The text of each paper is sent to the provider, which may charge for it or use it to improve its products, so check its terms.
+
+The old T5 baseline still works with `SUMMARIQ_BACKEND=local` (after `pip install -r requirements-local.txt`), or with `remote` for a server started from `Notebooks/kaggle_server_run.ipynb`.
+
+All settings are explained in [.env.example](.env.example).
+
+## Run Locally (without Docker)
+Use two terminals, both in the project folder.
+
+**Terminal 1, the API.** The second line loads your settings. Leave it out if you skipped step 4.
+```
+conda activate summariq
+set -a; source deployment/.env; set +a
+python -m uvicorn src.app:app --port 8000
+```
+**Terminal 2, the page:**
+```
+conda activate summariq
+python -m deployment.gradio_app
+```
+Then open http://localhost:7860. After a change in `deployment/.env`, stop the API with Ctrl+C and run the last two lines again.
+
+**If a port is already in use,** choose others:
+```
+python -m uvicorn src.app:app --port 8010                                          # terminal 1
+PORT=7870 SUMMARIQ_API_URL=http://localhost:8010 python -m deployment.gradio_app   # terminal 2
+```
+Then open http://localhost:7870.
+
+### Try it
+1. In "Compare equations", click **Adam → AdamW**. The result is saved with the app, so it opens at once.
+2. Compare another pair, such as `1412.6980` and `1910.12249` (AdaMod). A new pair takes about half a minute.
+3. With a model connected, open "Summarizer", paste `1706.03762` and click a few sentences to check them against the paper.
+
+| Message | What to do |
+|---|---|
+| The SummarIQ API is not reachable | start the API in terminal 1, and check the port |
+| SUMMARIQ_LLM_URL, SUMMARIQ_LLM_API_KEY and SUMMARIQ_LLM_MODEL ... | fill in all three, then load the file and start the API again |
+| No model is configured ... | no key was loaded: load `deployment/.env` first, then start the API again |
+| The model's free quota is used up | wait, or use another model or plan |
+| The model returned an error | check the key and the model name. Terminal 1 shows the details |
 
 ## Run with Docker
-```
-cp .env.example deployment/.env    # then fill in the SUMMARIQ_LLM_ values
-cd deployment
-docker compose up --build
-```
-This starts:
-- **FastAPI** → http://localhost:8000
-- **Gradio UI** → http://localhost:7860
-- **Prometheus** → http://localhost:9090
-- **Grafana** → http://localhost:3000
-
 To run only the page and the API, in one container as on a public host:
 ```
 docker build -t summariq .
 docker run -p 7860:7860 summariq
 ```
-[docs/DEPLOY.md](docs/DEPLOY.md) explains how to put it online.
+Then open http://localhost:7860. The "Summarizer" tab is hidden until a model is set: add `--env-file deployment/.env` after `docker run`.
 
-## Run Locally (without Docker)
-Use two terminals, both in the project folder.
-### Start FastAPI server
+To run everything, with monitoring:
 ```
-conda activate summariq
-python -m uvicorn src.app:app --reload --port 8000
+cd deployment
+docker compose up --build
 ```
-### Start Gradio UI
-```
-conda activate summariq
-python -m deployment.gradio_app
-```
-Then open http://localhost:7860. The "Compare equations" tab works without a model or an API key.
+This reads `deployment/.env` if it exists, and starts:
+- **Gradio page** → http://localhost:7860
+- **FastAPI** → http://localhost:8000
+- **Prometheus** → http://localhost:9090
+- **Grafana** → http://localhost:3000
+
+## Put it online
+[docs/DEPLOY.md](docs/DEPLOY.md) has the steps for Google Cloud Run and Render, and how to check the limit per visitor.
 
 ## API Usage
+With the API on port 8000:
 ```
 curl -H 'Content-Type: application/json' -d '{"paper": "1706.03762"}' http://localhost:8000/summarize-arxiv
 curl -H 'Content-Type: application/json' -d '{"first": "1412.6980", "second": "1711.05101"}' http://localhost:8000/compare-arxiv
@@ -177,36 +210,29 @@ conda activate summariq
 python -m pytest
 python -m ruff check .
 ```
+The tests need no API key. GitHub runs them for every pull request, builds the Docker image and looks for secrets in new commits.
+
+To score the equation comparison against the answer key, which reads the seven papers from arXiv:
+```
+python -m evaluation.score
+```
 
 ## Monitoring (Prometheus + Grafana)
-Metrics collected:
-- API latency (p50, p90, p95)
-- Total requests
-- Feedback count ```summariq_feedback_total```
-- CPU/RAM usage
-- Error rates
-Dashboards:
-- Grafana → http://localhost:3000
-- Prometheus → http://localhost:9090
+Only with Docker Compose. Prometheus collects requests, status codes, response times and feedback from the API, and CPU, memory, disk and network use from the machine. It also has alerts for slow answers and errors.
+
+Grafana is at http://localhost:3000 (user `admin`, password from `GRAFANA_PASSWORD`, or `admin`). The dashboard is not loaded automatically. It is in `monitoring/grafana/summariq_graphana_dashboard.json`, and needs Prometheus as a data source, with the address `http://prometheus:9090`.
 
 ## iOS App Prototype
-Located in ```App design/```:
-Includes:
-- Login screen
-- Upload screen
-- Processing screen
-- Summary UI design
-Powered by SwiftUI (planned for Phase 2 deployment).
+`App design/` has pictures of the planned screens: login, upload, processing and summary. There is no app yet.
 
 ## Roadmap
-**Phase 2**
-- Fine-tuned summarization (domain-specific)
-- Full iOS app integration
-- Deploy backend to AWS/GCP
-- Real-time feedback storage in DB (MongoDB/PostgreSQL)
-- Advanced Grafana dashboards
-- Semantic equation understanding
-- User accounts + authentication
+1. Check summaries from a real language model on a few known papers
+2. Put the page online
+3. Click a symbol in an equation to see its meaning and where it was defined
+4. Measure the quality of the summaries on a fixed set of papers
+5. Read equations from PDFs
+
+[PROJECT.md](PROJECT.md) has the full plan and what is already done.
 
 ## Licence
 The code is under the [MIT licence](LICENSE). This does not cover text quoted from papers, such as in `src/examples.json`, which belongs to the authors.
