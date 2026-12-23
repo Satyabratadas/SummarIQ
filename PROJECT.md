@@ -292,7 +292,9 @@ symbol match must point to a sentence in the paper; otherwise the answer is
 
 Adam has no LaTeX on arXiv, only a wrapped PDF. Its update lines are rebuilt from the
 position of each character (`src/extractor/pdf_math.py`), for TeX's own math fonts only.
-The AdaBelief source is over the 20 MB limit.
+The AdaBelief source is 40 MB, nearly all figures; these are dropped while downloading.
+When a paper also prints the algorithm of a baseline, the caption that has the name in
+the title shows which one is its own. If that does not settle it, there is no result.
 
 **Phase 3 — Trust**
 - [x] Each summary point links to its source passage; missing sources and

@@ -1,11 +1,14 @@
 import gzip
 import io
+import os
 import tarfile
+import tracemalloc
 
 import pytest
+import requests
 
-from src import arxiv_client
-from src.arxiv_client import ArxivError, parse_id, unpack
+from src import arxiv_client, config
+from src.arxiv_client import ArxivError, parse_id
 
 DOC = r"\documentclass{article}\begin{document}Hi\end{document}"
 
@@ -27,6 +30,10 @@ def test_parse_id_rejects(text):
         parse_id(text)
 
 
+def unpack(data):
+    return arxiv_client.unpack(io.BufferedReader(io.BytesIO(data)))
+
+
 def tar(files):
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w:gz") as t:
@@ -45,8 +52,86 @@ def test_unpack():
 
 
 def test_unpack_limits_size(monkeypatch):
-    monkeypatch.setattr(arxiv_client, "MAX_UNPACKED", 10)
-    assert unpack(gzip.compress(DOC.encode())) is None
+    for name in ("MAX_UNPACKED", "MAX_TEXT"):
+        with monkeypatch.context() as m:
+            m.setattr(arxiv_client, name, 10)
+            assert unpack(gzip.compress(DOC.encode())) is None
+            assert unpack(tar({"main.tex": DOC})) is None
+
+
+def test_damaged_source():
+    whole = tar({"main.tex": DOC + os.urandom(5000).hex()})
+    for data in (whole[:-2000], whole[:3000] + b"x" * 500 + whole[3500:]):
+        with pytest.raises(ArxivError, match="damaged"):
+            unpack(data)
+
+
+class Server:
+    """Stands in for arXiv."""
+
+    status_code = 200
+
+    def __init__(self, chunks):
+        self.chunks = chunks
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        pass
+
+    def raise_for_status(self):
+        pass
+
+    def iter_content(self, _):
+        yield from self.chunks
+
+
+@pytest.fixture
+def serve(monkeypatch):
+    monkeypatch.setattr(arxiv_client, "MIN_INTERVAL", 0)
+    return lambda chunks: monkeypatch.setattr(requests, "get", lambda *a, **k: Server(chunks))
+
+
+def test_figures_are_not_kept_in_memory(serve):
+    """AdaBelief: 40 MB of source, of which 0.2 MB is LaTeX."""
+    figure = os.urandom(1024 * 1024)
+
+    def archive():
+        buffer = io.BytesIO()
+        with tarfile.open(fileobj=buffer, mode="w|gz") as t:
+            files = [(f"{i}.png", figure) for i in range(30)] + [("main.tex", DOC.encode())]
+            for name, data in files:
+                info = tarfile.TarInfo(name)
+                info.size = len(data)
+                t.addfile(info, io.BytesIO(data))
+                yield buffer.getvalue()
+                buffer.seek(0)
+                buffer.truncate()
+        yield buffer.getvalue()
+
+    serve(archive())
+    tracemalloc.start()
+    try:
+        assert arxiv_client.fetch_source("2010.07468") == {"main.tex": DOC}
+        assert tracemalloc.get_traced_memory()[1] < 10 * 1024 * 1024
+    finally:
+        tracemalloc.stop()
+
+
+def test_limits_of_a_download(serve, monkeypatch):
+    serve([tar({"main.tex": DOC, "a.png": os.urandom(5000).hex()})])
+    with monkeypatch.context() as m:
+        m.setattr(arxiv_client, "MAX_SOURCE", 100)
+        assert arxiv_client.fetch_source("1") is None  # then the PDF is read
+        m.setattr(config, "MAX_UPLOAD_MB", 1)
+        serve([b"%PDF" + bytes(1024 * 1024)])
+        with pytest.raises(ArxivError, match="larger than 1 MB"):
+            arxiv_client.fetch_pdf("1")
+    monkeypatch.setattr(arxiv_client, "MAX_SECONDS", -1)
+    serve([tar({"main.tex": DOC})])
+    with pytest.raises(ArxivError, match="not responding"):
+        arxiv_client.fetch_source("1")
 
 
 FEED = """<feed xmlns="http://www.w3.org/2005/Atom"><entry>

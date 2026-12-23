@@ -197,7 +197,9 @@ def _mentions(text):
 
 
 def clean_math(raw):
-    """Math without fonts and with single symbols out of their braces."""
+    """Math without fonts and colours, and with single symbols out of their braces."""
+    raw = re.sub(r"\\(?:text)?color\s*(?:\[\w+\]\s*)?\{[^{}]*\}", "", raw)
+    raw = re.sub(r"\{\s*([+-])\s*\}", r"\1", raw)  # braces for tighter spacing
     # "\\lambda\\bm{x}" first: without its font, {x} would look like an argument.
     while (flat := STYLED_SYMBOL.sub(r" \1 ", raw)) != raw:
         raw = flat

@@ -21,6 +21,10 @@ S = r"<(\d+)>"
 LEFT = r"(?:^|(?<=[;}\])]))<(\d+)>="  # starts a line; not the i of "\sum_{i=1}"
 END = r"(?![+\-*/^<(])"
 AVERAGE = re.compile(rf"{LEFT}<(\d+)>{S}\+\(1-<\2>\)\(?{S}(\^2)?\)?{END}")
+# AdaBelief: how far the gradient is from its average.
+VARIANCE = re.compile(
+    rf"{LEFT}<(\d+)><\1>\+\(1-<\2>\)\{{?\({S}-{S}\)\^2\}}?(?:\+{S}\}}?)?{END}"
+)
 GRADIENT = re.compile(rf"{LEFT}(?![^=;]*\\\|)[^=;+\-]*\\nabla[^=;+\-]*(?=$|[;=])")
 CORRECTED = re.compile(rf"{LEFT}(?:{S}/\(1-{S}\^t\)|\\frac\{{{S}\}}\{{1-{S}\^t\}}){END}")
 LARGEST = re.compile(rf"{LEFT}\\max[({{\\]+{S},{S}")
@@ -100,6 +104,12 @@ def _latex_roles(passages, add):
                 _average(x, rate, old, gradient, m[5], add, evidence)
                 if x == old:
                     moments[x] = "second moment" if m[5] else "first moment"
+    for text, symbols, evidence in equations:
+        for m in VARIANCE.finditer(text):
+            x, _, gradient, mean = (symbols[int(i)] for i in m.groups()[:4])
+            if gradient in gradients and moments.get(mean) == "first moment":
+                moments[x] = "gradient variance"
+                add(x, moments[x], f"moving average of $({gradient} - {mean})^2$", evidence)
     for text, symbols, evidence in equations:
         def named(*groups, symbols=symbols):
             return [symbols[int(g)] for g in groups if g]

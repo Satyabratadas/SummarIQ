@@ -132,3 +132,56 @@ def test_changes_are_marked_in_colour():
     a, b = algebra.marked(parse("a - b c / d"), parse("a - b e c / d - k"))
     assert a == r"a - \frac{b c}{d}"
     assert b == r"a - \frac{b c \textcolor{#2da44e}{e}}{d} \textcolor{#2da44e}{- k}"
+
+
+# AdaBelief prints the algorithm of Adam next to its own, and colours the changes.
+BESIDE = (
+    r"$g_t \leftarrow \nabla f(\theta_{t-1})$ $m_t \leftarrow \beta_1 m_{t-1} + (1-\beta_1) g_t$ "
+    r"$v_t \leftarrow \beta_2 v_{t-1} + (1-\beta_2) g_t^2$ "
+    r"$\theta_t \leftarrow \theta_{t-1} - \frac{\alpha m_t}{\sqrt{v_t} + \epsilon}$ Adam Optimizer "
+    r"$g_t \leftarrow \nabla f(\theta_{t-1})$ $m_t \leftarrow \beta_1 m_{t-1} + (1-\beta_1) g_t$ "
+    r"$s_t \leftarrow \beta_2 s_{t-1}{+}(1{-}\beta_2){\color{blue}(g_t {-} m_t)^2 {+}\epsilon}$ "
+    r"$\theta_t \leftarrow \prod_{\mathcal{F},\sqrt{s_t}} \Big(\theta_{t-1} - "
+    r"\frac{\alpha m_t}{\sqrt{{\color{blue} s_t}} + \epsilon}\Big)$ AdaBelief Optimizer"
+)
+
+
+@pytest.mark.parametrize("title, own", [
+    ("AdaBelief Optimizer: Adapting Stepsizes", ["g", "m", "s", "\\theta"]),
+    ("Adam: A Method", ["g", "m", "v", "\\theta"]),
+    ("Optimizer: Two Rules", None),  # both captions fit, so better none than a wrong one
+    ("Another title", None),
+])
+def test_the_caption_shows_which_algorithm_is_the_papers_own(title, own):
+    rule = update_rule({**paper(BESIDE), "title": title})
+    assert (rule and [step["symbol"] for step in rule]) == own
+
+
+def test_coloured_steps_and_projections_are_read():
+    adam = {**paper(BESIDE), "title": "Adam: A Method"}
+    belief = {**paper(BESIDE), "title": "AdaBelief Optimizer"}
+    found = diff(adam, belief)
+    last = found["steps"][-1]
+    assert last["status"] == "changed"
+    assert [(c["change"], c["latex"]) for c in last["changes"]] == [
+        ("function added", "\\Pi"),
+        ("factor removed", r"\frac{1}{\epsilon + \sqrt{v}}"),
+        ("factor added", r"\frac{1}{\epsilon + \sqrt{s}}"),
+    ]
+    assert "prod" in last["second"]["original"]  # shown as the paper wrote it
+    assert last["second"]["original"] in last["second"]["quote"] in BESIDE
+    assert all(step["status"] == "same" for step in diff(belief, belief)["steps"][:3])
+
+
+def test_a_quantity_that_only_one_paper_has():
+    belief = paper(
+        r"$g_t = \nabla f(\theta_{t-1})$ $m_t = \beta_1 m_{t-1} + (1-\beta_1) g_t$ "
+        r"$s_t = \beta_2 s_{t-1} + (1-\beta_2) (g_t - m_t)^2$ $\hat{s}_t = s_t/(1-\beta_2^t)$ "
+        r"$z_t = \max(z_{t-1}, s_t)$ $\theta_t = \theta_{t-1} - \alpha m_t / \sqrt{z_t}$"
+    )
+    rows = {r["second"]["symbol"]: r for r in diff(paper(ADAM), belief)["symbols"] if r["second"]}
+    for symbol in ("s", "\\hat{s}", "z"):
+        assert rows[symbol]["status"] in ("new", "not sure")
+        assert rows[symbol]["second"]["quote"]
+    rows = {r["first"]["symbol"]: r["status"] for r in diff(belief, belief)["symbols"] if r["first"]}
+    assert rows["s"] == rows["\\hat{s}"] == rows["z"] == "same"
