@@ -14,7 +14,7 @@ from pathlib import Path
 
 from evaluation.answer_key import differences, load, pairs, symbol_pairs
 from src.equation_diff import PROJECTION, diff
-from src.equations import AVERAGE, CORRECTED, LARGEST, VARIANCE, canonical
+from src.equations import AVERAGE, CORRECTED, LARGEST, PARAMETERS, VARIANCE, canonical
 
 RIGHT, WRONG, MISSED, UNSURE = "right", "wrong", "missed", "not sure"
 DEFAULT = {"second_average": "none", "step_size": None}  # the others: "no"
@@ -35,19 +35,24 @@ def read_report(found, questions):
     """Return {question: "same", "not sure" or (answer 1, answer 2)}."""
     averages = [_averages(found["steps"], side) for side in ("first", "second")]
     sure, open_ = ([], []), ([], [])  # formulas for one paper only, per paper
+    indexed = {}, {}  # what the report says can change every step, per paper
     for step in found["steps"]:
         for i, side in enumerate(("first", "second")):
             if step["status"] == "changed":
-                sure[i].extend(
-                    (c["latex"], False) for c in step["changes"]
-                    if c["change"].endswith(("removed", "added")[i])
-                )
+                own = {c["latex"]: c["change"] for c in step["changes"]
+                       if c["change"].endswith(("removed", "added")[i])}
+                sure[i].extend((x, False) for x, c in own.items() if not c.startswith("index"))
+                if any(c.startswith("index") for c in own.values()):
+                    if step["symbol"] in PARAMETERS:
+                        indexed[i]["step_size"] = "can change per step"
+                    elif averages[i].get(_left(step[side])) == "g":
+                        indexed[i]["beta1_changes"] = "yes"
             elif step["status"] == ("removed", "added")[i]:
                 sure[i].append((step[side]["original"], True))
             elif step["status"] == "not sure":
                 open_[i].append((step[side]["original"], True))
-    one, two = (_answers(sure[i], averages[i]) for i in (0, 1))
-    maybe = [_answers(sure[i] + open_[i], averages[i]) for i in (0, 1)]
+    one, two = (_answers(sure[i], averages[i]) | indexed[i] for i in (0, 1))
+    maybe = [_answers(sure[i] + open_[i], averages[i]) | indexed[i] for i in (0, 1)]
     verdicts = {}
     for q in questions:
         a, b = one[q], two[q]
@@ -56,6 +61,11 @@ def read_report(found, questions):
         else:
             verdicts[q] = "same" if a == b else (a, b)
     return verdicts
+
+
+def _left(side):
+    text, symbols = canonical(side["original"])
+    return symbols[int(text[1:text.index(">")])]
 
 
 def _averages(steps, side):

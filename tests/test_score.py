@@ -46,3 +46,12 @@ def test_judge_symbols():
     rows = [row("same", "a", "b"), row("same", "m", "n"), row("different", "v", "v")]
     truth = {"one": ("a", "b"), "two": ("m", "m"), "three": ("v", "v")}
     assert judge_symbols(rows, truth) == {"one": RIGHT, "two": WRONG, "three": UNSURE}
+
+
+def test_reads_time_indices():
+    later = ADAM.replace(r"\beta_1", r"\beta_{1t}").replace(r"\alpha", r"\alpha_t")
+    assert later != ADAM
+    said = read_report(diff(paper(ADAM), paper(later)), QUESTIONS)
+    assert {q: v for q, v in said.items() if v != "same"} == {
+        "step_size": (None, "can change per step"), "beta1_changes": ("no", "yes"),
+    }

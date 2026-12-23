@@ -21,7 +21,15 @@ from src.matching import DIFFERENT, NOT_SURE, SAME, match_symbols
 from src.number_check import check
 from src.parsing import ParseError
 from src.passages import all_passages
-from src.symbols import LATEX_SYMBOL, MATH, TIME, clean_math, latex_symbol, load
+from src.symbols import (
+    LATEX_SYMBOL,
+    MATH,
+    TIME,
+    clean_math,
+    latex_symbol,
+    load,
+    time_index,
+)
 
 CHANGED, ADDED, REMOVED = "changed", "added", "removed"
 # A product over a set has no index: it is a projection, usually written \Pi.
@@ -49,7 +57,8 @@ def diff(first, second):
     `unsure` lists symbols taken as the same only because they are written the
     same. `notation` says how symbols of the second paper are written here,
     `symbols` has the evidence of `matching` for the symbols in the steps, and
-    `check` is the result of `number_check`.
+    `check` is the result of `number_check`, for which the symbols in its
+    `constant` were taken as fixed although one paper lets them change.
     """
     a, b = update_rule(first), update_rule(second)
     if not a or not b:
@@ -59,6 +68,9 @@ def diff(first, second):
     names, unsure = _common_names(rows, a, b)
     hats = _clashing_hats(first, second, a, b)
     names |= {hat: _primed(hat) for hat in hats}
+    for older, symbol in (item for step in b for item in step["older"].items()):
+        names[older] = older.replace(f"{{{symbol}}}", f"{{{names.get(symbol, symbol)}}}", 1)
+        unsure.discard(older)
     a = [_rewrite(step, {}) for step in a]
     b = [_rewrite(step, names, hats) for step in b]
 
@@ -82,6 +94,7 @@ def diff(first, second):
             names[f"corrected {step['corrects']}"] = step["symbol"]
             shown.add(step["symbol"])
     _doubt_missing(steps)
+    varying = _compare_indices(steps, a, b, unsure)
     places = [
         {p["id"]: {"section": p["section_name"], "page": p["page"]} for p in all_passages(paper)}
         for paper in (first, second)
@@ -98,7 +111,7 @@ def diff(first, second):
         "notation": [
             {"symbol": old, "shown": new} for old, new in names.items() if old != new and new in shown
         ],
-        "check": check(a, b, unsure),
+        "check": {**check(a, b, unsure), "constant": varying},
     }
 
 
@@ -121,6 +134,40 @@ def update_rule(paper):
     main = [] if own is not every else paper.get("update_passages") or paper["passages"]
     names = _title_names(paper.get("title") or "")
     return _main_block(main, names) or _main_block(own, names)
+
+
+def _compare_indices(steps, a, b, unsure):
+    """Add where a given symbol is fixed in one paper and has a time index in the other.
+
+    Returns these symbols with their index, such as "\\alpha_{t}".
+    """
+    computed = {step["symbol"] for step in a + b} | unsure | {"t", "T", "f"}
+    varying = [set().union(*(step["varying"] for step in rule)) - computed for rule in (a, b)]
+    found = {}
+    for step in steps:
+        x, y = step["first"], step["second"]
+        if not x or not y or x["gradient"] or y["gradient"] or step["status"] == NOT_SURE:
+            continue
+        for symbol in sorted((varying[0] ^ varying[1]) & set(x["symbols"]) & set(y["symbols"])):
+            if symbol in found:
+                continue
+            found[symbol] = _with_index(symbol)
+            added = symbol in varying[1]
+            step["changes"].append({
+                "change": "index added" if added else "index removed",
+                "latex": found[symbol] if added else symbol,
+                "where": symbol if added else found[symbol],
+            })
+            if step["status"] == SAME:
+                step["status"] = CHANGED
+    return list(found.values())
+
+
+def _with_index(symbol):
+    if symbol[0] == "{":
+        return f"{symbol}_{{t}}"
+    base, _, own = symbol.partition("_")
+    return f"{base}_{{{own.strip('{}')},t}}" if own else f"{base}_{{t}}"
 
 
 def _doubt_missing(steps):
@@ -209,7 +256,54 @@ def _main_block(passages, names):
     ]
     for step in best:
         step["unclear"] = averages.count(step["symbol"]) > 1
+    _read_time_indices(best)
     return best
+
+
+def _read_time_indices(steps):
+    """Tell g_{t-n} from g_t, and note which given symbols can change every step.
+
+    Usually an index says nothing new: an average is made from its last value,
+    and papers count from θ_t to θ_{t+1} or from θ_{t-1} to θ_t.
+    """
+    defined = {}
+    for step in steps:
+        left = LATEX_SYMBOL.search(clean_math(step["latex"]))
+        defined.setdefault(step["symbol"], time_index(left) if left else None)
+    for step in steps:
+        step["varying"], step["older"] = set(), {}
+        if step["gradient"]:
+            continue
+        ages = {}
+        for match in LATEX_SYMBOL.finditer(clean_math(step["latex"])):
+            symbol, index = latex_symbol(match), time_index(match)
+            if index and symbol not in defined:
+                step["varying"].add(symbol)
+            elif index and defined[symbol] and index[0] == defined[symbol][0]:
+                ages.setdefault(symbol, {})[index] = _age(defined[symbol][1], index[1])
+
+        def name(match, ages=ages, step=step):
+            symbol, index = latex_symbol(match), time_index(match)
+            found = ages.get(symbol, {})
+            age = found.get(index, 0)
+            # In "g_t − g_{t-1}" the two are not the same.
+            both = age == 1 and symbol != step["symbol"] and 0 in found.values()
+            if age in (0, 1) and not both:
+                return symbol
+            older = f"{{{symbol}}}_{{{index[0]}{index[1]}}}"
+            step["older"][older] = symbol
+            return older
+
+        text, symbols = canonical(step["latex"], name)
+        if step["older"] and (read := STEP.fullmatch(text.rstrip(".,;"))):
+            step |= {"right": read[2], "symbols": symbols, "text": text}
+
+
+def _age(defined, used):
+    """How many steps old a value is, or its shift when that is a letter."""
+    if isinstance(defined, int) and isinstance(used, int):
+        return max(defined - used, 0)
+    return 0 if defined == used else used
 
 
 def _own_block(blocks, names):
@@ -304,6 +398,7 @@ def _rewrite(step, names, clashing=()):
 
     names = {**names, **{s: hat(names.get(s, s)) for s in step["hats"]}}
     symbols = [names.get(s, s) for s in step["symbols"]]
+    varying = {names.get(s, s) for s in step["varying"]}
     try:
         if step["unclear"]:
             raise algebra.Unreadable("two averages")
@@ -317,7 +412,7 @@ def _rewrite(step, names, clashing=()):
         latex = _renamed(left, {symbol: hat(symbol)}) + sign + right
         symbol = hat(symbol)
     return {
-        **step, "symbol": symbol, "symbols": symbols,
+        **step, "symbol": symbol, "symbols": symbols, "varying": varying,
         "value": value, "original": step["written"], "latex": latex,
     }
 
@@ -430,11 +525,14 @@ def print_diff(result):
                 for formula in side["skipped"]:
                     print(f"       Left out, not a full equation: {formula}")
         for c in step["changes"]:
-            print(f"    -> {c['change']}: {c['latex']}" + (f"   in {c['where']}" if c["where"] else ""))
+            place = "instead of" if c["change"].startswith("index") else "in"
+            print(f"    -> {c['change']}: {c['latex']}" + (f"   {place} {c['where']}" if c["where"] else ""))
         if step["unsure"]:
             print(f"    Not proven to be the same: {', '.join(step['unsure'])}")
     found = result["check"]
     settings = " and ".join(f"{symbol} = {value}" for symbol, value in found["settings"].items())
+    if found["constant"] and found["status"].startswith("equal"):
+        print(f"\nWITH NUMBERS, for a constant {' and '.join(found['constant'])}:")
     print("\nWITH NUMBERS: " + {
         "equal": "both rules give the same results.",
         "equal when": f"both rules give the same results when {settings}.",

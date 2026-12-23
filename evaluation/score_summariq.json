@@ -196,20 +196,26 @@
     "result": "right"
    },
    "step_size": {
-    "said": "same",
+    "said": [
+     null,
+     "can change per step"
+    ],
     "key": [
      "constant",
      "can change per step"
     ],
-    "result": "missed"
+    "result": "right"
    },
    "beta1_changes": {
-    "said": "same",
+    "said": [
+     "no",
+     "yes"
+    ],
     "key": [
      "no",
      "yes"
     ],
-    "result": "missed"
+    "result": "right"
    }
   },
   "symbols": {
@@ -301,12 +307,15 @@
     "result": "right"
    },
    "step_size": {
-    "said": "same",
+    "said": [
+     null,
+     "can change per step"
+    ],
     "key": [
      "constant",
      "can change per step"
     ],
-    "result": "missed"
+    "result": "right"
    },
    "beta1_changes": {
     "said": "same",
@@ -403,12 +412,15 @@
     "result": "right"
    },
    "step_size": {
-    "said": "same",
+    "said": [
+     null,
+     "can change per step"
+    ],
     "key": [
      "constant",
      "can change per step"
     ],
-    "result": "missed"
+    "result": "right"
    },
    "beta1_changes": {
     "said": "same",
@@ -536,12 +548,15 @@
     "result": "right"
    },
    "step_size": {
-    "said": "same",
+    "said": [
+     null,
+     "can change per step"
+    ],
     "key": [
      "constant",
      "can change per step"
     ],
-    "result": "missed"
+    "result": "right"
    },
    "beta1_changes": {
     "said": "same",
@@ -767,7 +782,7 @@
    "step_size": {
     "said": [
      "constant times a schedule",
-     null
+     "can change per step"
     ],
     "key": [
      "constant times a schedule",
@@ -776,12 +791,15 @@
     "result": "right"
    },
    "beta1_changes": {
-    "said": "same",
+    "said": [
+     "no",
+     "yes"
+    ],
     "key": [
      "no",
      "yes"
     ],
-    "result": "missed"
+    "result": "right"
    }
   },
   "symbols": {
@@ -881,7 +899,7 @@
    "step_size": {
     "said": [
      "constant times a schedule",
-     null
+     "can change per step"
     ],
     "key": [
      "constant times a schedule",
@@ -980,7 +998,7 @@
    "step_size": {
     "said": [
      "constant times a schedule",
-     null
+     "can change per step"
     ],
     "key": [
      "constant times a schedule",
@@ -1111,7 +1129,7 @@
    "step_size": {
     "said": [
      "constant times a schedule",
-     null
+     "can change per step"
     ],
     "key": [
      "constant times a schedule",
@@ -1353,12 +1371,15 @@
     "result": "right"
    },
    "beta1_changes": {
-    "said": "same",
+    "said": [
+     "yes",
+     "no"
+    ],
     "key": [
      "yes",
      "no"
     ],
-    "result": "missed"
+    "result": "right"
    }
   },
   "symbols": {
@@ -1485,12 +1506,15 @@
     "result": "right"
    },
    "beta1_changes": {
-    "said": "same",
+    "said": [
+     "yes",
+     "no"
+    ],
     "key": [
      "yes",
      "no"
     ],
-    "result": "missed"
+    "result": "right"
    }
   },
   "symbols": {
@@ -1611,12 +1635,15 @@
     "result": "right"
    },
    "beta1_changes": {
-    "said": "same",
+    "said": [
+     "yes",
+     "no"
+    ],
     "key": [
      "yes",
      "no"
     ],
-    "result": "missed"
+    "result": "right"
    }
   },
   "symbols": {
@@ -1730,20 +1757,26 @@
     "result": "right"
    },
    "step_size": {
-    "said": "same",
+    "said": [
+     "can change per step",
+     null
+    ],
     "key": [
      "can change per step",
      "constant"
     ],
-    "result": "missed"
+    "result": "right"
    },
    "beta1_changes": {
-    "said": "same",
+    "said": [
+     "yes",
+     "no"
+    ],
     "key": [
      "yes",
      "no"
     ],
-    "result": "missed"
+    "result": "right"
    }
   },
   "symbols": {
@@ -2090,12 +2123,15 @@
     "result": "right"
    },
    "step_size": {
-    "said": "same",
+    "said": [
+     "can change per step",
+     null
+    ],
     "key": [
      "can change per step",
      "constant"
     ],
-    "result": "missed"
+    "result": "right"
    },
    "beta1_changes": {
     "said": "same",
@@ -2337,12 +2373,15 @@
     "result": "right"
    },
    "step_size": {
-    "said": "same",
+    "said": [
+     "can change per step",
+     null
+    ],
     "key": [
      "can change per step",
      "constant"
     ],
-    "result": "missed"
+    "result": "right"
    },
    "beta1_changes": {
     "said": "same",
@@ -2481,12 +2520,15 @@
     "result": "right"
    },
    "step_size": {
-    "said": "same",
+    "said": [
+     "can change per step",
+     null
+    ],
     "key": [
      "can change per step",
      "constant"
     ],
-    "result": "missed"
+    "result": "right"
    },
    "beta1_changes": {
     "said": "same",

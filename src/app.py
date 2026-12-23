@@ -110,7 +110,7 @@ def metrics():
 get_summarizer = lru_cache(maxsize=1)(create_summarizer)
 
 # Part of the cache key: raise it when a change should refresh old summaries.
-PIPELINE_VERSION = "8"
+PIPELINE_VERSION = "9"
 
 
 @app.post("/feedback")
@@ -171,7 +171,7 @@ class CompareRequest(BaseModel):
 
 
 # Part of the cache key: raise it when a change should refresh old comparisons.
-COMPARE_VERSION = "3"
+COMPARE_VERSION = "4"
 COMPARE_TIMEOUT = 30
 
 

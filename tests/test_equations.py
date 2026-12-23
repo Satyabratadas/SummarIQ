@@ -81,6 +81,8 @@ def test_average_of_the_distance_to_the_average():
 def test_a_rate_that_weighs_the_new_value():
     found = roles(G + r"$m_t = (1 - \beta) m_{t-1} + \beta g_t$")
     assert found["\\beta"] == "weight of the new value" and found["m"] == "first moment"
+    found = roles(G + r"$v_t = (1 + \beta) v_{t-1} + \beta g_t^2$")  # AdaX
+    assert found["\\beta"] == "weight of the new value"
 
 
 def test_second_derivatives_are_no_gradient():

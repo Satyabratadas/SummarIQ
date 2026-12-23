@@ -161,6 +161,19 @@ def latex_symbol(match):
     return name + prime + (f"_{sub}" if len(sub) == 1 else f"_{{{sub}}}" if sub else "")
 
 
+def time_index(match):
+    """The time index of a symbol as (letter, shift): ("t", 0), ("t", -1), ("t", "-n")."""
+    for mark in re.findall(r"_\s*(\{[^{}]*\}|\w)", match["marks"]):
+        for sub in mark.strip("{}").split(","):
+            found = re.fullmatch(r"\d?([tk])(?:([+-])(\w+))?", re.sub(r"\s", "", sub).replace("−", "-"))
+            if found:
+                letter, sign, by = found.groups()
+                if by and not by.isdigit():
+                    return letter, sign + by
+                return letter, int(f"{sign}{by}") if by else 0
+    return None
+
+
 def pdf_symbol(match):
     base = match["base"]
     name = "\\" + GREEK[base] if base in GREEK else base
