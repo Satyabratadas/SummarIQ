@@ -8,6 +8,8 @@ To see the table of an arXiv paper: python -m src.symbols 1711.05101
 import re
 from dataclasses import dataclass
 
+from src.passages import all_passages
+
 MAX_MEANINGS = 3
 MAX_QUOTE_CHARS = 300
 
@@ -76,7 +78,7 @@ def symbol_table(paper):
     `definitions` has the best one first and is empty when none was found.
     """
     found, in_rule = {}, {}
-    for passage in paper["passages"]:
+    for passage in all_passages(paper):
         text = passage["display"]
         mentions = _mentions(text)
         rule = "\\leftarrow" in text or "\\gets" in text or "←" in text
@@ -99,7 +101,7 @@ def symbol_table(paper):
                     entry.update(rank=rank, quote=_quote(text, *span), passage=passage["id"])
 
     # Single letters are too often plain text in a PDF to list them unexplained.
-    pdf = not any("$" in p["display"] for p in paper["passages"])
+    pdf = not any("$" in p["display"] for p in all_passages(paper))
     table = []
     for symbol, rule in in_rule.items():
         options = sorted(
@@ -125,7 +127,7 @@ def writes(paper, symbol):
         token = re.compile(rf"\\(?:var)?{letter[1:]}(?![a-zA-Z])")
     else:
         token = re.compile(rf"(?<![\\a-zA-Z]){letter}(?![a-zA-Z])")
-    for passage in paper["passages"]:
+    for passage in all_passages(paper):
         text = passage["display"]
         if "$" in text:
             if any(token.search(STYLE.sub("", m[0])) for m in MATH.finditer(text)):
@@ -149,7 +151,7 @@ def latex_symbol(match):
     subs = []
     for mark in re.findall(r"_\s*(\{[^{}]*\}|\\?\w)", marks):
         subs += [s.strip() for s in mark.strip("{}").split(",")]
-    subs = [s for s in subs if s and not TIME.fullmatch(s)]
+    subs = [re.sub(r"^(\d)t$", r"\1", s) for s in subs if s and not TIME.fullmatch(s)]
     accent = {"widehat": "hat", "widetilde": "tilde", "overline": "bar"}.get(
         match["accent"], match["accent"]
     )
@@ -193,12 +195,19 @@ def _mentions(text):
     return out
 
 
-def _latex_mention(span):
-    raw = STYLE.sub("", span[1] or span[2])
+def clean_math(raw):
+    """Math without fonts and with single symbols out of their braces."""
+    raw = STYLE.sub("", raw)
     while (flat := re.sub(r"(?<![_^a-zA-Z])\{\s*(\\?[a-zA-Z]+)\s*\}", r" \1 ", raw)) != raw:
         raw = flat
-    raw = re.sub(r"(\\(?:hat|widehat|tilde|widetilde|bar|overline))\s*\{\s*(\\?[a-zA-Z]+)\s*\}",
-                 r"\1 \2 ", raw).strip()
+    raw = re.sub(r"(\\(?:hat|widehat|tilde|widetilde|bar|overline))\s*"
+                 r"\{\s*(\\?[a-zA-Z]+)\s*((?:[_^]\s*(?:\{[^{}]*\}|\w)\s*)*)\}",
+                 r"\1 \2\3 ", raw)
+    return raw.strip()
+
+
+def _latex_mention(span):
+    raw = clean_math(span[1] or span[2])
     # Leave out words in formulas and the sets in "x \\in R^n".
     formula = re.sub(r"\\(?:text|operatorname)\s*\{[^}]*\}|\\in(?![a-zA-Z])[^,]*", " ", raw)
     used = tuple(dict.fromkeys(latex_symbol(m) for m in LATEX_SYMBOL.finditer(formula)))

@@ -10,12 +10,28 @@ MAX_CHARS = 1200
 
 def number_passages(paper):
     """Return [{id, section, page, text, display}], section 0 being the abstract."""
-    macros = paper.get("macros", {})
     abstract = paper.get("abstract_latex") or paper.get("abstract", "")
-    sections = [{"name": "Abstract", "latex": abstract}, *paper["sections"]]
+    return _number([{"name": "Abstract", "latex": abstract}, *paper["sections"]], paper)
 
+
+def number_appendix(paper):
+    """The passages after the references, with IDs that follow the main ones.
+
+    Summaries leave them out, but update rules are often written there.
+    """
+    return _number(
+        paper.get("appendix", []), paper, len(paper["passages"]), len(paper["sections"]) + 1,
+    )
+
+
+def all_passages(paper):
+    return paper["passages"] + paper.get("appendix_passages", [])
+
+
+def _number(sections, paper, used=0, first=0):
+    macros = paper.get("macros", {})
     passages = []
-    for index, section in enumerate(sections):
+    for index, section in enumerate(sections, first):
         for text, page in _split(section):
             shown = text
             if "latex" in section:
@@ -23,7 +39,7 @@ def number_passages(paper):
             if not re.search(r"\w{3}", shown):
                 continue  # only layout commands
             passages.append({
-                "id": len(passages) + 1,
+                "id": used + len(passages) + 1,
                 "section": index,
                 "section_name": section["name"],
                 "page": page,

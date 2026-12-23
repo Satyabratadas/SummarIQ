@@ -11,7 +11,8 @@ def paper(*texts):
 ADAM = paper(
     "Require: α: Stepsize Require: β1, β2 ∈ [0, 1): Exponential decay rates for the moment"
     " estimates Require: f (θ): Stochastic objective function with parameters θ"
-    " m0 ← 0 (Initialize 1st moment vector) θt ← θt−1 − α · mt/(√vt + ϵ)",
+    " m0 ← 0 (Initialize 1st moment vector) gt ← ∇θft(θt−1) (Get gradients)"
+    " mt ← β1 · mt−1 + (1 − β1) · gt (Update) θt ← θt−1 − α · mt/(√vt + ϵ)",
     "It holds when the coefficient β1,t decay exponentially with λ, that is close to 1.",
 )
 ADAMW = paper(
@@ -56,6 +57,22 @@ def test_other_direction():
     rows = match(ADAMW, ADAM)
     assert rows["\\lambda", "\\lambda"] == "different"
     assert rows["\\eta", None] == "gone"
+
+
+LION = paper(
+    "AdamW Optimizer given $\\beta_1$ $g_t \\leftarrow \\nabla f(\\theta_{t-1})$"
+    " $m_t \\leftarrow \\beta_1 m_{t-1} + (1 - \\beta_1)g_t$ return $\\theta_t$"
+    " Lion Optimizer (ours) given $\\beta_1$, $\\beta_2$ $g_t \\leftarrow \\nabla f(\\theta_{t-1})$"
+    " $c_t \\leftarrow \\beta_1 m_{t-1} + (1-\\beta_1)g_t$"
+    " $m_t \\leftarrow \\beta_2 m_{t-1} + (1 - \\beta_2)g_t$",
+)
+
+
+def test_equations_find_swapped_names():
+    rows = match(ADAM, LION)
+    assert rows["\\beta_1", "\\beta_2"] == "same"  # both are the decay rate of m
+    assert rows["\\beta_1", "\\beta_1"] == "different"
+    assert rows["m", "m"] == rows["g", "g"] == "same"
 
 
 def test_renamed_symbols():

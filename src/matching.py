@@ -6,13 +6,16 @@ Every pair gets one of these answers:
   new       defined in the second paper; symbol and meaning are nowhere in the first
   gone      the other way round
   not sure  a definition is missing or unclear
-No language model is used: two wordings are the same quantity only when both are
-in QUANTITIES below.
+A definition is a sentence, or an update equation of a known form. No language
+model is used: two wordings are the same quantity only when both are in
+QUANTITIES below.
 
 To compare two arXiv papers: python -m src.matching 1412.6980 1711.05101
 """
 import re
 
+from src.equations import equation_roles
+from src.passages import all_passages
 from src.symbols import load, symbol_table, writes
 
 SAME, DIFFERENT, NEW, GONE, NOT_SURE = "same", "different", "new", "gone", "not sure"
@@ -23,8 +26,8 @@ QUANTITIES = [(name, re.compile(pattern, re.I)) for name, pattern in (
     ("decay of another symbol", r"\bdecays? exponentially with\b"),
     ("weight decay", r"weight decay|\bL[\W_]{0,3}2\W{0,3}(?:regulari[sz]ation|coefficient|penalty)"),
     ("schedule multiplier", r"schedule multiplier"),
-    ("moment decay rate",
-     r"(?:exponential )?decay rates?\b|\bmomentum (?:factor|coefficient|parameter|constant)"),
+    ("first moment decay rate", r"\bmomentum (?:factor|coefficient|parameter|constant)"),
+    ("moment decay rate", r"\bdecay rates?\b"),
     ("infinity norm", r"infinity norm"),
     ("second moment",
      r"\b(?:second|2nd)(?:[- ]order)?(?: raw)? moment"
@@ -39,6 +42,20 @@ QUANTITIES = [(name, re.compile(pattern, re.I)) for name, pattern in (
     ("parameters", r"\bparameters?\b|\bweights\b"),
 )]
 PATTERNS = dict(QUANTITIES)
+# Known only from equations; the words are for finding traces of them.
+PATTERNS |= {name: re.compile(pattern, re.I) for name, pattern in (
+    ("second moment decay rate", r"\bdecay rates?\b"),
+    ("corrected first moment", r"\bbias"),
+    ("corrected second moment", r"\bbias"),
+    ("largest first moment", r"\bmaximum of"),
+    ("largest second moment", r"\bmaximum of"),
+    ("denominator constant", r"\bdenominator|numerical stability"),
+    ("mixing weight", r"\binterpolat|\bmix"),
+    ("mixed gradient", r"\binterpolat|\bmix"),
+)}
+EITHER_DECAY = "moment decay rate"  # does not say of which moment
+DECAYS = {EITHER_DECAY, "first moment decay rate", "second moment decay rate"}
+LONG_NAMES = 8  # these are looked for in the whole phrase
 # These words turn a known quantity into another one: "squared gradient".
 CHANGED = re.compile(
     r"\b(?:squared|adaptive|effective|ratio|corrected|variance|norm of|number of"
@@ -54,12 +71,12 @@ def quantity(meaning):
     if CHANGED.search(DETAIL.split(text)[0]):
         return None
     # Names such as "moving average of the gradient" include the detail.
-    for name, pattern in QUANTITIES[:7]:
+    for name, pattern in QUANTITIES[:LONG_NAMES]:
         if m := pattern.search(text):
             head = DETAIL.search(text)
             if not head or m.start() < head.start():
                 return name
-    names = [name for name, p in QUANTITIES[7:] if p.search(DETAIL.split(text)[0])]
+    names = [name for name, p in QUANTITIES[LONG_NAMES:] if p.search(DETAIL.split(text)[0])]
     return names[0] if len(names) == 1 else None
 
 
@@ -72,9 +89,10 @@ def match_symbols(first, second):
     a, b = _known(first), _known(second)
     rows, used_a, used_b = [], set(), set()
 
-    def add(status, x, y, reason, name=None):
+    def add(status, x, y, reason, *names):
         rows.append({
-            "status": status, "first": _side(a, x, name), "second": _side(b, y, name),
+            "status": status,
+            "first": _side(a, x, *names[:1]), "second": _side(b, y, *names[-1:]),
             "reason": reason,
         })
         used_a.add(x)
@@ -95,10 +113,10 @@ def match_symbols(first, second):
     # another one is reported here too, since that is easy to misread.
     for symbol in b:
         x, y = a.get(symbol), b[symbol]
-        if x and x["clear"] and y["clear"] and not set(x["quantities"]) & set(y["quantities"]):
+        if x and x["clear"] and y["clear"] and _disjoint(x["quantities"], y["quantities"]):
             names = next(iter(x["quantities"])), next(iter(y["quantities"]))
             add(DIFFERENT, symbol, symbol,
-                f"The {names[0]} in the first paper, the {names[1]} in the second.")
+                f"The {names[0]} in the first paper, the {names[1]} in the second.", *names)
     for symbol in b:
         if symbol not in used_b:
             twin = symbol if symbol in a and symbol not in used_a else None
@@ -109,6 +127,12 @@ def match_symbols(first, second):
             status, reason = _unmatched(a[symbol], symbol, None, second, "second")
             add(GONE if status == NEW else status, symbol, None, reason)
     return sorted(rows, key=lambda row: ORDER.index(row["status"]))
+
+
+def _disjoint(xs, ys):
+    if EITHER_DECAY in {*xs, *ys} and DECAYS & set(xs) and DECAYS & set(ys):
+        return False
+    return not set(xs) & set(ys)
 
 
 def _known(paper):
@@ -126,13 +150,24 @@ def _known(paper):
             # "different" needs the best definition to be one we understand.
             "clear": bool(definitions and quantity(definitions[0]["meaning"])),
         }
+    for symbol, (name, definition) in equation_roles(paper).items():
+        row = known.setdefault(symbol, {"definitions": [], "quantities": {}})
+        row["quantities"].setdefault(name, definition)
+        if name in DECAYS:
+            row["quantities"].pop(EITHER_DECAY, None)
+        row["definitions"] = row["definitions"] or [definition]
+        row["in_rule"] = row["clear"] = True
+        row["role"] = name
     return known
 
 
 def _having(known, name):
     """The symbols for a quantity; those of the update rule go before side remarks."""
     symbols = [symbol for symbol, row in known.items() if name in row["quantities"]]
-    return [symbol for symbol in symbols if known[symbol]["in_rule"]] or symbols
+    return (
+        [symbol for symbol in symbols if known[symbol].get("role") == name]
+        or [symbol for symbol in symbols if known[symbol]["in_rule"]] or symbols
+    )
 
 
 def _side(known, symbol, name=None):
@@ -146,17 +181,17 @@ def _side(known, symbol, name=None):
 def _unmatched(row, symbol, twin, other, which):
     """(status, reason) of a symbol without a partner in the `other` paper."""
     if not row["definitions"]:
-        return NOT_SURE, "No sentence defines it."
+        return NOT_SURE, "Nothing in the paper defines it."
     if twin:
         return NOT_SURE, (
             "The two meanings could not be compared." if twin["definitions"]
-            else f"No sentence in the {which} paper defines it."
+            else f"Nothing in the {which} paper defines it."
         )
     if not row["clear"]:
         return NOT_SURE, "Its meaning is not one of the known quantities."
     if writes(other, symbol):
         return NOT_SURE, f"The {which} paper uses it without a definition."
-    text = " ".join(p["display"] for p in other["passages"])
+    text = " ".join(p["display"] for p in all_passages(other))
     if any(PATTERNS[name].search(text) for name in row["quantities"]):
         return NOT_SURE, f"The {which} paper mentions this quantity, but no symbol was matched."
     return NEW, f"Neither the symbol nor its meaning was found in the {which} paper."
