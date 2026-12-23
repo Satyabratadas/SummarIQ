@@ -9,6 +9,7 @@ This project includes:
 -  **arXiv, PDF and LaTeX input, with OCR for scanned pages**
 -  **Summaries from any OpenAI-compatible LLM**, with T5-small kept as a baseline
 -  **Click to verify:** every sentence opens to the passage it came from
+-  **Compare equations:** how the update rule changed between two optimizer papers, with the evidence for each match
 -  **Equation extraction, rendered in the browser**
 -  **FastAPI backend**
 -  **Gradio UI**
@@ -35,6 +36,11 @@ Watch the system in action:
 │   ├── extractor/             PDF (text + OCR) and LaTeX, with macro expansion
 │   ├── models/                LLM backend and the T5 baseline
 │   ├── passages.py            numbered passages and the check on each statement
+│   ├── symbols.py, equations.py, matching.py
+│   │                          what each symbol means, and which ones match in two papers
+│   ├── algebra.py, equation_diff.py, number_check.py
+│   │                          what changed between two update rules
+│   ├── parsing.py             reads papers in a separate process, with a time limit
 │   ├── storage.py             SQLite: finished summaries, daily limit, feedback
 │   └── summarizer_kaggle.py   model server, run on a GPU machine
 ├── deployment                 Dockerfile, docker-compose.yml, Gradio UI
@@ -101,14 +107,15 @@ This check is simple. A sentence without a warning can still be wrong, so read t
 git clone https://github.com/yourusername/SummarIQ.git
 cd SummarIQ
 ```
-### 2.Create a virtual environment
+### 2. Create a conda environment
 ```
-python3 -m venv venv
-source venv/bin/activate
+conda create -n summariq python=3.11
+conda activate summariq
 ```
+Run `conda activate summariq` again in every new terminal before you use the commands below. To install conda, see the [conda guide](https://docs.conda.io/projects/conda/en/stable/user-guide/install/index.html).
 
 ### 3. Install dependencies
-Python 3.11 or newer is required.
+In the active `summariq` environment:
 ```
 pip install -r requirements-dev.txt
 ```
@@ -136,26 +143,32 @@ This starts:
 - **Grafana** → http://localhost:3000
 
 ## Run Locally (without Docker)
+Use two terminals, both in the project folder.
 ### Start FastAPI server
 ```
-uvicorn src.app:app --reload --port 8000
+conda activate summariq
+python -m uvicorn src.app:app --reload --port 8000
 ```
-## Start Gradio UI
+### Start Gradio UI
 ```
-python deployment/gradio_app.py
+conda activate summariq
+python -m deployment.gradio_app
 ```
+Then open http://localhost:7860. The "Compare equations" tab works without a model or an API key.
 
 ## API Usage
 ```
 curl -H 'Content-Type: application/json' -d '{"paper": "1706.03762"}' http://localhost:8000/summarize-arxiv
+curl -H 'Content-Type: application/json' -d '{"first": "1412.6980", "second": "1711.05101"}' http://localhost:8000/compare-arxiv
 curl -F "file=@paper.pdf" http://localhost:8000/summarize
 ```
 Interactive documentation is at http://localhost:8000/docs.
 
 ## Tests
 ```
-pytest
-ruff check .
+conda activate summariq
+python -m pytest
+python -m ruff check .
 ```
 
 ## Monitoring (Prometheus + Grafana)

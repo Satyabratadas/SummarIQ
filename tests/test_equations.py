@@ -66,3 +66,13 @@ def test_contradicting_equations_say_nothing():
     first, second = (rf"${x}_t = \beta {x}_{{t-1}} + (1 - \beta) g_t{p}$" for x, p in (("m", ""), ("v", "^2")))
     found = roles(G + first + " " + second)
     assert "\\beta" not in found and found["m"] == "first moment"
+
+
+def test_average_of_the_distance_to_the_average():
+    mean = r"$m_t = \beta m_{t-1} + (1 - \beta) g_t$ "
+    for end in ("(g_t - m_t)^2$", r"{\color{blue}(g_t {-} m_t)^2 + \epsilon}$", r"(g_t - m_t)^2 + \epsilon$"):
+        rule = r"$s_t = \gamma s_{t-1} + (1 - \gamma) " + end + r" $\hat{s}_t = s_t / (1 - \gamma^t)$"
+        found = roles(G + mean + rule)
+        assert found["s"] == "gradient variance"
+        assert found["\\hat{s}"] == "corrected gradient variance"
+        assert "s" not in roles(G + rule)  # what m is, is not known

@@ -1,11 +1,13 @@
 """Fetch a paper from arXiv: metadata plus LaTeX source, or the PDF without it."""
 import gzip
 import io
+import itertools
 import re
 import tarfile
 import threading
 import time
 import xml.etree.ElementTree as ET
+import zlib
 from dataclasses import dataclass
 
 import requests
@@ -15,7 +17,11 @@ from src import config
 BASE = "https://export.arxiv.org"
 HEADERS = {"User-Agent": "SummarIQ/1.0"}
 MIN_INTERVAL = 3.0  # arXiv asks for at most one request every three seconds
-MAX_UNPACKED = 50 * 1024 * 1024
+# Sources are mostly figures, which are skipped while reading and never stored.
+MAX_SOURCE = 100 * 1024 * 1024
+MAX_UNPACKED = 150 * 1024 * 1024
+MAX_TEXT = 50 * 1024 * 1024
+MAX_SECONDS = 60  # for one download
 SOURCE_TYPES = (".tex", ".sty", ".cls")
 ATOM = {"a": "http://www.w3.org/2005/Atom"}
 
@@ -32,6 +38,33 @@ _last_request = 0.0
 
 class ArxivError(ValueError):
     """The paper cannot be fetched; the message is safe to show to the user."""
+
+
+class TooLarge(Exception):
+    pass
+
+
+class _Limited(io.RawIOBase):
+    """Read `chunks` like a file, up to a size and a time."""
+
+    def __init__(self, chunks, size):
+        self._chunks, self._left, self._rest = iter(chunks), size, b""
+        self._end = time.monotonic() + MAX_SECONDS
+
+    def readable(self):
+        return True
+
+    def readinto(self, buffer):
+        if not self._rest:
+            self._rest = next(self._chunks, b"")
+            self._left -= len(self._rest)
+            if self._left < 0:
+                raise TooLarge
+            if time.monotonic() > self._end:
+                raise requests.Timeout("The download takes too long.")
+        size = min(len(buffer), len(self._rest))
+        buffer[:size], self._rest = self._rest[:size], self._rest[size:]
+        return size
 
 
 @dataclass
@@ -53,10 +86,10 @@ def parse_id(text):
     return match[1] + (match[2] or "").lower()
 
 
-def _get(url, **params):
-    """Return the body, or None for 404. One request at a time, spaced out."""
+def _get(url, limit=None, read=io.BufferedReader.read, **params):
+    """Return read(body), or None for 404. One request at a time, spaced out."""
     global _last_request
-    limit = config.MAX_UPLOAD_MB * 1024 * 1024
+    limit = limit or config.MAX_UPLOAD_MB * 1024 * 1024
     with _lock:
         time.sleep(max(0.0, _last_request + MIN_INTERVAL - time.monotonic()))
         try:
@@ -66,14 +99,11 @@ def _get(url, **params):
                 if res.status_code == 404:
                     return None
                 res.raise_for_status()
-                data = b""
-                for chunk in res.iter_content(65536):
-                    data += chunk
-                    if len(data) > limit:
-                        raise ArxivError(
-                            f"This paper is larger than {config.MAX_UPLOAD_MB} MB."
-                        )
-                return data
+                return read(io.BufferedReader(_Limited(res.iter_content(65536), limit)))
+        except TooLarge as e:
+            raise ArxivError(
+                f"This paper is larger than {limit // 1024 // 1024} MB."
+            ) from e
         except requests.RequestException as e:
             raise ArxivError("arXiv is not responding. Please try again.") from e
         finally:
@@ -102,9 +132,8 @@ def fetch_metadata(arxiv_id):
 
 
 def fetch_source(arxiv_id):
-    """Return {path: text}, or None when only a PDF exists."""
-    data = _get(f"{BASE}/e-print/{arxiv_id}")
-    return unpack(data) if data else None
+    """Return {path: text}, or None when there is no usable source, only a PDF."""
+    return _get(f"{BASE}/e-print/{arxiv_id}", limit=MAX_SOURCE, read=unpack)
 
 
 def fetch_pdf(arxiv_id):
@@ -114,33 +143,49 @@ def fetch_pdf(arxiv_id):
     return data
 
 
-def unpack(data):
-    """Read an e-print in memory: a PDF, a gzipped .tex file or a gzipped tar."""
-    if data.startswith(b"%PDF"):
-        return None
-    if data.startswith(b"\x1f\x8b"):
-        try:
-            with gzip.GzipFile(fileobj=io.BytesIO(data)) as f:
-                data = f.read(MAX_UNPACKED + 1)
-        except (OSError, EOFError) as e:
-            raise ArxivError("The source of this paper is damaged.") from e
-        if len(data) > MAX_UNPACKED:
-            return None
+def unpack(stream):
+    """Read an e-print as it arrives: a PDF, a gzipped .tex file or a gzipped tar."""
     try:
-        with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as tar:
-            files, size = {}, 0
-            for m in tar:
-                # Sparse files can claim gigabytes while storing a few bytes.
-                if (not m.isfile() or m.issparse()
-                        or not m.name.lower().endswith(SOURCE_TYPES)):
-                    continue
-                size += m.size
-                if size > MAX_UNPACKED:
-                    return None
-                files[m.name] = _decode(tar.extractfile(m).read())
-    except tarfile.TarError:
-        files = {"main.tex": _decode(data)}
+        if stream.peek(4).startswith(b"\x1f\x8b"):
+            unzipped = gzip.GzipFile(fileobj=stream)
+            chunks = iter(lambda: unzipped.read(65536), b"")
+            stream = io.BufferedReader(_Limited(chunks, MAX_UNPACKED))
+        if stream.peek(4).startswith(b"%PDF"):
+            return None
+        files = _text_files(stream)
+    except (TooLarge, tarfile.TarError):
+        return None
+    except requests.RequestException:  # also an OSError, but not the file's fault
+        raise
+    except (OSError, EOFError, zlib.error) as e:
+        raise ArxivError("The source of this paper is damaged.") from e
     return files if any("\\begin{document}" in t for t in files.values()) else None
+
+
+def _text_files(stream):
+    head = stream.read(tarfile.BLOCKSIZE)
+    rest = iter(lambda: stream.read(65536), b"")
+    whole = io.BufferedReader(_Limited(itertools.chain([head], rest), MAX_UNPACKED))
+    try:
+        tarfile.TarInfo.frombuf(head, "utf-8", "surrogateescape")
+    except tarfile.HeaderError:  # a single file
+        data = whole.read(MAX_TEXT + 1)
+        if len(data) > MAX_TEXT:
+            raise TooLarge from None
+        return {"main.tex": _decode(data)}
+
+    files, size = {}, 0
+    with tarfile.open(fileobj=whole, mode="r|") as tar:
+        for m in tar:
+            # Sparse files can claim gigabytes while storing a few bytes.
+            if (not m.isfile() or m.issparse()
+                    or not m.name.lower().endswith(SOURCE_TYPES)):
+                continue
+            size += m.size
+            if size > MAX_TEXT:
+                raise TooLarge
+            files[m.name] = _decode(tar.extractfile(m).read())
+    return files
 
 
 def _decode(data):

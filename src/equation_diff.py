@@ -23,6 +23,9 @@ from src.passages import all_passages
 from src.symbols import LATEX_SYMBOL, MATH, TIME, clean_math, latex_symbol, load
 
 CHANGED, ADDED, REMOVED = "changed", "added", "removed"
+# A product over a set has no index: it is a projection, usually written \Pi.
+PROJECTION = re.compile(r"\\prod(?=\s*_\s*\{?\s*\\mathcal)")
+CAPTION = 60  # characters after an algorithm in which its caption starts
 STEP = re.compile(r"<(\d+)>=(?!=)([^=;]+)")
 
 
@@ -107,16 +110,27 @@ def update_rule(paper):
     own = own_passages(every)
     # Appendices hold variants of the algorithm; look there last.
     main = [] if own is not every else paper.get("update_passages") or paper["passages"]
-    return _main_block(main) or _main_block(own)
+    names = _title_names(paper.get("title") or "")
+    return _main_block(main, names) or _main_block(own, names)
 
 
-def _main_block(passages):
+def _title_names(title):
+    """Words of a title that can name a method: "Adam: …", "The AdaBelief Optimizer"."""
+    before, colon, _ = title.partition(":")
+    names = set(re.findall(r"\w+[A-Z]\w*", title))
+    if colon and len(before.split()) <= 3:
+        names |= set(re.findall(r"\w{3,}", before))
+    return names
+
+
+def _main_block(passages, names):
     blocks = []
     for index, passage in enumerate(passages):
         for match in MATH.finditer(passage["display"]):
             if len(match[0]) > MAX_CHARS:
                 continue
-            text, symbols = canonical(match[1] or match[2])
+            latex = PROJECTION.sub(r"\\Pi", match[1] or match[2])
+            text, symbols = canonical(latex)
             step = STEP.fullmatch(text.rstrip(".,;"))
             if text[:1] in "+-" and blocks and blocks[-1] and blocks[-1][-1]["index"] == index:
                 blocks[-1][-1]["skipped"].append(match[0])
@@ -125,16 +139,18 @@ def _main_block(passages):
             step = {
                 "symbol": symbols[int(step[1])], "right": step[2], "symbols": symbols,
                 "text": text, "gradient": bool(GRADIENT.search(text)),
-                "latex": match[1] or match[2], "quote": match[0], "passage": passage["id"],
+                "latex": latex, "written": match[1] or match[2], "quote": match[0], "passage": passage["id"],
                 "index": index, "skipped": [],
+                "after": passage["display"][match.end():match.end() + CAPTION].split("$")[0],
             }
             if step["gradient"]:
                 blocks.append([])
             if blocks and _continues(blocks[-1], step):
                 blocks[-1].append(step)
-    # The algorithm is the block that computes most things from the gradient.
-    best = max(blocks, key=lambda b: len({s["symbol"] for s in b}), default=[])
-    if len(best) < 2 or not any(_updates_itself(s) for s in best):
+    best = _own_block([
+        b for b in blocks if len(b) > 1 and any(_updates_itself(s) for s in b)
+    ], names)
+    if not best:
         return None
     # LAMB writes the corrected value over the old one, "m = m/(1 − β^t)". From
     # there on, its m is what other papers call m̂.
@@ -145,6 +161,21 @@ def _main_block(passages):
             hats[step["symbol"]] = f"\\hat{{{step['symbol']}}}"
             step["corrects"] = step["symbol"]
     return best
+
+
+def _own_block(blocks, names):
+    """The paper's own algorithm, or None when that is not clear."""
+    # The algorithm of a baseline can stand next to it, so the captions decide:
+    # "Adam Optimizer", "AdaBelief Optimizer".
+    captions = [names & set(re.findall(r"\w+", b[-1]["after"])) for b in blocks]
+    shared = set.intersection(*captions) if captions else set()
+    blocks = [b for b, c in zip(blocks, captions, strict=True) if c - shared] or blocks
+    # Then it is the one that computes most things from the gradient.
+    sizes = [len({s["symbol"] for s in b}) for b in blocks]
+    largest = [b for b, size in zip(blocks, sizes, strict=True) if size == max(sizes)]
+    if len({tuple((s["symbol"], s["right"]) for s in b) for b in largest}) > 1:
+        return None
+    return largest[0] if largest else None
 
 
 def _continues(block, step):
@@ -224,7 +255,7 @@ def _rewrite(step, names, clashing=()):
         symbol = hat(symbol)
     return {
         **step, "symbol": symbol, "symbols": symbols,
-        "value": value, "original": step["latex"], "latex": latex,
+        "value": value, "original": step["written"], "latex": latex,
     }
 
 
