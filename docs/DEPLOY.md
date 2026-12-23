@@ -24,7 +24,7 @@ You need a Google account with billing turned on.
 2. Under Billing, add a budget with an e-mail alert, for example at 1 dollar. **An alert does not
    stop the costs.** To stop them, delete the service.
 3. Open Cloud Run and create a service that deploys from a GitHub repository. Choose
-   `SummarIQ`, the branch `^master$`, the build type Dockerfile and the source location `/Dockerfile`.
+   `SummarIQ`, the branch `^main$`, the build type Dockerfile and the source location `/Dockerfile`.
 4. Settings of the service:
 
    | Setting | Value | Why |
