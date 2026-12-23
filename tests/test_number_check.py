@@ -40,7 +40,9 @@ def test_small_mistakes_are_noticed(old, new):
     r"$\theta_t = \theta_{t-1} - \alpha \phi(m_t)$",  # what is phi?
     r"$\theta_t = \theta_{t-1} - \alpha \sum_i m_{t,i}$",  # not readable
     r"$\theta_t = \theta_{t-1} - \alpha m_t$ $\theta_t = \theta_{t-1} - m_t$",  # which one?
-    r"$\theta_t = \theta_{t-1} - \alpha m_t / \kappa$",  # is it the same kappa?
+    r"$\theta_t = \theta_{t-1} - \alpha m_t^q$",  # a power or an index?
+    r"$\theta_t = \theta_0 - \alpha m_t + 0 \theta_{t-1}$",  # needs the first value
+    r"$\theta_t = \theta_{t-1} - \alpha u_t$ $u_t = m_t / 2$",  # u is computed too late
 ])
 def test_open_questions_are_not_computed(step):
     assert result(START + step, START + step)[0] == "not computed"
@@ -76,3 +78,49 @@ def test_steps_after_the_update_use_the_old_average():
     )
     assert result(late, late) == ("equal", {})
     assert result(late, START + SECOND + r"$\theta_t = \theta_{t-1} - \alpha m_t$")[0] == "different"
+
+
+STEP = r"\theta_t = \theta_{t-1} - \alpha \hat{m}_t / (\sqrt{\hat{v}_t} + \epsilon)"
+
+
+def test_what_is_assumed_is_said():
+    step = START + r"$\theta_t = \theta_{t-1} - \alpha m_t / \kappa$"
+    found = diff(paper(step), paper(step))["check"]
+    assert found["status"] == "equal" and found["assumed"] == ["\\kappa"]
+    found = diff(paper(ADAM), paper(ADAM))["check"]
+    assert found["status"] == "equal" and not found["assumed"] and not found["projection"]
+
+
+def test_projection():
+    projected = ADAM.replace(STEP, STEP.replace("= ", r"= \Pi_{F}(") + ")")
+    found = diff(paper(ADAM), paper(projected))["check"]
+    assert found["status"] == "equal" and found["projection"]
+
+
+def test_padam_becomes_amsgrad():
+    """Derived by hand: v^p is √v for p = 1/2."""
+    root = START + SECOND + r"$\theta_t = \theta_{t-1} - \alpha m_t / \sqrt{v_t}$"
+    power = root.replace(r"\sqrt{v_t}", "v_t^p")
+    assert result(root, power) == result(power, root) == ("equal when", {"p": "1/2"})
+
+
+def test_adamod_becomes_adam():
+    """Derived by hand: with β3 = 0, s is the step size itself, and so is the minimum."""
+    adamod = ADAM.replace(f"${STEP}$", (
+        r"$\eta_t = \alpha / (\sqrt{\hat{v}_t} + \epsilon)$ $s_t = \beta_3 s_{t-1} + (1-\beta_3) \eta_t$ "
+        r"$\hat{\eta}_t = \min(\eta_t, s_t)$ $\theta_t = \theta_{t-1} - \hat{\eta}_t \hat{m}_t$"
+    ))
+    assert adamod != ADAM and result(ADAM, adamod) == ("equal when", {"\\beta_3": 0})
+
+
+def test_other_names_for_the_same_thing():
+    """κ in one paper can be 1 − ρ of the other: then the rules are not called different."""
+    one = START + r"$\theta_t = \theta_{t-1} - \alpha \kappa m_t$"
+    assert result(one, one.replace(r"\kappa", r"\zeta")) == ("equal when", {"\\zeta": "\\kappa"})
+    assert result(one, one.replace(r"\kappa", r"(1-\zeta)")) == ("equal when", {"\\zeta": "1 - \\kappa"})
+
+
+def test_no_agreement_by_standing_still():
+    one = START + r"$\theta_t = \theta_{t-1} - \kappa m_t$"
+    other = START + r"$\theta_t = \theta_{t-1} - \zeta m_t^2$"
+    assert result(one, other) == ("different", {})

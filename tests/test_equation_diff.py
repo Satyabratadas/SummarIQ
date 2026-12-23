@@ -410,3 +410,21 @@ def test_parameters_are_matched_by_their_update():  # D-Adaptation
     text = "exponential moving average parameters $\\beta_1$ " + START + STEP
     _, rows = matched(text, text.replace("\\theta", "x"))
     assert ("\\theta", "x") in rows and ("\\theta", "\\beta_1") not in rows
+
+
+@pytest.mark.parametrize("latex, shown", [
+    (r"x = \frac{1}{\sqrt[3]{v} + b}", r"\frac{1}{b + \sqrt[3]{v}}"),
+    (r"x = b ||g||^2 + 1", r"1 + b {\|g\|}^{2}"),
+    (r"x = \Pi_{\mathcal{F}}[g]", r"\Pi\left(g\right)"),
+    (r"x = a \|g\| b \|v\|", r"a b \|g\| \|v\|"),
+])
+def test_roots_and_norms(latex, shown):
+    text, symbols = canonical(latex)
+    read = algebra.sum_latex(algebra.parse(text.split("=", 1)[1], symbols))
+    assert sorted(read.split()) == sorted(shown.split())
+
+
+def test_first_value_is_not_the_last():
+    text = r"$g_t = \nabla f(x_t)$ $z_t = x_0 - \alpha g_t$ $x_{t+1} = (1-c) x_t + c z_t$"
+    step = next(s for s in update_rule(paper(text)) if s["symbol"] == "z")
+    assert "{x}_{0}" in step["symbols"] and "x" not in step["symbols"]

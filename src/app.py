@@ -172,7 +172,7 @@ class CompareRequest(BaseModel):
 
 
 # Part of the cache key: raise it when a change should refresh old comparisons.
-COMPARE_VERSION = "7"
+COMPARE_VERSION = "8"
 COMPARE_TIMEOUT = 30
 
 

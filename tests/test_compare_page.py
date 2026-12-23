@@ -94,7 +94,7 @@ def test_page_says_what_is_not_proven():
     unclear = paper(start + r"$\theta_t = \theta_{t-1} - \alpha g_t / \kappa$", "A")
     text = page(unclear, unclear)
     assert "Nothing proves that these mean the same in both papers: $\\kappa$." in text
-    assert "Not checked with numbers" in text
+    assert "only if $\\kappa$ means the same in both papers, which nothing proves" in text
 
 
 def test_formulas_cannot_break_out():
