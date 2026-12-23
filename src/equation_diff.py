@@ -15,6 +15,7 @@ from src.equations import (
     PARAMETERS,
     canonical,
     equation_roles,
+    lines,
     own_passages,
 )
 from src.matching import DIFFERENT, NOT_SURE, SAME, match_symbols
@@ -64,7 +65,8 @@ def diff(first, second):
     if not a or not b:
         return None
     in_rules = [{s for step in steps for s in step["symbols"]} for steps in (a, b)]
-    rows = [_computed_or_given(row, a, b) for row in match_symbols(first, second, in_rules)]
+    rows = match_symbols(first, second, in_rules, (_as_passages(a), _as_passages(b)))
+    rows = _match_parameters([_computed_or_given(row, a, b) for row in rows], a, b)
     hats = _clashing_hats(first, second, a, b)
     rows, alike = _match_by_equation(rows, a, b, hats)
     names, unsure = _common_names(rows, a, b, alike)
@@ -180,6 +182,24 @@ def _doubt_missing(steps):
                     step["status"] = NOT_SURE
 
 
+def _as_passages(steps):
+    return [{"id": step["passage"], "display": step["quote"]} for step in steps]
+
+
+def _match_parameters(rows, a, b):
+    """What both rules update from its last value are the parameters, whatever the text says."""
+    updated = [
+        {s["symbol"]: s for s in steps if s["right"] and _updates_parameters(s)} for steps in (a, b)
+    ]
+    if len(updated[0]) != 1 or len(updated[1]) != 1:
+        return rows
+    (x, first), (y, second) = (next(iter(u.items())) for u in updated)
+    if any(r["status"] == SAME and (r["first"]["symbol"] == x or r["second"]["symbol"] == y) for r in rows):
+        return rows
+    rows = [r for r in rows if r["status"] != DIFFERENT or not x == y == r["first"]["symbol"]]
+    return _with_match(rows, x, y, first, second, "Both papers update it from its last value.")
+
+
 def _computed_or_given(row, a, b):
     """What one paper computes in its rule is not what the other takes as given.
 
@@ -213,31 +233,44 @@ def _title_names(title):
 
 
 def _main_block(passages, names):
-    blocks = []
+    blocks, last = [], None
     for index, passage in enumerate(passages):
         for match in MATH.finditer(passage["display"]):
             if len(match[0]) > MAX_CHARS:
                 continue
-            latex = PROJECTION.sub(r"\\Pi", match[1] or match[2])
-            text, symbols = canonical(latex)
-            step = STEP.fullmatch(text.rstrip(".,;")) or UNREAD.match(text)
-            if text[:1] in "+-" and blocks and blocks[-1] and blocks[-1][-1]["index"] == index:
-                blocks[-1][-1]["skipped"].append(match[0])
-            if not step:
-                continue
-            step = {
-                "symbol": symbols[int(step[1])], "right": step[2] or "", "symbols": symbols,
-                "text": text, "gradient": bool(GRADIENT.search(text)),
-                "latex": latex, "written": match[1] or match[2], "quote": match[0], "passage": passage["id"],
-                "index": index, "skipped": [],
-                "after": passage["display"][match.end():match.end() + CAPTION].split("$")[0],
-            }
-            if step["gradient"]:
-                blocks.append([])
-            if blocks and _continues(blocks[-1], step):
-                blocks[-1].append(step)
+            for written in lines(match[1] or match[2]):
+                latex = PROJECTION.sub(r"\\Pi", written)
+                text, symbols = canonical(latex)
+                step = STEP.fullmatch(text.rstrip(".,;")) or UNREAD.match(text)
+                if text[:1] in "+-" and blocks and blocks[-1] and blocks[-1][-1]["index"] == index:
+                    blocks[-1][-1]["skipped"].append(match[0])
+                if not step:
+                    continue
+                step = {
+                    "symbol": symbols[int(step[1])], "right": step[2] or "", "symbols": symbols,
+                    "text": text, "gradient": bool(GRADIENT.search(text)),
+                    "latex": latex, "written": written, "quote": match[0], "passage": passage["id"],
+                    "index": index, "skipped": [],
+                    "after": passage["display"][match.end():match.end() + CAPTION].split("$")[0],
+                }
+                if step["gradient"]:
+                    # Schedule-Free: "y = (1 − β)z + βx" comes before "g = ∇f(y)".
+                    at = set(step["symbols"]) - {step["symbol"]}
+                    before = last if last and last["index"] == index and last["symbol"] in at else None
+                    if before and (last["gradient"] or not last["right"] or _updates_itself(last)):
+                        before = None  # the end of the algorithm above
+                    blocks.append([before] if before else [])
+                    # "Shampoo [citation] introduces …": not the paper's own.
+                    if "[citation]" in passage["display"][:match.start()]:
+                        blocks[-1].append({**step, "cited": True})
+                        last = step
+                        continue
+                last = step
+                if blocks and _continues(blocks[-1], step):
+                    blocks[-1].append(step)
     best = _own_block([
-        b for b in blocks if len(b) > 1 and any(_updates_parameters(s) for s in b)
+        b for b in blocks
+        if len(b) > 1 and _has_update(b) and not any(step.get("cited") for step in b)
     ], names)
     if not best:
         return None
@@ -323,30 +356,55 @@ def _own_block(blocks, names):
 
 
 def _continues(block, step):
-    if step["symbol"] == "t" or re.fullmatch(r"[\d.^{}\-]+", step["right"]):
+    if step["symbol"] == "t" or re.fullmatch(r"[\d.^{}\-e]+", step["right"]):
         return False  # "t = t + 1", starting values and constants such as 10^{-8}
     if not block:
         return True
     if step["index"] == block[-1]["index"]:
         return True
     # An algorithm can go on in the next passage until the parameters change.
-    done = any(_updates_parameters(s) for s in block)
+    done = _has_update(block)
     return step["index"] == block[-1]["index"] + 1 and not done
 
 
 def _updates_itself(step):
-    return step["symbol"] in [step["symbols"][int(n)] for n in re.findall(r"<(\d+)>", step["right"])]
+    return _uses(step["symbol"], step["right"], step["symbols"])
+
+
+def _uses(symbol, right, symbols):
+    return symbol in [symbols[int(n)] for n in re.findall(r"<(\d+)>", right)]
+
+
+def _has_update(block):
+    """Whether the block updates what its gradient is taken at, "θ" in "∇f(θ)"."""
+    at = {s for step in block if step["gradient"] for s in step["symbols"]} & PARAMETERS
+    parameters = at or PARAMETERS
+    if any(step["symbol"] in parameters and _updates_parameters(step) for step in block):
+        return True
+    # NosAdam: "x̂ = x − α m/√V" and then "x = P(x̂)".
+    between = {
+        step["symbol"] for step in block
+        if step["right"] and any(_updates_from_last(step, x) for x in parameters)
+    }
+    return any(
+        step["symbol"] in parameters
+        and any(_updates_from_last(step, s) for s in between if s == _with_hat(step["symbol"]))
+        for step in block
+    )
 
 
 def _updates_parameters(step):
     if step["symbol"] not in PARAMETERS:
         return False
-    if not step["right"]:
-        return True
+    return not step["right"] or _updates_from_last(step, step["symbol"])
+
+
+def _updates_from_last(step, symbol):
+    """Whether a step uses `symbol`, and not only its first value."""
     # "θ = u + θ_0" starts from the first value; it does not update the last one.
     text, symbols = canonical(START_VALUE.sub(r"\\start ", step["latex"]))
     match = STEP.fullmatch(text.rstrip(".,;"))
-    return bool(match) and _updates_itself({**step, "right": match[2], "symbols": symbols})
+    return bool(match) and _uses(symbol, match[2], symbols)
 
 
 def _match_by_equation(rows, a, b, hats):
@@ -428,7 +486,7 @@ def _content(step):
     return re.sub(r"<(\d+)>", lambda m: step["symbols"][int(m[1])], step["text"])
 
 
-def _with_match(rows, x, y, first, second):
+def _with_match(rows, x, y, first, second, reason="Both papers compute it with the same equation."):
     """The rows with x and y as the same symbol, on the evidence of their equations."""
     kept = []
     for row in rows:
@@ -443,7 +501,7 @@ def _with_match(rows, x, y, first, second):
     meaning = "computed in the update rule"
     last = max((i for i, row in enumerate(kept) if row["status"] == SAME), default=-1)
     kept.insert(last + 1, {
-        "status": SAME, "reason": "Both papers compute it with the same equation.",
+        "status": SAME, "reason": reason,
         "first": {"symbol": x, "meaning": meaning, "quote": first["quote"], "passage": first["passage"]},
         "second": {"symbol": y, "meaning": meaning, "quote": second["quote"], "passage": second["passage"]},
     })

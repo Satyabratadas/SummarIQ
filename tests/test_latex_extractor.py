@@ -127,6 +127,13 @@ def test_wrapped_pdf_is_refused():
         merge_project(files)
 
 
+def test_renamed_commands():  # Shampoo
+    macros = read_macros(r"\let\oldnabla\nabla \renewcommand{\nabla}{\oldnabla\mkern-1mu}")
+    assert expand(r"\nabla f + \oldnabla g", macros) == r"\nabla f + \nabla g"
+    swap = read_macros(r"\let\temp\phi \let\phi\varphi \let\varphi\temp")
+    assert expand(r"\phi", swap) == r"\phi"
+
+
 def test_accent_on_a_styled_letter():
     assert readable(r"$\hat\mathbf{v} = \hat{v} + x$") == r"$\hat{\mathbf{v}} = \hat{v} + x$"
 

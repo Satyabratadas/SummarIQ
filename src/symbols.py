@@ -44,7 +44,7 @@ TIME = re.compile(r"\s*(?:[tkTnij]|0)?(?:\s*[=+\-−:].*)?\s*")
 # Words that can end the name of a quantity: "learning rate", "moment vector".
 HEADS = (
     "average|averages|bias|coefficient|constant|covariance|decay|dimension|estimate|"
-    "factor|function|functions|gradient|gradients|learning rate|loss|matrix|mean|moment|"
+    "factor|function|functions|gradient|gradients|learning rate|loss|LR|matrix|mean|moment|"
     "momentum|multiplier|norm|number|objective|optimizer|parameter|parameters|rate|rates|"
     "scale|schedule|size|step|stepsize|temperature|term|threshold|timestep|variance|"
     "vector|vectors|weights"
@@ -260,6 +260,13 @@ SETTING = re.compile(r"[^.;]{0,80} (?:is|are) set to ")
 RATE = re.compile(r"(?:decay|decays|grow|grows)(?: exponentially)? with $")
 
 
+# "the second moments of the gradient $v_t$" is not about the gradient itself.
+OF_GRADIENT = re.compile(
+    r"\b((?:(?:first|second|1st|2nd)(?:[- ]order)? moments?|(?:moving )?averages?|variances?)"
+    r" of (?:the )?(?:squared )?gradients?)\s*$", re.I,
+)
+
+
 def _definitions(text, mentions):
     """Yield (rank, mention, meaning, (start, end) of the evidence)."""
     for i, mention in enumerate(mentions):
@@ -320,6 +327,8 @@ def _name_before(before):
         return None
     if not re.fullmatch(HEADS, words[-1], re.I):
         return None
+    if m := OF_GRADIENT.search(before):
+        return m[1]
     name = []
     for word in reversed(words[-8:]):
         plain = word.lower()

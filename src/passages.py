@@ -4,6 +4,7 @@ import re
 from src.extractor.latex_extractor import readable
 from src.extractor.latex_macros import expand
 
+FORMULA = re.compile(r"(\$\$.+?\$\$|(?<!\\)\$(?:\\.|[^$\\])+\$)", re.S)
 MIN_CHARS = 200
 MAX_CHARS = 1200
 
@@ -54,7 +55,7 @@ def _number(sections, paper, used=0, first=0):
         for text, page in _split(section):
             shown = text
             if "latex" in section:
-                shown = readable(expand(text, macros))
+                shown = join_formulas(readable(expand(text, macros)))
             if not re.search(r"\w{3}", shown):
                 continue  # only layout commands
             passages.append({
@@ -66,6 +67,23 @@ def _number(sections, paper, used=0, first=0):
                 "display": shown,
             })
     return passages
+
+
+def join_formulas(text):
+    """"$a$ = $b$" and "$a/$max$(b)$" are each one formula, typed in parts."""
+    start, *parts = FORMULA.split(text)  # text and formulas in turn
+    joined = [start]
+    for formula, after in zip(parts[::2], parts[1::2], strict=True):
+        word = joined[-1].strip()
+        before = joined[-2] if len(joined) > 1 else "$$"
+        if not before.startswith("$$") and not formula.startswith("$$") and (
+            word == "=" or word in ("max", "min") and formula.startswith("$(")
+        ):
+            joined[-2:] = [f"{before[:-1]} {word if word == '=' else chr(92) + word} {formula[1:]}"]
+        else:
+            joined.append(formula)
+        joined.append(after)
+    return "".join(joined)
 
 
 def _split(section):

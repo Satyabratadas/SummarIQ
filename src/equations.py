@@ -13,6 +13,10 @@ from src.symbols import GREEK, LATEX_SYMBOL, MATH, clean_math, latex_symbol
 # The equations of a baseline can stand next to those of the paper's own method.
 OWN = re.compile(r"\(ours\)(?=.{0,60}?\b(?:given|input|require|initiali[sz]e))", re.I | re.S)
 RATES = {"\\alpha", "\\eta", "\\gamma"}
+RELATION = re.compile(r"(?<!_\{i)(?<!_\{j)(?<!_\{k)=|\\(?:leftarrow|gets|coloneqq|in)(?![a-zA-Z])")
+STARTS = re.compile(r"[=+\-]|:=|\\(?:leftarrow|gets|coloneqq|in|cdot|times)(?![a-zA-Z])")
+ENDS = re.compile(r"(?:=|\\leftarrow|\\gets|\\coloneqq)$")
+BLOCK = re.compile(r"\\begin\{(aligned|gathered|split)\}(.*)\\end\{\1\}[.,;]?", re.S)
 MAX_CHARS = 2000  # longer ones are proofs
 PARAMETERS = {"\\theta", "\\Theta", "x", "X", "w", "W"}
 
@@ -28,7 +32,7 @@ VARIANCE = re.compile(
     rf"{LEFT}<(\d+)><\1>\+\(1-<\2>\)\{{?\({S}-{S}\)\^2\}}?(?:\+{S}\}}?)?{END}"
 )
 # Not a norm of it, and not a second derivative: ∇² or ∇(… ∇ …).
-GRADIENT = re.compile(rf"{LEFT}(?![^=;]*(?:\\\||\\nabla(?:\^|[^=;]*\\nabla)))[^=;+\-]*\\nabla[^=;+\-]*(?=$|[;=])")
+GRADIENT = re.compile(rf"{LEFT}(?![^=;]*(?:\\\||\|\||\\nabla(?:\^|[^=;]*\\nabla)))[^=;+\-]*\\nabla[^=;+\-]*(?=$|[;=])")
 CORRECTED = re.compile(rf"{LEFT}(?:{S}/\(1-{S}\^t\)|\\frac\{{{S}\}}\{{1-{S}\^t\}}){END}")
 LARGEST = re.compile(rf"{LEFT}\\max[({{\\]+{S},{S}")
 UPDATE = re.compile(rf"{LEFT}[^=;]*?{S}-(?:(?:\\frac\{{)?{S})?")
@@ -93,8 +97,9 @@ def _average(x, rate, old, gradient, squared, add, evidence):
 
 def _latex_roles(passages, add):
     equations = [
-        (*canonical(m[1] or m[2]), (m[0], p["id"]))
+        (*canonical(line), (m[0], p["id"]))
         for p in passages for m in MATH.finditer(p["display"]) if len(m[0]) <= MAX_CHARS
+        for line in lines(m[1] or m[2])
     ]
     gradients, moments = set(), {}
     for text, symbols, evidence in equations:
@@ -153,6 +158,31 @@ def _latex_roles(passages, add):
                     add(symbol, "denominator constant", "added to the square root", evidence)
 
 
+def lines(latex):
+    """The equations of a block such as "\\begin{aligned}a &= b \\\\ c &= d\\end{aligned}"."""
+    block = BLOCK.fullmatch(latex.strip())
+    if not block or "\\begin" in block[2]:
+        return [latex]
+    found = []
+    for row in re.split(r"\\\\(?:\s*\[[^\]]*\])?", block[2]):
+        new = True
+        for cell in re.split(r"(?<!\\)&", row):
+            cell = cell.strip()
+            if not cell:
+                continue
+            # A line or a cell can go on with "= …" or "+ …".
+            goes_on = STARTS.match(cell) or found and ENDS.search(found[-1]) and not new
+            if found and goes_on:
+                found[-1] += " " + cell
+            else:
+                found.append(cell)
+            new = False
+    # Only a list of assignments; anything else is one derivation.
+    if len(found) > 1 and all(len(RELATION.findall(line)) == 1 for line in found):
+        return found
+    return [latex]
+
+
 def canonical(raw, name=latex_symbol):
     """("<0>=<1><0>+(1-<1>)<2>", symbols), without spaces and layout.
 
@@ -165,6 +195,9 @@ def canonical(raw, name=latex_symbol):
     text = re.sub(r"\\nabla\s*\\(?:cdot|times)(?![a-zA-Z])", r"\\divergence", text)
     text = re.sub(r"\\(?:cdot|odot|times|circ)(?![a-zA-Z])|\\[,;!]|&", "", text)
     text = re.sub(r"\\(?:leftarrow|gets|coloneqq)(?![a-zA-Z])|:=", "=", text)
+    text = re.sub(r"~|\\mkern\s*-?[\d.]+mu|\\scriptstyle(?![a-zA-Z])", "", text)
+    text = re.sub(r"\\nicefrac(?![a-zA-Z])", r"\\frac", text)
+    text = re.sub(r"\\in\s*\\partial(?![a-zA-Z])", r"=\\nabla", text)  # any subgradient
     text = re.sub(r"(?<=[\w}])\s*\[\s*[ijl]\s*\]", "", text)  # "x[i]" is the part i of x
     symbols = []
 
@@ -174,8 +207,8 @@ def canonical(raw, name=latex_symbol):
             symbols.append(symbol)
         power = re.search(r"\^\s*(?:\{([^{}]*)\}|(\\[a-zA-Z]+|\w))", match["marks"])
         power = (power[1] or power[2] or "").strip() if power else ""
-        # "x^{(i)}" is the part of x in layer i.
-        shown = f"^{power}" if power and not re.fullmatch(r"\(\w\)", power) else ""
+        # "x^{(i)}" and "x^l" are the part of x in one layer.
+        shown = f"^{power}" if power and not re.fullmatch(r"\(\w\)|l|\\ell", power) else ""
         if len(power) > 1 and shown:
             shown = f"^{{{power}}}"
         return f"<{symbols.index(symbol)}>{shown}"
