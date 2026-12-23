@@ -11,6 +11,8 @@ DEFINITION = re.compile(
     r"(?:\{\s*(?P<braced>\\(?:[a-zA-Z]+|.))\s*\}|(?P<bare>\\(?:[a-zA-Z]+|.)))\s*"
 )
 
+LET = re.compile(r"\\let\s*(\\[a-zA-Z]+)\s*=?\s*(\\[a-zA-Z]+)(?![a-zA-Z@])")
+
 
 @dataclass
 class Macro:
@@ -59,6 +61,15 @@ def read_macros(text):
         if re.search(re.escape(name) + r"(?![a-zA-Z])", body):  # self-reference would never finish expanding
             continue
         macros[name] = Macro(body, args, default)
+    # "\\let\\old\\nabla \\renewcommand{\\nabla}{\\old\\mkern-1mu}": \\old is the real \\nabla, and
+    # the new one only looks different. Other uses of \\let depend on their order.
+    for m in LET.finditer(text):
+        new, old = m[1], m[2]
+        if new not in macros and old in macros and not macros[old].args and re.search(
+            re.escape(new) + r"(?![a-zA-Z])", macros[old].body
+        ):
+            del macros[old]
+            macros[new] = Macro(old)
     return macros
 
 

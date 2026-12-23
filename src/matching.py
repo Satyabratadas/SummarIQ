@@ -14,7 +14,7 @@ To compare two arXiv papers: python -m src.matching 1412.6980 1711.05101
 """
 import re
 
-from src.equations import NEW_WEIGHT, equation_roles
+from src.equations import NEW_WEIGHT, PARAMETERS, equation_roles
 from src.passages import all_passages
 from src.symbols import load, symbol_table, writes
 
@@ -31,7 +31,7 @@ QUANTITIES = [(name, re.compile(pattern, re.I)) for name, pattern in (
      r"|\b(?:first|1st)(?:[- ]order)? moment (?:factor|coefficient|parameter)\b"),
     ("second moment decay rate",
      r"\b(?:second|2nd)(?:[- ]order)? moment (?:factor|coefficient|parameter)\b"),
-    ("moment decay rate", r"\bdecay rates?\b"),
+    ("moment decay rate", r"\bdecay rates?\b|\b(?:moving averages?|EMA) (?:parameter|coefficient|factor|rate)s?\b"),
     ("infinity norm", r"infinity norm"),
     ("second moment",
      r"\b(?:second|2nd)(?:[- ]order)?(?: raw)? moment"
@@ -39,7 +39,7 @@ QUANTITIES = [(name, re.compile(pattern, re.I)) for name, pattern in (
     ("first moment",
      r"\b(?:first|1st)(?:[- ]order)? moment|\bmomentum (?:vector|buffer)"
      r"|moving averages? of (?:the )?gradients?"),
-    ("learning rate", r"\blearning rates?\b|\bstep[- ]?sizes?\b|\bstep length"),
+    ("learning rate", r"\blearning rates?\b|\bLR\b|\bstep[- ]?sizes?\b|\bstep length"),
     ("time step", r"\btime[- ]?steps?\b"),
     ("gradient", r"\bgradients?\b"),
     ("objective", r"\bobjective\b|\bloss\b|\bcost function"),
@@ -88,15 +88,16 @@ def quantity(meaning):
     return names[0] if len(names) == 1 else None
 
 
-def match_symbols(first, second, own=((), ())):
+def match_symbols(first, second, own=((), ()), rules=((), ())):
     """Return [{status, first, second, reason}] for two papers.
 
     `first` and `second` are {symbol, meaning, quote, passage}, or None when the
     symbol is not in that paper. An undefined symbol has the meaning None.
     `own` has the symbols of the update rule of each paper, which go before those
-    of an algorithm that a paper only repeats.
+    of an algorithm that a paper only repeats, and `rules` has its equations as
+    passages: what they say counts more than equations elsewhere in the paper.
     """
-    a, b = _known(first), _known(second)
+    a, b = _known(first, rules[0]), _known(second, rules[1])
     for known, symbols in zip((a, b), own, strict=True):
         for symbol in symbols:
             if symbol in known:
@@ -121,6 +122,8 @@ def match_symbols(first, second, own=((), ())):
     # Another letter, when only one symbol on each side is left for the quantity.
     for name in PATTERNS:
         xs, ys = _having(a, name), _having(b, name)
+        if any(own) and not (set(xs) <= set(own[0]) and set(ys) <= set(own[1])):
+            continue  # a symbol from another part of the paper
         if len(xs) == len(ys) == 1 and xs[0] not in used_a and ys[0] not in used_b:
             add(SAME, xs[0], ys[0], f"Both are the {name}, written differently.", name)
     # The same letter for something else. A letter that was matched above to
@@ -149,12 +152,15 @@ def _disjoint(xs, ys):
     return not set(xs) & set(ys)
 
 
-def _known(paper):
+def _known(paper, rule=()):
     known = {}
     for row in symbol_table(paper):
         quantities = {}
         for definition in row["definitions"]:
-            if name := quantity(definition["meaning"]):
+            name = quantity(definition["meaning"])
+            if name == "parameters" and row["symbol"] not in PARAMETERS:
+                continue  # "the parameters β1 and β2" says nothing about them
+            if name:
                 quantities.setdefault(name, definition)
         definitions = row["definitions"]
         known[row["symbol"]] = {
@@ -162,9 +168,12 @@ def _known(paper):
             "definitions": definitions,
             "quantities": quantities,
             # "different" needs the best definition to be one we understand.
-            "clear": bool(definitions and quantity(definitions[0]["meaning"])),
+            "clear": bool(quantities and quantity(definitions[0]["meaning"])),
         }
-    for symbol, (name, definition) in equation_roles(paper).items():
+    roles = equation_roles(paper)
+    if rule:
+        roles |= equation_roles({"passages": list(rule)})
+    for symbol, (name, definition) in roles.items():
         row = known.setdefault(symbol, {"definitions": [], "quantities": {}})
         words = row["quantities"].setdefault(name, definition)
         # The text of an algorithm in a PDF is scrambled; its equations are rebuilt.

@@ -11,6 +11,8 @@ in a denominator.
 import re
 from fractions import Fraction
 
+from src.symbols import GREEK
+
 MAX_TERMS = 64
 MAX_DEPTH = 25
 FUNCTIONS = {"\\phi", "\\psi", "\\Pi", "f"}  # "φ(x)" is not a product
@@ -77,7 +79,10 @@ class _Reader:
         while (token := self.peek()) and token not in ENDS and not self.starts_group():
             if token == "/":
                 self.next()
+                bare = self.peek()[:1] == "<" or self.peek()[:1].isdigit()
                 result = multiply(result, power(self.factor(depth), Fraction(-1)))
+                if bare and self.peek()[:1] == "<":
+                    raise Unreadable("a/bc")  # a/(bc) or (a/b)c
             else:
                 if token == "*":
                     self.next()
@@ -307,7 +312,10 @@ def term_latex(term, number, signed=False, only=frozenset(), colour=""):
 
 def _factor_latex(atom, exponent):
     if isinstance(atom, str):
-        shown = atom
+        # "T_{\\text{warmup}}" was read as "T_{\\warmup}".
+        shown = re.sub(r"_\{\\(?!infty|max|min)([a-z]{4,})\}", lambda m: (
+            m[0] if m[1] in GREEK.values() else rf"_{{\text{{{m[1]}}}}}"
+        ), atom)
     elif atom[0] == "sum":
         shown = rf"\left({sum_latex(dict(atom[1]))}\right)"
     elif atom[0] == "power":

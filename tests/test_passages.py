@@ -2,7 +2,7 @@ import pytest
 
 from src.extractor.latex_extractor import LatexExtractor, readable
 from src.extractor.pdf_extractor import PdfExtractor
-from src.passages import MAX_CHARS, check_claim, number_passages
+from src.passages import MAX_CHARS, check_claim, number_passages, join_formulas
 
 
 def test_pdf_passages_know_their_page():
@@ -43,3 +43,15 @@ def test_readable():
 ])
 def test_numbers_are_checked(claim, source, warns):
     assert bool(check_claim(claim, [{"text": source}])) is warns
+
+
+@pytest.mark.parametrize("text, joined", [
+    ("Compute $g$ = $f(x)$.", "Compute $g = f(x)$."),
+    ("$u$ = $a/$max$(1, b)$", r"$u = a/ \max (1, b)$"),
+    ("$a$ and $b$ $c$", "$a$ and $b$ $c$"),
+    ("$$a$$ = $b$", "$$a$$ = $b$"),
+    (r"costs \$5 = $x$", r"costs \$5 = $x$"),
+    ("no formula", "no formula"),
+])
+def test_formulas_typed_in_parts(text, joined):  # CAME
+    assert join_formulas(text) == joined

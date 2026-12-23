@@ -303,7 +303,21 @@ symbol match must point to a sentence in the paper; otherwise the answer is
   | 1, before the fixes: Sophia, AdaBound, Adan, AdaShift, Adafactor, AdamP | 1 | 1 | 4 |
   | 2: AdaMod, MADGRAD, QHAdam, NovoGrad, AdaHessian, ADOPT | 2 | 3 | 1 |
   | 3, after all fixes: Apollo, Adai, CAME, Prodigy, LARS, Amos | 2 | 4 | 0 |
-- [ ] Read more papers: most unseen ones are refused.
+- [x] Read more papers: a layer index (`g^l`), a formula typed in parts, `g ∈ ∂f`, an update
+  in two parts, an algorithm in one block of equations, and a step before the gradient.
+  Of 12 papers refused before, 5 are read now: NovoGrad, LARS, CAME, Prodigy, NosAdam.
+  Two more sets of ten unseen papers, each run once and judged by reading:
+
+  | Set | Read well | Refused | Wrong claims |
+  |---|---|---|---|
+  | 5: EAdam, AngularGrad, AdaInject, PNM, Ranger21, Schedule-Free, AdEMAMix, MARS, SOAP, D-Adaptation | 1 | 5 | 4 |
+  | 6, after fixing those: LaProp, SM3, AggMo, Demon, Gradient Centralization, Fromage, Nero, Shampoo, Adam+, Grams | 1 | 9 | 0 |
+
+  The four wrong ones took a cited method for the paper's own, or used words and equations
+  from elsewhere in the paper. Two of them were wrong before this work too.
+- [ ] Most unseen papers are still refused (9 of the last 10), so the page should say what
+  works. Common reasons: several versions side by side, steps told in words, a gradient that
+  is never written as ∇f, and time written as a power (`g^t`).
 - [x] Time indices: α or α_t, β1 or β1t, and g_t or g_{t−n} in AdaShift, are told apart.
   A fourth set of unseen papers (Padam, NosAdam, SWATS, AdaX, diffGrad, ACProp) had three
   read and three refused. All claims about indices were right, but β1 and β2 of AdaX were

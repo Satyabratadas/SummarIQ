@@ -111,7 +111,7 @@ def test_equal(a, b):
 
 @pytest.mark.parametrize("a, b", [
     (r"c / (\sqrt{d} + e)", r"c / \sqrt{d + e}"),
-    (r"c / d e", r"c / (d e)"),
+    (r"c / (d) e", r"c / (d e)"),
     (r"1 - c^t", r"1 - c^2"),
     (r"2 c", r"c"),
 ])
@@ -120,7 +120,7 @@ def test_not_equal(a, b):
 
 
 @pytest.mark.parametrize("latex", [
-    r"\sum_i c", r"L(c)", r"c +", r"(c", r"c = d", r"\nabla c", "(" * 40 + "c" + ")" * 40,
+    r"\sum_i c", r"L(c)", r"c / d e", r"c +", r"(c", r"c = d", r"\nabla c", "(" * 40 + "c" + ")" * 40,
     r"(a+b)(c+d)(e+g)(h+k)(m+n)(p+q)(r+s)(u+v)",
 ])
 def test_refused(latex):
@@ -356,3 +356,57 @@ def test_symbols_computed_from_each_other():  # Apollo
     assert set(said.values()) == {"same"} and {("q", "q"), ("z", "z")} <= set(rows)
     said, _ = matched(START + q, START + q.replace("q_t / 2", "q_t / 3"))
     assert said["z"] == "removed" and said["{z'}"] == "added"
+
+
+# Other ways to write an algorithm, from papers that were refused or misread.
+
+STEP = r"$\theta_t = \theta_{t-1} - \alpha m_t$"
+
+
+def rule_of(text, **extra):
+    steps = update_rule({**paper(text), **extra})
+    return [s["symbol"] for s in steps] if steps else None
+
+
+def test_a_layer_index_is_no_power():  # NovoGrad
+    text = START.replace("g_t", "g_t^l").replace("m_t", "m^l_t") + STEP.replace("m_t", "m^l_t")
+    assert set(statuses(text + STEP)[0].values()) >= {"same"} and rule_of(text) == ["g", "m", "\\theta"]
+
+
+def test_a_subgradient_is_a_gradient():  # Prodigy
+    assert rule_of(START.replace(r"= \nabla f", r"\in \partial f") + STEP) == ["g", "m", "\\theta"]
+
+
+def test_an_update_in_two_parts():  # NosAdam
+    two = r"$\hat{\theta}_t = \theta_{t-1} - \alpha m_t$ $\theta_t = P(\hat{\theta}_t)$"
+    assert rule_of(START + two) == ["g", "m", "\\hat{\\theta}", "\\theta"]
+
+
+def test_an_algorithm_in_one_block():
+    block = START.replace("$ $", r" \\ ").strip(" $").replace("=", "&=")
+    text = r"$$\begin{aligned}" + block + r" \\ \theta_t &= \theta_{t-1} \\ &- \alpha m_t\end{aligned}$$"
+    assert rule_of(text) == ["g", "m", "\\theta"]
+    said, _ = matched(START + STEP, text)
+    assert set(said.values()) == {"same"}
+
+
+def test_the_update_is_of_what_the_gradient_is_taken_at():  # QHAdam's appendix
+    other = r"$w_t = w_{t-1} + g_t$ $\theta_t = \theta_0 + w_t$"
+    assert rule_of(START + other) is None
+
+
+def test_a_step_before_the_gradient():  # Schedule-Free
+    text = (START + STEP).replace(r"f(\theta_{t-1})", "f(y_t)")
+    assert rule_of(r"$y_t = \theta_{t-1} + m_{t-1}$ " + text) == ["y", "g", "m", "\\theta"]
+    # But not the last step of the algorithm above it.
+    assert rule_of("Adam " + STEP + " Ours " + START + STEP) == ["g", "m", "\\theta"]
+
+
+def test_equations_of_a_cited_method_are_not_the_papers_own():  # MARS
+    assert rule_of("Shampoo [citation] introduces " + START + STEP) is None
+
+
+def test_parameters_are_matched_by_their_update():  # D-Adaptation
+    text = "exponential moving average parameters $\\beta_1$ " + START + STEP
+    _, rows = matched(text, text.replace("\\theta", "x"))
+    assert ("\\theta", "x") in rows and ("\\theta", "\\beta_1") not in rows
