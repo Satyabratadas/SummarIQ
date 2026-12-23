@@ -24,7 +24,7 @@ AVERAGE = re.compile(rf"{LEFT}<(\d+)>{S}\+\(1-<\2>\)\(?{S}(\^2)?\)?{END}")
 GRADIENT = re.compile(rf"{LEFT}(?![^=;]*\\\|)[^=;+\-]*\\nabla[^=;+\-]*(?=$|[;=])")
 CORRECTED = re.compile(rf"{LEFT}(?:{S}/\(1-{S}\^t\)|\\frac\{{{S}\}}\{{1-{S}\^t\}}){END}")
 LARGEST = re.compile(rf"{LEFT}\\max[({{\\]+{S},{S}")
-UPDATE = re.compile(rf"{LEFT}[^=;]*?{S}-{S}")
+UPDATE = re.compile(rf"{LEFT}[^=;]*?{S}-(?:(?:\\frac\{{)?{S})?")
 DECAY = (re.compile(rf"{LEFT}[^=;]*\+{S}{S}"), re.compile(rf"{LEFT}\(1-{S}\){S}"))
 SMALL = (re.compile(rf"\\sqrt\{{{S}\}}\+{S}"), re.compile(rf"{S}\+\\sqrt"))
 
@@ -114,13 +114,13 @@ def _latex_roles(passages, add):
             if x == old and new in moments:
                 add(x, f"largest {moments[new]}", f"largest ${new}$ so far", evidence)
         for m in UPDATE.finditer(text):
-            x, old, rate = named(*m.groups())
+            x, old, *rate = named(*m.groups())
             if x == old and x in PARAMETERS:
                 add(x, "parameters", "what the update rule changes", evidence)
                 # In "θ − η(α m)" the learning rate could be either of the two.
                 after = re.match(rf"\(?{S}", text[m.end():])
-                if rate in RATES and not (after and symbols[int(after[1])] in RATES):
-                    add(rate, "learning rate", f"size of the step in the update of ${x}$", evidence)
+                if rate and rate[0] in RATES and not (after and symbols[int(after[1])] in RATES):
+                    add(rate[0], "learning rate", f"size of the step in the update of ${x}$", evidence)
         for pattern in DECAY:
             for m in pattern.finditer(text):
                 x, rate, old = named(*m.groups())

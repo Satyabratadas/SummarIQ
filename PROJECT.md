@@ -283,7 +283,8 @@ symbol match must point to a sentence in the paper; otherwise the answer is
   is (`src/equations.py`). Text after the references is read too, for this only.
 - [x] Equation diff in one notation (`python -m src.equation_diff 1412.6980 1711.05101`).
   For Adam and AdamW: the extra term is −ηλθ, the extra factor is η, the rest is the same.
-- [ ] Number check: Adam and AdamW agree when λ = 0 and η = 1.
+- [x] Number check (`src/number_check.py`): both rules, as read from the papers, run on
+  the same gradients. It finds by itself that Adam and AdamW agree when λ = 0 and η = 1.
 - [ ] Page with two link boxes and one result.
 - [ ] Score against a chatbot on 21 pairs: Adam, AdamW, AMSGrad, RAdam, AdaBelief,
   LAMB and Lion.

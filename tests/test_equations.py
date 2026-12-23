@@ -33,6 +33,13 @@ def test_amsgrad_maximum():
     assert found["\\hat{v}"] == "largest second moment"
 
 
+@pytest.mark.parametrize("step", [r"\frac{\alpha m_t}{\sqrt{v_t}}", r"\frac{m_t}{2} \alpha"])
+def test_update_with_a_fraction(step):
+    found = roles(G + rf"$\theta_t = \theta_{{t-1}} - {step}$")
+    assert found["\\theta"] == "parameters"
+    assert found.get("\\alpha") in ("learning rate", None)
+
+
 def test_pdf():
     text = "gt ← ∇θft(θt−1) mt ← β1 · mt−1 + (1 − β1) · gt vt ← β2 · vt−1 + (1 − β2) · g2t √vt + ˆϵ"
     assert roles(text) == {

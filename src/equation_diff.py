@@ -17,6 +17,7 @@ from src.equations import (
     own_passages,
 )
 from src.matching import DIFFERENT, NOT_SURE, SAME, match_symbols
+from src.number_check import check
 from src.passages import all_passages
 from src.symbols import LATEX_SYMBOL, MATH, TIME, clean_math, latex_symbol, load
 
@@ -27,13 +28,13 @@ STEP = re.compile(r"<(\d+)>=(?!=)([^=;]+)")
 def diff(first, second):
     """Compare the update rules of two papers.
 
-    Returns {steps, notation}, or None when one paper has no readable algorithm.
+    Returns {steps, notation, check}, or None when one paper has no readable algorithm.
     `steps` is [{status, first, second, changes, unsure}]. A side is {latex,
     original, quote, passage, skipped}, with `latex` in the common notation and
     in `skipped` formulas next to it that are no step of their own. `changes`
     is [{change, latex, where}]; `unsure` lists symbols taken as the same only
     because they are written the same. `notation` says how symbols of the
-    second paper are written here.
+    second paper are written here. `check` is the result of `number_check`.
     """
     a, b = update_rule(first), update_rule(second)
     if not a or not b:
@@ -69,6 +70,7 @@ def diff(first, second):
         "notation": [
             {"symbol": old, "shown": new} for old, new in names.items() if old != new and new in shown
         ],
+        "check": check(a, b, unsure),
     }
 
 
@@ -285,6 +287,14 @@ def print_diff(result):
             print(f"    -> {c['change']}: {c['latex']}" + (f"   in {c['where']}" if c["where"] else ""))
         if step["unsure"]:
             print(f"    Not proven to be the same: {', '.join(step['unsure'])}")
+    found = result["check"]
+    settings = " and ".join(f"{symbol} = {value}" for symbol, value in found["settings"].items())
+    print("\nWITH NUMBERS: " + {
+        "equal": "both rules give the same results.",
+        "equal when": f"both rules give the same results when {settings}.",
+        "different": "the results differ, also with 0 or 1 for the symbols only one rule has.",
+        "not computed": f"not computed. {found['detail']}",
+    }[found["status"]])
 
 
 if __name__ == "__main__":
