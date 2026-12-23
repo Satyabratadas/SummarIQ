@@ -17,10 +17,10 @@ MAX_TERMS = 64
 MAX_DEPTH = 25
 FUNCTIONS = {"\\phi", "\\psi", "\\Pi", "f"}  # "φ(x)" is not a product
 TOKEN = re.compile(
-    r"<\d+>|\d+(?:\.\d+)?|\\[a-zA-Z]+|[a-zA-Z]|\\[|{}]|[-+*/^_(){}\[\],|]"
+    r"<\d+>|\d+(?:\.\d+)?|\\[a-zA-Z]+|[a-zA-Z]|\\[|{}]|\|\||[-+*/^_(){}\[\],|]"
 )
 ADDED, REMOVED = "#2da44e", "#e5534b"  # readable on light and dark pages
-ENDS = {"+", "-", ")", "}", "]", ",", "|", "\\|", "\\}"}
+ENDS = {"+", "-", ")", "}", "]", ",", "\\}"}
 ONE = frozenset()
 
 
@@ -43,6 +43,7 @@ def parse(text, symbols):
 class _Reader:
     def __init__(self, tokens, symbols):
         self.tokens, self.symbols, self.at = tokens, symbols, 0
+        self.bars = []  # the norms that are open here
 
     def peek(self):
         return self.tokens[self.at] if self.at < len(self.tokens) else ""
@@ -77,6 +78,8 @@ class _Reader:
     def product(self, depth):
         result = self.factor(depth)
         while (token := self.peek()) and token not in ENDS and not self.starts_group():
+            if self.bars and token == self.bars[-1]:
+                break
             if token == "/":
                 self.next()
                 bare = self.peek()[:1] == "<" or self.peek()[:1].isdigit()
@@ -109,14 +112,17 @@ class _Reader:
         if token[0].isdigit():
             number = Fraction(token)
             return {ONE: number} if number else {}
-        if token in ("|", "\\|"):
+        if token in ("|", "||", "\\|"):
+            self.bars.append(token)
             inside = self.sum(depth)
-            self.next(token)
+            self.next(self.bars.pop())
             return _closed("norm", inside)
         if token[0] == "<":
             name = self.symbols[int(token[1:-1])]
-            if name in FUNCTIONS and self.peek() in ("(", "_"):
-                return self.function(name, depth)
+            base = name.partition("_")[0]
+            if base in FUNCTIONS and self.peek() in ("(", "[", "_"):
+                # "\\Pi_F(x)": the projection on the set F.
+                return self.function(base if base == "\\Pi" else name, depth)
             called = "".join(self.tokens[self.at:self.at + 3])
             if name[0] != "\\" and re.fullmatch(r"\(<\d+>\)", called):
                 raise Unreadable(name)  # "L(θ)" is hardly a product
@@ -125,7 +131,14 @@ class _Reader:
             above = self.braces(depth)
             return multiply(above, power(self.braces(depth), Fraction(-1)))
         if token == "\\sqrt":
-            return power(self.braces(depth), Fraction(1, 2))
+            degree = 2
+            if self.peek() == "[":  # "\\sqrt[3]{x}"
+                self.next()
+                degree = self.next()
+                if not re.fullmatch("[2-9]", degree):
+                    raise Unreadable("root")
+                self.next("]")
+            return power(self.braces(depth), Fraction(1, int(degree)))
         if token[0] == "\\" and token[1:].isalpha() and token != "\\nabla":
             return self.function(token, depth)
         raise Unreadable(token)
@@ -143,7 +156,7 @@ class _Reader:
             self.next()
             self.group() if self.peek() == "{" else self.next()
         opened = self.next()
-        closing = {"(": ")", "\\{": "\\}"}.get(opened)
+        closing = {"(": ")", "[": "]", "\\{": "\\}"}.get(opened)
         if not closing:
             raise Unreadable(name)
         arguments = [self.sum(depth)]
@@ -331,11 +344,13 @@ def _factor_latex(atom, exponent):
         return shown
     if exponent == Fraction(1, 2):
         return rf"\sqrt{{{shown}}}"
+    if exponent.numerator == 1 and exponent != 1:
+        return rf"\sqrt[{exponent.denominator}]{{{shown}}}"
     return f"{{{shown}}}^{{{exponent}}}"
 
 
 def function_latex(name):
-    return name if name in FUNCTIONS else rf"\text{{{name[1:]}}}"
+    return name if name.partition("_")[0] in FUNCTIONS else rf"\text{{{name[1:]}}}"
 
 
 def coloured(latex, colour):

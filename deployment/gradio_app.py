@@ -157,6 +157,7 @@ def formula(latex):
     return "$" + re.sub(r"\s+", " ", safe_math(latex)).replace("$", "").strip() + "$"
 
 
+PROJECTION = "\\Pi"
 CHANGES = {
     "term added": "New term", "term removed": "Term gone", "factor added": "New factor",
     "factor removed": "Factor gone", "function added": "New function around it",
@@ -209,6 +210,11 @@ def verdict(check):
     settings = " and ".join(formula(f"{k} = {v}") for k, v in check["settings"].items())
     fixed = " and ".join(map(formula, check["constant"]))
     fixed = f", as long as {fixed} stays the same" if fixed else ""
+    if check["projection"]:
+        fixed += f", where the projection {formula(PROJECTION)} changes nothing"
+    if check["assumed"]:
+        names = " and ".join(map(formula, check["assumed"]))
+        fixed += f". This holds only if {names} means the same in both papers, which nothing proves"
     return {
         "equal": "🟰 **Checked with numbers:** both update rules give the same results"
                  f"{fixed}.",

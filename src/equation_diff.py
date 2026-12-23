@@ -336,7 +336,7 @@ def _read_time_indices(steps):
         left = LATEX_SYMBOL.search(clean_math(step["latex"]))
         defined.setdefault(step["symbol"], time_index(left) if left else None)
     for step in steps:
-        step["varying"], step["older"] = set(), {}
+        step["varying"], step["older"], step["early"] = set(), {}, set()
         if step["gradient"]:
             continue
         ages = {}
@@ -349,6 +349,10 @@ def _read_time_indices(steps):
 
         def name(match, ages=ages, step=step):
             symbol, index = latex_symbol(match), time_index(match)
+            if symbol in defined and START_VALUE.fullmatch(match[0].strip()):
+                older = f"{{{symbol}}}_{{0}}"  # MADGRAD goes on from x_0, not from x
+                step["older"][older] = symbol
+                return older
             found = ages.get(symbol, {})
             age = found.get(index, 0)
             # In "g_t − g_{t-1}" the two are not the same.
@@ -359,6 +363,9 @@ def _read_time_indices(steps):
             step["older"][older] = symbol
             return older
 
+        # "m_t = … g'_t" with g'_t computed only further down.
+        done = {s["symbol"] for s in steps[:steps.index(step) + 1]}
+        step["early"] = {s for s, found in ages.items() if 0 in found.values()} - done
         text, symbols = canonical(step["latex"], name)
         if step["older"] and (read := STEP.fullmatch(text.rstrip(".,;"))):
             step |= {"right": read[2], "symbols": symbols, "text": text}
@@ -608,6 +615,7 @@ def _rewrite(step, names, clashing=()):
         symbol = hat(symbol)
     return {
         **step, "symbol": symbol, "symbols": symbols, "varying": varying,
+        "early": {names.get(s, s) for s in step["early"]},
         "value": value, "original": step["written"], "latex": latex,
     }
 
@@ -728,12 +736,17 @@ def print_diff(result):
             print(f"    Not proven to be the same: {', '.join(step['unsure'])}")
     found = result["check"]
     settings = " and ".join(f"{symbol} = {value}" for symbol, value in found["settings"].items())
+    if found["status"].startswith("equal"):
+        for symbol in found["assumed"]:
+            print(f"\nWITH NUMBERS, if {symbol} means the same in both papers:")
+        if found["projection"]:
+            print("\nWITH NUMBERS, where the projection changes nothing:")
     if found["constant"] and found["status"].startswith("equal"):
         print(f"\nWITH NUMBERS, for a constant {' and '.join(found['constant'])}:")
     print("\nWITH NUMBERS: " + {
         "equal": "both rules give the same results.",
         "equal when": f"both rules give the same results when {settings}.",
-        "different": "the results differ, also with 0 or 1 for the symbols only one rule has.",
+        "different": "the results differ, also with simple values for the symbols only one rule has.",
         "not computed": f"not computed. {found['detail']}",
     }[found["status"]])
 

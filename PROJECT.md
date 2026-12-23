@@ -315,6 +315,13 @@ symbol match must point to a sentence in the paper; otherwise the answer is
 
   The four wrong ones took a cited method for the paper's own, or used words and equations
   from elsewhere in the paper. Two of them were wrong before this work too.
+- [x] Number check for more pairs. A projection counts as changing nothing, a symbol that
+  nothing proves the same counts as the same, and the result says so. The search also tries
+  1/2 for a power and the symbols of the other paper. Between Adam and the 27 other papers
+  it now runs for 9 instead of 2; of 462 ordered pairs of 22 papers, for 77 instead of 8. It
+  finds that Padam is AMSGrad for p = 1/2 and that AdaMod is Adam for β3 = 0. Refused on
+  purpose: matrices, if/else, functions left open, first values, steps used before they are
+  computed. This work also fixed three misreadings: a cube root, `x_0`, and `Π_F(x)`.
 - [x] The page says what works: pairs to try with one click, a list of the 28 papers that can
   be read, and for a refused paper the reason. Refusals are saved like results, and new
   comparisons have a daily limit (`SUMMARIQ_COMPARE_LIMIT`), for all visitors together.
