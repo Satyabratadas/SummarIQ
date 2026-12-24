@@ -123,6 +123,18 @@ def test_arxiv_falls_back_to_pdf(client, arxiv, monkeypatch, source):
     assert body["source_type"] == "pdf"
 
 
+@pytest.mark.parametrize("text", [
+    b"", b"   \n", b"% only a comment\n",
+    b"\\documentclass{article}\\begin{document}\\maketitle\\end{document}",
+])
+def test_empty_files_are_refused(client, monkeypatch, text):
+    monkeypatch.setattr(config, "DAILY_LIMIT", 1)
+    for _ in range(2):  # not saved, and not counted for the day
+        answer = upload(client, "empty.tex", text)
+        assert answer.status_code == 422 and "No readable text" in answer.json()["detail"]
+    assert upload(client, "squares.tex", sample("squares.tex")).status_code == 200
+
+
 def test_bad_arxiv_link(client):
     assert client.post("/summarize-arxiv", json={"paper": "hello"}).status_code == 422
 
