@@ -262,19 +262,49 @@ def section_limit(lengths, budget):
     return max(lengths, default=0)
 
 
-# "\times" and "\frac" with one backslash are valid JSON, for a tab and a form feed. An
-# answer never needs those characters before a letter, so LaTeX is meant. A line break
-# is possible, so "\n" counts as LaTeX only when it starts a known command.
-JSON_ESCAPE = re.compile(
-    r'\\(?:["\\/]|u[0-9a-fA-F]{4}|[bfrt](?![a-zA-Z])'
-    r"|n(?!(?:u|e|eq|eg|abla|ot|otin|mid|leq|geq|parallel|earrow)(?![a-zA-Z])))|\\"
+# LaTeX commands that start with n, without those that end in an English word: "\nless"
+# can also be a line break and "less". Inside $...$ that is never a line break.
+N_COMMANDS = (
+    "abla|atural|cong|e|earrow|eg|eq|ewline|geq|geqq|geqslant|gtr|leftarrow|leftrightarrow"
+    "|leq|leqq|leqslant|mid|obreak|olimits|onumber|ot|otag|otin|otni|parallel|prec|preceq"
+    "|rightarrow|shortmid|shortparallel|subseteq|subseteqq|succ|succeq|supseteq|supseteqq"
+    "|triangleleft|trianglelefteq|triangleright|trianglerighteq|u|vdash|vDash|warrow"
 )
+# "\times" and "\frac" with one backslash are valid JSON, for a tab and a form feed. An
+# answer never needs those characters before a letter, so LaTeX is meant.
+JSON_ESCAPE = re.compile(
+    r"\\\\\$|\\\$"  # a dollar sign that does not start math
+    r'|\\(?:["\\/]|u[0-9a-fA-F]{4}|[bfrt](?![a-zA-Z]))'
+    rf"|(?P<command>\\n(?:{N_COMMANDS})(?![a-zA-Z]))|(?P<line>\\n)"
+    r'|\\|["$]'
+)
+
+
+def escape_latex(text):
+    """Double the backslashes of LaTeX commands that are not escaped in JSON `text`."""
+    in_math = False
+
+    def fix(m):
+        nonlocal in_math
+        found = m[0]
+        if found == "$":
+            in_math = not in_math
+        elif found == '"':  # the start or end of a string
+            in_math = False
+        elif m["line"]:
+            is_latex = in_math and text[m.end():m.end() + 1].isalpha()
+            return "\\" + found if is_latex else found
+        elif m["command"] or found in ("\\", "\\$"):
+            return "\\" + found
+        return found
+
+    return JSON_ESCAPE.sub(fix, text)
 
 
 def parse_answer(text):
     text = re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", text)
     # Models often forget to escape LaTeX: "\alpha" is not a valid JSON escape.
-    text = JSON_ESCAPE.sub(lambda m: m[0] if len(m[0]) > 1 else r"\\", text)
+    text = escape_latex(text)
     try:
         return PaperSummary.model_validate(json.loads(text, strict=False))
     except ValidationError as e:
