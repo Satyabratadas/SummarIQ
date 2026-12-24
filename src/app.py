@@ -212,7 +212,7 @@ def compare_arxiv(request: CompareRequest, http: Request):
                     "Today's limit for new comparisons is reached. Pairs that were compared "
                     "before still work. Please come back tomorrow for new ones."
                 ))
-            result = _compare(metas)
+        result = _compare(metas)
     except NoUpdateRule as e:
         storage.save_summary(key, {"refused": str(e)})  # the answer stays the same
         raise HTTPException(422, str(e)) from e
@@ -241,11 +241,13 @@ def _visitor(http):
 
 @contextmanager
 def _count_visit(visitor):
-    """Count one new paper or comparison, but not when it fails.
+    """Count one new paper or comparison, but not when it stops before the shared limit.
 
-    Counted first, so that many requests at once cannot pass the limit. Two failures
-    do count: a paper that ran into the time limit, because it kept the server busy,
-    and a refused comparison, because that is a result.
+    The block ends when a slot of the shared daily limit is taken. A failure after that
+    counts, or one visitor could retry until the limit is used up for everyone. A paper
+    that ran into the time limit counts too, because it kept the server busy.
+
+    Counted first, so that many requests at once cannot pass the limit.
     """
     if not visitors.take_slot(visitor):
         raise HTTPException(429, (
@@ -254,7 +256,7 @@ def _count_visit(visitor):
         ))
     try:
         yield
-    except (TooSlow, NoUpdateRule):
+    except TooSlow:
         raise
     except Exception:
         visitors.give_back(visitor)
@@ -274,7 +276,7 @@ def _summarize_cached(source_key, extract, visitor):
                 raise HTTPException(
                     429, "Today's limit for new papers is reached. Please come back tomorrow."
                 )
-            result = summarizer.summarize(paper)
+        result = summarizer.summarize(paper)
     except (ParseError, ArxivError) as e:
         raise HTTPException(422, str(e)) from e
     except ParserBusy as e:
