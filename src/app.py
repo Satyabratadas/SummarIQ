@@ -194,7 +194,7 @@ def compare_arxiv(request: CompareRequest, http: Request):
     """Show how the update rule changed between two papers. Uses no language model."""
     try:
         ids = [arxiv_client.parse_id(link) for link in (request.first, request.second)]
-        if ids[0] == ids[1]:
+        if len(set(map(arxiv_client.without_version, ids))) == 1:
             raise HTTPException(422, "Please choose two different papers.")
         if example := examples.find(*ids, COMPARE_VERSION):
             return example

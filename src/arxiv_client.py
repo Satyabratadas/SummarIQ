@@ -86,6 +86,10 @@ def parse_id(text):
     return match[1] + (match[2] or "").lower()
 
 
+def without_version(arxiv_id):
+    return re.sub(r"v\d+$", "", arxiv_id)
+
+
 def _get(url, limit=None, read=io.BufferedReader.read, **params):
     """Return read(body), or None for 404. One request at a time, spaced out."""
     global _last_request
