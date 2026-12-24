@@ -13,7 +13,7 @@ groups:
           summary: "High SummarIQ API latency"
 
       - alert: LowFeedback
-        expr: summariq_feedback_total < 3
+        expr: increase(summariq_feedback_total[10m]) < 3
         for: 10m
         labels:
           severity: info
