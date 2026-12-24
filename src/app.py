@@ -36,8 +36,16 @@ app.add_middleware(
 @app.middleware("http")
 async def prometheus_metrics(request: Request, call_next):
     start_time = time.time()
-    response = await call_next(request)
+    try:
+        response = await call_next(request)
+    except Exception:  # the server answers it with a 500 after this
+        _record(request, start_time, 500)
+        raise
+    _record(request, start_time, response.status_code)
+    return response
 
+
+def _record(request, start_time, status):
     # Route path, not the raw URL, so random URLs cannot create endless series.
     route = request.scope.get("route")
     endpoint = route.path if route else "unmatched"
@@ -45,10 +53,8 @@ async def prometheus_metrics(request: Request, call_next):
     PREDICTION_COUNTER.labels(
         method=request.method,
         endpoint=endpoint,
-        http_status=str(response.status_code)
+        http_status=str(status)
     ).inc()
-
-    return response
 
 
 class FeedbackModel(BaseModel):
