@@ -163,11 +163,15 @@ class LatexExtractor:
 
     @staticmethod
     def _plain(text):
-        """Titles and names: keep math, drop footnotes and formatting."""
+        """Titles and names: keep math, drop footnotes, labels and formatting."""
+        text = _visible(text)
         text = re.sub(r"\\(?:thanks|footnote|inst|orcidlink)\s*\{[^{}]*\}", "", text)
         text = re.sub(r"\\\\|~|\\(?:newline|and|And|AND)\b", " ", text)
         parts = re.split(r"(\$[^$]*\$)", text)
+        for i in range(1, len(parts), 2):
+            parts[i] = f"${_substitute(parts[i][1:-1]).strip()}$"
         for i in range(0, len(parts), 2):
+            parts[i] = re.sub(r"\\(?:[,;:! ]|q?quad(?![a-zA-Z]))", " ", parts[i])
             parts[i] = re.sub(r"\\[a-zA-Z]+\*?", "", parts[i])
             parts[i] = re.sub(r"[{}]", "", parts[i])
         return re.sub(r"\s+", " ", "".join(parts)).strip()
@@ -220,6 +224,29 @@ BIBLIOGRAPHY = re.compile(
     r"\\begin\{thebibliography\}.*?(?:\\end\{thebibliography\}|\Z)|\\bibliography\s*\{[^}]*\}",
     re.DOTALL,
 )
+
+
+def _visible(text):
+    """A heading as printed: no labels, and no second version for the PDF bookmarks."""
+    text = re.sub(r"\\label\s*\{[^{}]*\}", "", text)
+    text = re.sub(r"\\\w*ref\*?\s*\{[^{}]*\}", "[ref]", text)
+    out, pos = [], 0
+    for m in re.finditer(r"\\(texorpdfstring|ensuremath)\s*(?=\{)", text):
+        if m.start() < pos:
+            continue
+        shown, end = read_group(text, m.end())
+        if shown is None:
+            continue
+        in_math = len(re.findall(r"(?<!\\)\$", text[:m.start()])) % 2
+        if m[1] == "texorpdfstring":
+            gap = re.compile(r"\s*").match(text, end).end()
+            _, end = read_group(text, gap)
+            shown = _visible(shown)
+        elif not in_math:
+            shown = "$" + shown.replace("$", "") + "$"
+        out += [text[pos:m.start()], shown]
+        pos = end
+    return "".join(out) + text[pos:]
 
 
 def _split_bibliography(body):

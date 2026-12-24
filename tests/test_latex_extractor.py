@@ -140,3 +140,14 @@ def test_accent_on_a_styled_letter():
 
 def test_commands_that_only_size_brackets():
     assert readable(r"$m = \qty(1-\beta) x$") == r"$m = (1-\beta) x$"
+
+
+@pytest.mark.parametrize("heading, shown", [
+    (r"The detector\label{sec:det}", "The detector"),
+    (r"\texorpdfstring{$H\to ZZ$ channel}{H->ZZ channel}\label{s}", r"$H\to ZZ$ channel"),
+    (r"\ensuremath{H{\to\,}\gamma}\ channel", r"$H{\to\,}\gamma$ channel"),
+    (r"$\ensuremath{a}$ and b", "$a$ and b"),
+    (r"Proof of Theorem \ref{thm:x}", "Proof of Theorem [ref]"),
+])
+def test_headings_look_as_printed(heading, shown):
+    assert LatexExtractor._plain(heading) == shown

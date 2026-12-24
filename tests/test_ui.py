@@ -31,3 +31,10 @@ def test_statement_opens_to_its_source():
     assert "<summary>Result &lt;b&gt;</summary>" in first
     assert "Intro, page 2" in first and "Says &lt;i&gt; so" in first
     assert "⚠️" in second and "No source given." in second
+
+
+def test_missing_limitations_are_mentioned():
+    page = render({"title": "T", "limitations": [], "passages": {
+        "1": {"section": "Intro", "page": None, "text": "x"}}})
+    assert "### Limitations" in page and "None were found" in page
+    assert "Limitations" not in render({"title": "T"})  # T5 never looks for them
