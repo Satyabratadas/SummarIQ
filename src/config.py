@@ -28,6 +28,10 @@ MAX_UPLOAD_MB = int(os.getenv("SUMMARIQ_MAX_UPLOAD_MB", "20"))
 PARSE_TIMEOUT = float(os.getenv("SUMMARIQ_PARSE_TIMEOUT", "120"))
 CORS_ORIGINS = _list("SUMMARIQ_CORS_ORIGINS", "http://localhost:7860")
 
+# Characters in one feedback message.
+MAX_NAME = 100
+MAX_COMMENTS = 5000
+
 DB_PATH = os.getenv("SUMMARIQ_DB_PATH", "data/summariq.db")
 # New papers per day, for all visitors together. Cached papers do not count.
 DAILY_LIMIT = int(os.getenv("SUMMARIQ_DAILY_LIMIT", "50"))

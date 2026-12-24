@@ -2,6 +2,7 @@ from collections import Counter
 
 import pytest
 from fastapi.testclient import TestClient
+from prometheus_client import REGISTRY
 
 from src import app as api
 from src import arxiv_client, config, parsing, visitors
@@ -113,10 +114,26 @@ def test_remote_model_failure():
 def test_metrics_and_feedback(client):
     assert client.post("/feedback", json={"rating": 5}).status_code == 200
     assert client.post("/feedback", json={"rating": 9}).status_code == 422
+    for field, limit in (("name", config.MAX_NAME), ("comments", config.MAX_COMMENTS)):
+        assert client.post("/feedback", json={"rating": 5, field: "a" * limit}).status_code == 200
+        too_long = client.post("/feedback", json={"rating": 5, field: "a" * (limit + 1)})
+        assert too_long.status_code == 422
     client.get("/no-such-page")
     text = client.get("/metrics").text
     assert "summariq_request_count_total{" in text
     assert "/no-such-page" not in text
+
+
+def test_crashes_are_counted(client, monkeypatch):
+    def crash(*args):
+        raise RuntimeError
+
+    monkeypatch.setattr(api.storage, "save_feedback", crash)
+    labels = {"method": "POST", "endpoint": "/feedback", "http_status": "500"}
+    before = REGISTRY.get_sample_value("summariq_request_count_total", labels) or 0
+    client = TestClient(api.app, raise_server_exceptions=False)
+    assert client.post("/feedback", json={"rating": 5}).status_code == 500
+    assert REGISTRY.get_sample_value("summariq_request_count_total", labels) == before + 1
 
 
 @pytest.fixture
@@ -141,6 +158,18 @@ def test_arxiv_falls_back_to_pdf(client, arxiv, monkeypatch, source):
     monkeypatch.setattr(arxiv_client, "fetch_source", lambda i: source)
     body = client.post("/summarize-arxiv", json={"paper": "2510.00001"}).json()
     assert body["source_type"] == "pdf"
+
+
+@pytest.mark.parametrize("text", [
+    b"", b"   \n", b"% only a comment\n",
+    b"\\documentclass{article}\\begin{document}\\maketitle\\end{document}",
+])
+def test_empty_files_are_refused(client, monkeypatch, text):
+    monkeypatch.setattr(config, "DAILY_LIMIT", 1)
+    for _ in range(2):  # not saved, and not counted for the day
+        answer = upload(client, "empty.tex", text)
+        assert answer.status_code == 422 and "No readable text" in answer.json()["detail"]
+    assert upload(client, "squares.tex", sample("squares.tex")).status_code == 200
 
 
 def test_bad_arxiv_link(client):

@@ -86,6 +86,10 @@ def parse_id(text):
     return match[1] + (match[2] or "").lower()
 
 
+def without_version(arxiv_id):
+    return re.sub(r"v\d+$", "", arxiv_id)
+
+
 def _get(url, limit=None, read=io.BufferedReader.read, **params):
     """Return read(body), or None for 404. One request at a time, spaced out."""
     global _last_request
@@ -112,8 +116,10 @@ def _get(url, limit=None, read=io.BufferedReader.read, **params):
 
 def fetch_metadata(arxiv_id):
     data = _get(f"{BASE}/api/query", id_list=arxiv_id)
+    if data is None:
+        raise ArxivError(f"arXiv has no paper {arxiv_id}.")
     try:
-        entry = ET.fromstring(data or b"").find("a:entry", ATOM)
+        entry = ET.fromstring(data).find("a:entry", ATOM)
     except ET.ParseError as e:
         raise ArxivError("arXiv sent an unexpected answer.") from e
 

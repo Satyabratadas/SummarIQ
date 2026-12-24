@@ -101,6 +101,8 @@ def _parse(source, suffix, name, known, folder):
         raise ParseError(str(e)) from e
     paper |= {"source_type": suffix[1:], **known}
     paper["passages"] = number_passages(paper)
+    if not paper["passages"]:
+        raise ParseError("No readable text was found in this file.")
     paper["appendix_passages"] = number_appendix(paper)
     paper["update_passages"] = number_updates(paper)
     return paper

@@ -37,8 +37,16 @@ app.add_middleware(
 @app.middleware("http")
 async def prometheus_metrics(request: Request, call_next):
     start_time = time.time()
-    response = await call_next(request)
+    try:
+        response = await call_next(request)
+    except Exception:  # the server answers it with a 500 after this
+        _record(request, start_time, 500)
+        raise
+    _record(request, start_time, response.status_code)
+    return response
 
+
+def _record(request, start_time, status):
     # Route path, not the raw URL, so random URLs cannot create endless series.
     route = request.scope.get("route")
     endpoint = route.path if route else "unmatched"
@@ -46,16 +54,14 @@ async def prometheus_metrics(request: Request, call_next):
     PREDICTION_COUNTER.labels(
         method=request.method,
         endpoint=endpoint,
-        http_status=str(response.status_code)
+        http_status=str(status)
     ).inc()
-
-    return response
 
 
 class FeedbackModel(BaseModel):
-    name: str | None = None
+    name: str | None = Field(None, max_length=config.MAX_NAME)
     rating: int = Field(ge=1, le=5)
-    comments: str | None = None
+    comments: str | None = Field(None, max_length=config.MAX_COMMENTS)
 
 
 class ArxivRequest(BaseModel):
@@ -112,7 +118,7 @@ def metrics():
 get_summarizer = lru_cache(maxsize=1)(create_summarizer)
 
 # Part of the cache key: raise it when a change should refresh old summaries.
-PIPELINE_VERSION = "12"
+PIPELINE_VERSION = "13"
 
 
 @app.post("/feedback")
@@ -189,7 +195,7 @@ def compare_arxiv(request: CompareRequest, http: Request):
     """Show how the update rule changed between two papers. Uses no language model."""
     try:
         ids = [arxiv_client.parse_id(link) for link in (request.first, request.second)]
-        if ids[0] == ids[1]:
+        if len(set(map(arxiv_client.without_version, ids))) == 1:
             raise HTTPException(422, "Please choose two different papers.")
         if example := examples.find(*ids, COMPARE_VERSION):
             return example

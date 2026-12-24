@@ -5,7 +5,7 @@ from html import escape
 import gradio as gr
 import requests
 
-from src import visitors
+from src import config, visitors
 
 API_URL = os.getenv("SUMMARIQ_API_URL", "http://localhost:8000").rstrip("/")
 # Proxies in front of the page. Without the right number, a visitor cannot be told
@@ -417,9 +417,9 @@ with gr.Blocks(title="SummarIQ") as demo:
     if FEEDBACK_URL:
         gr.Markdown(f"[Report a mistake or suggest a paper]({FEEDBACK_URL})")
     with gr.Tab("Feedback", visible=not FEEDBACK_URL):
-        name = gr.Textbox(label="Your name (optional)")
+        name = gr.Textbox(label="Your name (optional)", max_length=config.MAX_NAME)
         rating = gr.Slider(1, 5, value=5, step=1, label="Rating")
-        comments = gr.Textbox(label="Comments", lines=5)
+        comments = gr.Textbox(label="Comments", lines=5, max_length=config.MAX_COMMENTS)
         send = gr.Button("Send feedback")
         status = gr.Markdown()
         send.click(send_feedback, inputs=[name, rating, comments], outputs=status)

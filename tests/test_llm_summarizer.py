@@ -99,11 +99,20 @@ def test_needs_settings():
 
 @pytest.mark.parametrize("latex", [
     r"$d \times k$", r"$\text{a}$", r"$\beta$", r"$\frac{1}{2}$", r"$\rho$", r"$\nu_t$",
-    r"$\nabla f$", r"$a \neq b$", r"$\underline{u}$",
+    r"$\nabla f$", r"$a \neq b$", r"$\underline{u}$", r"$\notag$", r"$\nonumber$",
+    r"$\natural$", r"$\newline$", r"$\nleqq$", r"$a \nless b$", r"$\nexists x$", r"$\not\in$",
+    r"\nu", r"\natural", r"costs 5\$ and $a \ni b$",
 ])
 def test_latex_that_looks_like_a_json_escape(latex):
     for written in (latex, latex.replace("\\", "\\\\")):  # not escaped, escaped
         assert parse_answer(f'{{"tldr": "{written}"}}').tldr[0].text == latex
+
+
+@pytest.mark.parametrize("text", [
+    r"$a$ is smaller\nless than $b$", r"costs 5\\$\nless than before", r"one\nTwo",
+])
+def test_line_breaks_are_kept(text):
+    assert "\n" in parse_answer(f'{{"tldr": "{text}"}}').tldr[0].text
 
 
 def test_real_escapes_are_kept():
