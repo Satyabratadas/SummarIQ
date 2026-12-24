@@ -52,9 +52,9 @@ async def prometheus_metrics(request: Request, call_next):
 
 
 class FeedbackModel(BaseModel):
-    name: str | None = None
+    name: str | None = Field(None, max_length=config.MAX_NAME)
     rating: int = Field(ge=1, le=5)
-    comments: str | None = None
+    comments: str | None = Field(None, max_length=config.MAX_COMMENTS)
 
 
 class ArxivRequest(BaseModel):

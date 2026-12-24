@@ -76,6 +76,10 @@ def test_remote_model_failure():
 def test_metrics_and_feedback(client):
     assert client.post("/feedback", json={"rating": 5}).status_code == 200
     assert client.post("/feedback", json={"rating": 9}).status_code == 422
+    for field, limit in (("name", config.MAX_NAME), ("comments", config.MAX_COMMENTS)):
+        assert client.post("/feedback", json={"rating": 5, field: "a" * limit}).status_code == 200
+        too_long = client.post("/feedback", json={"rating": 5, field: "a" * (limit + 1)})
+        assert too_long.status_code == 422
     client.get("/no-such-page")
     text = client.get("/metrics").text
     assert "summariq_request_count_total{" in text
