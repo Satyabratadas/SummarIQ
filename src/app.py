@@ -118,7 +118,7 @@ def metrics():
 get_summarizer = lru_cache(maxsize=1)(create_summarizer)
 
 # Part of the cache key: raise it when a change should refresh old summaries.
-PIPELINE_VERSION = "13"
+PIPELINE_VERSION = "14"
 
 
 @app.post("/feedback")

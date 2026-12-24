@@ -102,6 +102,9 @@ def test_needs_settings():
     r"$\nabla f$", r"$a \neq b$", r"$\underline{u}$", r"$\notag$", r"$\nonumber$",
     r"$\natural$", r"$\newline$", r"$\nleqq$", r"$a \nless b$", r"$\nexists x$", r"$\not\in$",
     r"\nu", r"\natural", r"costs 5\$ and $a \ni b$",
+    r"$$a \nless b$$", r"$$\nexists x$$", r"\[a \nless b\]", r"\(a \nless b\)", r"$$a \ni b$$",
+    r"\begin{equation}a \nless b\end{equation}", r"\begin{align*}a \nsim b\end{align*}",
+    r"$$\norm{b}$$ and $c \nless d$", r"$a$$b \nless c$",
 ])
 def test_latex_that_looks_like_a_json_escape(latex):
     for written in (latex, latex.replace("\\", "\\\\")):  # not escaped, escaped
@@ -110,9 +113,17 @@ def test_latex_that_looks_like_a_json_escape(latex):
 
 @pytest.mark.parametrize("text", [
     r"$a$ is smaller\nless than $b$", r"costs 5\\$\nless than before", r"one\nTwo",
+    r"$$\nx = 1\n$$", r"$$\ni = 1$$", r"\\[\nx = 1\n\\]", r"$$a \\\\\nb$$",
+    r"\\begin{align}\nx = 1\n\\end{align}", r"$$a$$ is smaller\nless than b",
+    r"\\[a\\] is smaller\nless than b", r"$$a \\\\$$ is smaller\nless than b",
 ])
 def test_line_breaks_are_kept(text):
     assert "\n" in parse_answer(f'{{"tldr": "{text}"}}').tldr[0].text
+
+
+def test_escaped_display_math_is_kept():
+    latex = "$$\\begin{aligned}\na &= b \\\\[2pt]\nx &\\nless y \\\\\n\\end{aligned}$$\nless is more"
+    assert parse_answer(json.dumps({"tldr": latex})).tldr[0].text == latex
 
 
 def test_real_escapes_are_kept():

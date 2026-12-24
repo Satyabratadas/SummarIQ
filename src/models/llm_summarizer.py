@@ -263,36 +263,59 @@ def section_limit(lengths, budget):
 
 
 # LaTeX commands that start with n, without those that end in an English word: "\nless"
-# can also be a line break and "less". Inside $...$ that is never a line break.
+# can also be a line break and "less". Inside math that is never a line break.
 N_COMMANDS = (
-    "abla|atural|cong|e|earrow|eg|eq|ewline|geq|geqq|geqslant|gtr|leftarrow|leftrightarrow"
-    "|leq|leqq|leqslant|mid|obreak|olimits|onumber|ot|otag|otin|otni|parallel|prec|preceq"
-    "|rightarrow|shortmid|shortparallel|subseteq|subseteqq|succ|succeq|supseteq|supseteqq"
-    "|triangleleft|trianglelefteq|triangleright|trianglerighteq|u|vdash|vDash|warrow"
+    "abla|atnums|atural|cong|e|earrow|eg|egmedspace|egthickspace|egthinspace|eq|ewline|geq"
+    "|geqq|geqslant|gtr|icefrac|leftarrow|leftrightarrow|leq|leqq|leqslant|mid|obreak"
+    "|obreakspace|olimits|onumber|orm|ormalfont|ormalsize|ot|otag|otin|otni|parallel|prec"
+    "|preceq|rightarrow|shortmid|shortparallel|subseteq|subseteqq|succ|succeq|supseteq"
+    "|supseteqq|triangleleft|trianglelefteq|triangleright|trianglerighteq|u|vdash|vDash"
+    "|Vdash|VDash|warrow"
 )
+MATH_ENVIRONMENTS = "(?:equation|align|alignat|flalign|gather|multline|eqnarray|displaymath|math)"
 # "\times" and "\frac" with one backslash are valid JSON, for a tab and a form feed. An
 # answer never needs those characters before a letter, so LaTeX is meant.
 JSON_ESCAPE = re.compile(
-    r"\\\\\$|\\\$"  # a dollar sign that does not start math
+    r"\\{4}"  # an escaped line break of a formula
+    r"|\\\\\$|\\\$"  # a dollar sign that does not start math
+    rf"|\\\\?(?P<math>[\[\]()]|(?:begin|end)\{{{MATH_ENVIRONMENTS}\*?\}})"
     r'|\\(?:["\\/]|u[0-9a-fA-F]{4}|[bfrt](?![a-zA-Z]))'
     rf"|(?P<command>\\n(?:{N_COMMANDS})(?![a-zA-Z]))|(?P<line>\\n)"
-    r'|\\|["$]'
+    r'|\\|"|\$\$?'
 )
+# Display math is often written on several lines, so "\nx" is a line break there. For
+# "\ni" only a space before it tells the command from a line that starts with i.
+DISPLAY_COMMAND = re.compile(r"\\n(?:less|exists|sim|(?<=\s\\n)i)(?![a-zA-Z])")
 
 
 def escape_latex(text):
     """Double the backslashes of LaTeX commands that are not escaped in JSON `text`."""
-    in_math = False
+    end = None  # what ends the math that `text` is in
 
     def fix(m):
-        nonlocal in_math
-        found = m[0]
-        if found == "$":
-            in_math = not in_math
+        nonlocal end
+        found, math = m[0], m["math"]
+        if math:
+            if end is None:
+                end = {"[": "]", "(": ")"}.get(math) or (
+                    math.replace("begin", "end") if math.startswith("begin") else None
+                )
+            elif math == end:
+                end = None
+            return found if found.startswith("\\\\") else "\\" + found
+        if found in ("$", "$$"):
+            if end is None:
+                end = found
+            elif found == end:
+                end = None
+            # "$$" inside "$...$" ends one formula and starts the next
         elif found == '"':  # the start or end of a string
-            in_math = False
+            end = None
         elif m["line"]:
-            is_latex = in_math and text[m.end():m.end() + 1].isalpha()
+            if end in ("$", ")"):
+                is_latex = text[m.end():m.end() + 1].isalpha()
+            else:
+                is_latex = end and DISPLAY_COMMAND.match(text, m.start())
             return "\\" + found if is_latex else found
         elif m["command"] or found in ("\\", "\\$"):
             return "\\" + found
