@@ -27,6 +27,14 @@ def take_slot(address):
         return True
 
 
+def give_back(address):
+    """Take back one counted paper, because it failed."""
+    visitor = _network(address)
+    with _lock:
+        if _used[visitor] > 0:  # zero when a new day has started
+            _used[visitor] -= 1
+
+
 def _network(address):
     """One home has a whole /64 of IPv6 addresses."""
     try:

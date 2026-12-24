@@ -27,6 +27,10 @@ class ParseError(ValueError):
     """The paper cannot be read; the message is safe to show to the user."""
 
 
+class TooSlow(ParseError):
+    """Reading was stopped after the time limit."""
+
+
 class ParserBusy(Exception):
     """Other papers are being read; the message is safe to show to the user."""
 
@@ -114,7 +118,7 @@ def run(function, *args, timeout):
         try:
             if not receiver.poll(timeout):
                 logger.warning("Stopped reading a paper after %s seconds", timeout)
-                raise ParseError("This paper takes too long to read.")
+                raise TooSlow("This paper takes too long to read.")
             result = receiver.recv()
         except EOFError:
             logger.error("The parser crashed")  # its traceback is on stderr

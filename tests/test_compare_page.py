@@ -128,6 +128,22 @@ def test_daily_limit_counts_only_new_comparisons(client, monkeypatch):
     assert storage.take_daily_slot(1)  # summaries are counted on their own
 
 
+def test_only_comparisons_that_take_a_shared_slot_use_the_visitor_limit(client, monkeypatch):
+    monkeypatch.setattr(config, "VISITOR_LIMIT", 1)
+
+    with monkeypatch.context() as m:
+        m.setattr(config, "COMPARE_LIMIT", 0)
+        for _ in range(2):
+            assert "new comparisons" in compare(client, "1412.6980", "1711.05101").json()["detail"]
+
+    def fail(meta):
+        raise arxiv_client.ArxivError("arXiv is not responding.")
+
+    monkeypatch.setattr(parsing, "read_arxiv", fail)
+    assert compare(client, "1412.6980", "1711.05101").status_code == 422
+    assert compare(client, "1412.6980", "1711.05101").status_code == 429
+
+
 GRADIENT = r"$g_t = \nabla f(\theta_{t-1})$ "
 UPDATE = r"$\theta_t = \theta_{t-1} - \alpha g_t$ "
 

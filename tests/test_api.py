@@ -1,9 +1,11 @@
+from collections import Counter
+
 import pytest
 from fastapi.testclient import TestClient
 from prometheus_client import REGISTRY
 
 from src import app as api
-from src import arxiv_client, config
+from src import arxiv_client, config, parsing, storage, visitors
 from src.arxiv_client import ArxivPaper
 from src.models.errors import ModelUnavailable
 from src.models.summarizer import RemoteSummarizer, Summarizer
@@ -57,6 +59,47 @@ def test_rejects_bad_uploads(client, monkeypatch):
     assert upload(client, "bad.pdf", b"not a pdf").status_code == 422
     monkeypatch.setattr(config, "MAX_UPLOAD_MB", 0)
     assert upload(client, "big.tex", b"x").status_code == 413
+
+
+@pytest.fixture
+def visits(monkeypatch):
+    monkeypatch.setattr(visitors, "_used", Counter())
+    monkeypatch.setattr(config, "VISITOR_LIMIT", 1)
+
+
+def test_failed_papers_do_not_use_the_visitor_limit(client, visits, monkeypatch):
+    for _ in range(2):
+        assert upload(client, "bad.pdf", b"not a pdf").status_code == 422
+
+    paper = sample("squares.tex")
+    with monkeypatch.context() as m:
+        m.setattr(config, "DAILY_LIMIT", 0)
+        assert "limit for new papers" in upload(client, "squares.tex", paper).json()["detail"]
+
+    assert upload(client, "squares.tex", paper).status_code == 200
+    assert "You have reached" in upload(client, "bad.pdf", b"not a pdf").json()["detail"]
+
+
+def test_one_visitor_cannot_use_up_the_daily_limit(client, visits, monkeypatch):
+    def busy(self, paper):
+        raise ModelUnavailable("busy")
+
+    monkeypatch.setattr(config, "DAILY_LIMIT", 2)
+    monkeypatch.setattr(EchoSummarizer, "summarize", busy)
+    paper = sample("squares.tex")
+    assert upload(client, "squares.tex", paper).status_code == 503
+    for _ in range(3):
+        assert "You have reached" in upload(client, "squares.tex", paper).json()["detail"]
+    assert storage.take_daily_slot(2)  # the other visitors still have one
+
+
+def test_a_paper_that_takes_too_long_counts(client, visits, monkeypatch):
+    def slow(*args):
+        raise parsing.TooSlow("This paper takes too long to read.")
+
+    monkeypatch.setattr(parsing, "read_file", slow)
+    assert upload(client, "slow.pdf", b"x").status_code == 422
+    assert upload(client, "slow.pdf", b"x").status_code == 429
 
 
 def test_missing_model_is_reported(client, monkeypatch):
