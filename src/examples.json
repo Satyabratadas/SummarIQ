@@ -1,5 +1,5 @@
 {
-"version": "8",
+"version": "9",
 "results": {
 "1412.6980|1711.05101": {
 "steps": [
@@ -511,7 +511,7 @@
 "quote": "$g_t = \\nabla f_t(x_t)$",
 "passage": 29,
 "skipped": [],
-"section": "A New Exponential Moving Average Variant: $\\textsc{AMSGrad}$",
+"section": "A New Exponential Moving Average Variant: $\\text{AMSGrad}$",
 "page": null
 },
 "changes": [],
@@ -537,7 +537,7 @@
 "quote": "$m_{t} = \\beta_{1t} m_{t-1} + (1 - \\beta_{1t}) g_{t}$",
 "passage": 29,
 "skipped": [],
-"section": "A New Exponential Moving Average Variant: $\\textsc{AMSGrad}$",
+"section": "A New Exponential Moving Average Variant: $\\text{AMSGrad}$",
 "page": null
 },
 "changes": [
@@ -569,7 +569,7 @@
 "quote": "$v_{t} = \\beta_2 v_{t-1} + (1 - \\beta_2) g_{t}^2$",
 "passage": 29,
 "skipped": [],
-"section": "A New Exponential Moving Average Variant: $\\textsc{AMSGrad}$",
+"section": "A New Exponential Moving Average Variant: $\\text{AMSGrad}$",
 "page": null
 },
 "changes": [],
@@ -586,7 +586,7 @@
 "quote": "$\\hat{v}_{t} = \\max(\\hat{v}_{t-1}, v_t)$",
 "passage": 29,
 "skipped": [],
-"section": "A New Exponential Moving Average Variant: $\\textsc{AMSGrad}$",
+"section": "A New Exponential Moving Average Variant: $\\text{AMSGrad}$",
 "page": null
 },
 "changes": [],
@@ -603,7 +603,7 @@
 "quote": "$\\hat{V}_t = \\text{diag}(\\hat{v}_t)$",
 "passage": 29,
 "skipped": [],
-"section": "A New Exponential Moving Average Variant: $\\textsc{AMSGrad}$",
+"section": "A New Exponential Moving Average Variant: $\\text{AMSGrad}$",
 "page": null
 },
 "changes": [],
@@ -663,7 +663,7 @@
 "quote": "$x_{t+1} = \\Pi_{\\mathcal{F},\\sqrt{\\hat{V}_t}}(x_{t} - \\alpha_t m_{t}/ \\sqrt{\\hat{v}_t})$",
 "passage": 29,
 "skipped": [],
-"section": "A New Exponential Moving Average Variant: $\\textsc{AMSGrad}$",
+"section": "A New Exponential Moving Average Variant: $\\text{AMSGrad}$",
 "page": null
 },
 "changes": [
@@ -708,7 +708,7 @@
 "meaning": "largest $v$ so far",
 "quote": "$\\hat{v}_{t} = \\max(\\hat{v}_{t-1}, v_t)$",
 "passage": 29,
-"section": "A New Exponential Moving Average Variant: $\\textsc{AMSGrad}$",
+"section": "A New Exponential Moving Average Variant: $\\text{AMSGrad}$",
 "page": null
 },
 "reason": "The corrected second moment in the first paper, the largest second moment in the second."
@@ -788,7 +788,7 @@
 "meaning": "moving average of the gradient $g$",
 "quote": "$m_{t} = \\beta_{1t} m_{t-1} + (1 - \\beta_{1t}) g_{t}$",
 "passage": 29,
-"section": "A New Exponential Moving Average Variant: $\\textsc{AMSGrad}$",
+"section": "A New Exponential Moving Average Variant: $\\text{AMSGrad}$",
 "page": null
 },
 "reason": "Both papers define it as the first moment."
@@ -808,7 +808,7 @@
 "meaning": "decay rate of the moving average $m$",
 "quote": "$m_{t} = \\beta_{1t} m_{t-1} + (1 - \\beta_{1t}) g_{t}$",
 "passage": 29,
-"section": "A New Exponential Moving Average Variant: $\\textsc{AMSGrad}$",
+"section": "A New Exponential Moving Average Variant: $\\text{AMSGrad}$",
 "page": null
 },
 "reason": "Both papers define it as the first moment decay rate."
@@ -828,7 +828,7 @@
 "meaning": "moving average of the squared gradient $g^2$",
 "quote": "$v_{t} = \\beta_2 v_{t-1} + (1 - \\beta_2) g_{t}^2$",
 "passage": 29,
-"section": "A New Exponential Moving Average Variant: $\\textsc{AMSGrad}$",
+"section": "A New Exponential Moving Average Variant: $\\text{AMSGrad}$",
 "page": null
 },
 "reason": "Both papers define it as the second moment."
@@ -848,7 +848,7 @@
 "meaning": "decay rate of the moving average $v$",
 "quote": "$v_{t} = \\beta_2 v_{t-1} + (1 - \\beta_2) g_{t}^2$",
 "passage": 29,
-"section": "A New Exponential Moving Average Variant: $\\textsc{AMSGrad}$",
+"section": "A New Exponential Moving Average Variant: $\\text{AMSGrad}$",
 "page": null
 },
 "reason": "Both papers define it as the second moment decay rate."
@@ -881,7 +881,7 @@
 "meaning": "monotonically increasing function",
 "quote": "Since $F$ is a monotonically increasing function, we have $\\mathbb{E}[F(x_t)] \\geq F(0) = 0$, whereas $F(-1) = -\\delta$.",
 "passage": 82,
-"section": "Proof of Theorem thm:counter-example-stochastic",
+"section": "Proof of Theorem [ref]",
 "page": null
 },
 "reason": "Its meaning is not one of the known quantities."

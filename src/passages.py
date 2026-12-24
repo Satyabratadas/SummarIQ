@@ -130,7 +130,8 @@ def check_claim(text, cited):
     """Return a warning for the reader, or None. A cheap check, not a proof."""
     if not cited:
         return "No source given for this statement."
-    source = " ".join(p["text"] for p in cited).replace("{,}", ",")
+    # Also as shown to the reader: a macro of the authors can hide a number.
+    source = " ".join(p["text"] + " " + p.get("display", "") for p in cited).replace("{,}", ",")
     known = {n.replace(",", "") for n in re.findall(r"\d+(?:[.,]\d+)*", source)}
     missing = [
         n for n in dict.fromkeys(NUMBER.findall(text))

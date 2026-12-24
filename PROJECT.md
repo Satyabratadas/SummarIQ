@@ -265,7 +265,10 @@ Sections 2.1 to 2.4 describe the project before this phase.
 - [x] Limits on hostile archives and macros; text that readers cannot see is not
   sent to the model; CI scans new commits for secrets.
 - [x] Papers are read in a separate process with a time limit, one at a time.
-- [ ] Check summaries from a real model on a few known papers.
+- [x] Check summaries from a real model on a few known papers: Attention, LoRA, Adam and the
+  ATLAS Higgs paper, with Gemini 3.5 Flash-Lite. The riskiest claims were compared with the
+  cited passages by hand, not every sentence. This led to fixes for damaged formulas, busy
+  models, section names and missing limitations.
 - [x] Ready to deploy: one container with a public page and an internal API, a limit per visitor
   that stores no addresses, example results that open at once, and `docs/DEPLOY.md`.
 - [ ] Deploy to a public URL.

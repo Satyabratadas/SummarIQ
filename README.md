@@ -171,6 +171,7 @@ Then open http://localhost:7870.
 | SUMMARIQ_LLM_URL, SUMMARIQ_LLM_API_KEY and SUMMARIQ_LLM_MODEL ... | fill in all three, then load the file and start the API again |
 | No model is configured ... | no key was loaded: load `deployment/.env` first, then start the API again |
 | The model's free quota is used up | wait, or use another model or plan |
+| The model is busy right now | wait a few minutes, or use another model |
 | The model returned an error | check the key and the model name. Terminal 1 shows the details |
 
 ## Run with Docker

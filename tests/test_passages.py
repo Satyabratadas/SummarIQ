@@ -55,3 +55,9 @@ def test_numbers_are_checked(claim, source, warns):
 ])
 def test_formulas_typed_in_parts(text, joined):  # CAME
     assert join_formulas(text) == joined
+
+
+def test_number_inside_a_macro_is_found():
+    cited = [{"text": r"it reaches \significance", "display": r"it reaches $6.0\,\sigma$"}]
+    assert check_claim("It reaches 6.0 standard deviations.", cited) is None
+    assert "6.1" in check_claim("It reaches 6.1 standard deviations.", cited)

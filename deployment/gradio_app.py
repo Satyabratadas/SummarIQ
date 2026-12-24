@@ -128,6 +128,11 @@ def render(data):
         value = data.get(key)
         if value:
             out += [f"### {heading}", claims(value, passages)]
+        elif key == "limitations" and passages:
+            out += [
+                f"### {heading}",
+                "*None were found in the text. The paper may still have some.*",
+            ]
 
     equations = data.get("important_equations", [])
     if equations:

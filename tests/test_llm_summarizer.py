@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+from src.models import llm_summarizer
 from src.models.errors import ModelUnavailable
 from src.models.llm_summarizer import (
     LlmSummarizer, build_prompt, parse_answer, section_limit,
@@ -94,3 +95,42 @@ def test_long_sections_are_cut_first():
 def test_needs_settings():
     with pytest.raises(ModelUnavailable):
         LlmSummarizer()
+
+
+@pytest.mark.parametrize("latex", [
+    r"$d \times k$", r"$\text{a}$", r"$\beta$", r"$\frac{1}{2}$", r"$\rho$", r"$\nu_t$",
+    r"$\nabla f$", r"$a \neq b$", r"$\underline{u}$",
+])
+def test_latex_that_looks_like_a_json_escape(latex):
+    for written in (latex, latex.replace("\\", "\\\\")):  # not escaped, escaped
+        assert parse_answer(f'{{"tldr": "{written}"}}').tldr[0].text == latex
+
+
+def test_real_escapes_are_kept():
+    assert parse_answer(r'{"tldr": "a\nnew \"line\" \u00e9"}').tldr[0].text == 'a\nnew "line" é'
+
+
+class Reply:
+    text = ""
+
+    def __init__(self, status):
+        self.status_code, self.ok = status, status == 200
+
+    def json(self):
+        return {"choices": [{"message": {"content": json.dumps(ANSWER)}}]}
+
+
+@pytest.mark.parametrize("statuses, message", [
+    ([503, 503, 200], None), ([503] * 3, "busy"), ([429], "quota"), ([400], "an error"),
+])
+def test_only_a_busy_model_is_asked_again(monkeypatch, statuses, message):
+    left, waits = list(statuses), []
+    monkeypatch.setattr(llm_summarizer.requests, "post", lambda *a, **k: Reply(left.pop(0)))
+    monkeypatch.setattr(llm_summarizer.time, "sleep", waits.append)
+    model = LlmSummarizer("http://x", "key", "model")
+    if message:
+        with pytest.raises(ModelUnavailable, match=message):
+            model.summarize(PAPER)
+    else:
+        assert model.summarize(PAPER)["tldr"]
+    assert not left and len(waits) == len(statuses) - 1
