@@ -67,6 +67,8 @@ def test_compare(client):
 @pytest.mark.parametrize("first, second, message", [
     ("hello", "1412.6980", "arXiv link"),
     ("1412.6980", "arxiv.org/abs/1412.6980", "two different"),
+    ("1412.6980", "arxiv.org/abs/1412.6980v9", "two different"),
+    ("1412.6980v1", "1412.6980v9", "two different"),
     ("1412.6980", "1706.03762", "“Attention” cannot be compared"),
 ])
 def test_what_cannot_be_compared(client, first, second, message):
@@ -194,6 +196,14 @@ def test_page_says_who_asks(monkeypatch):
     assert sent == {visitors.HEADER: "192.0.2.7"}
 
 
+def test_examples_by_version():
+    saved = examples.find("1412.6980", "1711.05101", api.COMPARE_VERSION)
+    adam, adamw = (paper["url"].rsplit("/", 1)[-1] for paper in saved["papers"])
+    assert examples.find(adam, "1711.05101", api.COMPARE_VERSION) == saved
+    assert examples.find(adam, adamw, api.COMPARE_VERSION) == saved
+    assert examples.find("1412.6980v1", "1711.05101", api.COMPARE_VERSION) is None
+
+
 @pytest.mark.parametrize("pair", gradio_app.EXAMPLES)
 def test_examples_are_shipped(pair):
     """If this fails after a new COMPARE_VERSION, run python -m src.examples."""
@@ -202,9 +212,12 @@ def test_examples_are_shipped(pair):
 
 
 def test_examples_need_neither_arxiv_nor_a_slot(client, monkeypatch):
+    saved = {"papers": [
+        {"url": f"https://arxiv.org/abs/{i}"} for i in ("1412.6980v9", "1711.05101v3")
+    ]}
     monkeypatch.setattr(examples, "_saved", lambda: {
-        "version": api.COMPARE_VERSION, "results": {"1412.6980|1711.05101": {"steps": []}},
+        "version": api.COMPARE_VERSION, "results": {"1412.6980|1711.05101": saved},
     })
     monkeypatch.setattr(config, "VISITOR_LIMIT", 0)
-    assert compare(client, "1412.6980", "arxiv.org/abs/1711.05101").json() == {"steps": []}
+    assert compare(client, "1412.6980", "arxiv.org/abs/1711.05101").json() == saved
     assert compare(client, "1711.05101", "1412.6980").status_code == 429

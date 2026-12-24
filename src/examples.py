@@ -8,6 +8,8 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
+from src.arxiv_client import without_version
+
 PATH = Path(__file__).with_suffix(".json")
 
 
@@ -17,9 +19,18 @@ def _saved():
 
 
 def find(first, second, version):
-    """The result for two arXiv IDs without a version, or None."""
+    """The result for two arXiv IDs, or None. Another version of a paper is not the same."""
     saved = _saved()
-    return saved["results"].get(f"{first}|{second}") if saved.get("version") == version else None
+    if saved.get("version") != version:
+        return None
+    ids = (first, second)
+    result = saved["results"].get("|".join(map(without_version, ids)))
+    if result and all(
+        i in (without_version(i), paper["url"].rsplit("/abs/", 1)[-1])
+        for i, paper in zip(ids, result["papers"], strict=True)
+    ):
+        return result
+    return None
 
 
 def main():
