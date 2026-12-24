@@ -5,7 +5,7 @@ import time
 import pytest
 
 from src import config, parsing
-from src.parsing import ParseError, ParserBusy, read_file, read_project, run
+from src.parsing import ParseError, ParserBusy, TooSlow, read_file, read_project, run
 
 
 # These run in the child process, so they must be importable.
@@ -31,7 +31,7 @@ def is_running(pid):
 def test_timeout_also_stops_started_programs(tmp_path):
     pid_file = tmp_path / "pid"
     start = time.monotonic()
-    with pytest.raises(ParseError, match="too long"):
+    with pytest.raises(TooSlow, match="too long"):
         run(start_program_and_hang, str(pid_file), timeout=8)
     assert time.monotonic() - start < 15
     pid = int(pid_file.read_text())

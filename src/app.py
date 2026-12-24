@@ -2,6 +2,7 @@ import hashlib
 import logging
 import os
 import time
+from contextlib import contextmanager
 from datetime import date
 from functools import lru_cache
 
@@ -15,7 +16,7 @@ from src.arxiv_client import ArxivError
 from src.equation_diff import NoUpdateRule, compare_papers
 from src.models.errors import ModelUnavailable
 from src.models.summarizer import create_summarizer
-from src.parsing import ParseError, ParserBusy
+from src.parsing import ParseError, ParserBusy, TooSlow
 
 logger = logging.getLogger("summariq")
 
@@ -199,13 +200,13 @@ def compare_arxiv(request: CompareRequest, http: Request):
                 raise HTTPException(422, cached["refused"])
             return cached
 
-        _count_visit(_visitor(http))
-        if not storage.take_daily_slot(config.COMPARE_LIMIT, " compare"):
-            raise HTTPException(429, (
-                "Today's limit for new comparisons is reached. Pairs that were compared "
-                "before still work. Please come back tomorrow for new ones."
-            ))
-        result = _compare(metas)
+        with _count_visit(_visitor(http)):
+            if not storage.take_daily_slot(config.COMPARE_LIMIT, " compare"):
+                raise HTTPException(429, (
+                    "Today's limit for new comparisons is reached. Pairs that were compared "
+                    "before still work. Please come back tomorrow for new ones."
+                ))
+            result = _compare(metas)
     except NoUpdateRule as e:
         storage.save_summary(key, {"refused": str(e)})  # the answer stays the same
         raise HTTPException(422, str(e)) from e
@@ -232,12 +233,26 @@ def _visitor(http):
     return http.headers.get(visitors.HEADER) or http.client.host
 
 
+@contextmanager
 def _count_visit(visitor):
+    """Count one new paper or comparison, but not when it fails.
+
+    Counted first, so that many requests at once cannot pass the limit. Two failures
+    do count: a paper that ran into the time limit, because it kept the server busy,
+    and a refused comparison, because that is a result.
+    """
     if not visitors.take_slot(visitor):
         raise HTTPException(429, (
             f"You have reached today's limit of {config.VISITOR_LIMIT} new papers or "
             "comparisons. Results that were already made still work."
         ))
+    try:
+        yield
+    except (TooSlow, NoUpdateRule):
+        raise
+    except Exception:
+        visitors.give_back(visitor)
+        raise
 
 
 def _summarize_cached(source_key, extract, visitor):
@@ -247,13 +262,13 @@ def _summarize_cached(source_key, extract, visitor):
         if cached := storage.get_summary(key):
             return cached
 
-        _count_visit(visitor)
-        paper = extract()
-        if not storage.take_daily_slot(config.DAILY_LIMIT):
-            raise HTTPException(
-                429, "Today's limit for new papers is reached. Please come back tomorrow."
-            )
-        result = summarizer.summarize(paper)
+        with _count_visit(visitor):
+            paper = extract()
+            if not storage.take_daily_slot(config.DAILY_LIMIT):
+                raise HTTPException(
+                    429, "Today's limit for new papers is reached. Please come back tomorrow."
+                )
+            result = summarizer.summarize(paper)
     except (ParseError, ArxivError) as e:
         raise HTTPException(422, str(e)) from e
     except ParserBusy as e:
