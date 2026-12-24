@@ -1,5 +1,6 @@
 import pytest
 from fastapi.testclient import TestClient
+from prometheus_client import REGISTRY
 
 from src import app as api
 from src import arxiv_client, config
@@ -80,6 +81,18 @@ def test_metrics_and_feedback(client):
     text = client.get("/metrics").text
     assert "summariq_request_count_total{" in text
     assert "/no-such-page" not in text
+
+
+def test_crashes_are_counted(client, monkeypatch):
+    def crash(*args):
+        raise RuntimeError
+
+    monkeypatch.setattr(api.storage, "save_feedback", crash)
+    labels = {"method": "POST", "endpoint": "/feedback", "http_status": "500"}
+    before = REGISTRY.get_sample_value("summariq_request_count_total", labels) or 0
+    client = TestClient(api.app, raise_server_exceptions=False)
+    assert client.post("/feedback", json={"rating": 5}).status_code == 500
+    assert REGISTRY.get_sample_value("summariq_request_count_total", labels) == before + 1
 
 
 @pytest.fixture
