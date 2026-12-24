@@ -6,7 +6,7 @@ SummarIQ does two things:
 1. **Compare equations.** Paste two arXiv links to papers about optimizers, such as Adam and AdamW, and see how the update rule changed, with the evidence for each match. This uses fixed rules and no language model, so it needs **no API key**.
 2. **Summarize a paper.** Paste an arXiv link, or upload a PDF or LaTeX file, and get the main result, contributions, method, results, limitations and key equations. Every sentence opens to the passage it came from. This needs a **language model** that you connect, see [Connect a model](#4-connect-a-model).
 
-> **Status:** a prototype being turned into a real product, not online yet. The equation comparison is tested on real papers. Summaries have not been checked with a real language model yet. See [PROJECT.md](PROJECT.md) for known limits and the plan.
+> **Status:** a prototype being turned into a real product, not online yet. The equation comparison is tested on real papers. Summaries from a real model (Gemini 3.5 Flash-Lite) were checked by hand on four papers, but not every sentence, so check what matters to you. See [PROJECT.md](PROJECT.md) for known limits and the plan.
 
 ---
 
@@ -227,11 +227,10 @@ Grafana is at http://localhost:3000 (user `admin`, password from `GRAFANA_PASSWO
 `App design/` has pictures of the planned screens: login, upload, processing and summary. There is no app yet.
 
 ## Roadmap
-1. Check summaries from a real language model on a few known papers
-2. Put the page online
-3. Click a symbol in an equation to see its meaning and where it was defined
-4. Measure the quality of the summaries on a fixed set of papers
-5. Read equations from PDFs
+1. Put the page online
+2. Click a symbol in an equation to see its meaning and where it was defined
+3. Measure the quality of the summaries on a fixed set of papers
+4. Read equations from PDFs
 
 [PROJECT.md](PROJECT.md) has the full plan and what is already done.
 
