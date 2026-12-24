@@ -149,11 +149,14 @@ def test_metadata(monkeypatch):
     assert paper.authors == ["A One", "B Two"]
 
 
-def test_unknown_paper(monkeypatch):
-    monkeypatch.setattr(
-        arxiv_client, "_get", lambda url, **p: b'<feed xmlns="http://www.w3.org/2005/Atom"/>'
-    )
-    with pytest.raises(ArxivError, match="no paper"):
+@pytest.mark.parametrize("answer, message", [
+    (b'<feed xmlns="http://www.w3.org/2005/Atom"/>', "no paper 1706.99999"),
+    (None, "no paper 1706.99999"),  # a 404
+    (b"", "unexpected answer"),
+])
+def test_unknown_paper(monkeypatch, answer, message):
+    monkeypatch.setattr(arxiv_client, "_get", lambda url, **p: answer)
+    with pytest.raises(ArxivError, match=message):
         arxiv_client.fetch_metadata("1706.99999")
 
 
