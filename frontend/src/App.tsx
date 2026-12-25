@@ -1,13 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { FlaskConical, Library } from "lucide-react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { CompareHome } from "./components/CompareHome";
+import { CompareStudio, type CompareTab } from "./components/CompareStudio";
 import { ComparisonView } from "./components/ComparisonView";
-import { Footer } from "./components/Feedback";
 import { Header, type Page } from "./components/Header";
 import { Home } from "./components/Home";
 import { Reading } from "./components/Reading";
+import { type Outline, Sources } from "./components/Sources";
+import { EmptyStudio, Studio, type StudioTab } from "./components/Studio";
 import { SummaryView } from "./components/SummaryView";
+import { type Side, Workspace } from "./components/Workspace";
 import { ApiError, arxivId, compare, type Settings, type Summary, summarize } from "./lib/api";
-import type { Comparison } from "./lib/compare";
+import { type Comparison, groups } from "./lib/compare";
+import { useActivePart, useMedia } from "./lib/hooks";
+import { addRecent, loadRecent, type Recent, saveRecent } from "./lib/recent";
+import { allClaims, type Chosen, parts } from "./lib/summary";
 
 type Task =
   | { page: "summarize"; source: string | File }
@@ -16,8 +23,8 @@ type Task =
 type State =
   | { view: "start"; page: Page; error: string | null; task: Task | null }
   | { view: "reading"; page: Page; task: Task }
-  | { view: "summary"; page: "summarize"; data: Summary }
-  | { view: "comparison"; page: "compare"; data: Comparison };
+  | { view: "summary"; page: "summarize"; key: string; data: Summary }
+  | { view: "comparison"; page: "compare"; key: string; data: Comparison };
 
 const start = (page: Page): State => ({ view: "start", page, error: null, task: null });
 
@@ -36,6 +43,12 @@ function toAddress(task: Task) {
   if (task.page === "compare") return `/?compare=${task.first},${task.second}`;
   const id = typeof task.source === "string" ? arxivId(task.source) : null;
   return id ? `/?paper=${id}` : "/";
+}
+
+/** Name of a result in the list: an arXiv ID, two of them, or the name of a file. */
+function keyOf(task: Task) {
+  if (task.page === "compare") return `${task.first},${task.second}`;
+  return typeof task.source === "string" ? arxivId(task.source) ?? task.source : `file:${task.source.name}`;
 }
 
 function readingText(task: Task) {
@@ -59,6 +72,35 @@ export function App({ settings }: { settings: Settings }) {
     return start(typeof wanted === "string" ? wanted : wanted.page);
   });
   const running = useRef<AbortController | null>(null);
+  const scroller = useRef<HTMLElement>(null);
+  const wide = useMedia("(min-width: 1024px)");
+  const [recent, setRecent] = useState(loadRecent);
+  /** Summaries of uploaded files, which only this tab has. */
+  const [files, setFiles] = useState<Record<string, Summary>>({});
+  const [sheet, setSheet] = useState<Side | null>(null);
+  const [chosen, setChosen] = useState<Chosen | null>(null);
+  const [equation, setEquation] = useState(0);
+  const [tab, setTab] = useState<StudioTab>("source");
+  const [step, setStep] = useState(0);
+  const [compareTab, setCompareTab] = useState<CompareTab>("written");
+
+  const show = useCallback((next: State) => {
+    setState(next);
+    setSheet(null);
+    if (next.view === "summary") {
+      const traced = Object.keys(next.data.passages ?? {}).length > 0;
+      setChosen((traced && allClaims(next.data)[0]) || null);
+      setEquation(0);
+      setTab("source");
+    }
+    if (next.view === "comparison") {
+      setStep(groups(next.data)[0]?.steps[0]?.number ?? 0);
+      setCompareTab("written");
+    }
+    scroller.current?.scrollTo(0, 0);
+  }, []);
+
+  useEffect(() => saveRecent(recent), [recent]);
 
   const stop = useCallback(() => {
     running.current?.abort();
@@ -68,22 +110,31 @@ export function App({ settings }: { settings: Settings }) {
   const run = useCallback(async (task: Task) => {
     stop();
     const { signal } = (running.current = new AbortController());
-    setState({ view: "reading", page: task.page, task });
-    scrollTo(0, 0);
+    show({ view: "reading", page: task.page, task });
+    const key = keyOf(task);
     try {
-      const next: State = task.page === "compare"
-        ? { view: "comparison", page: "compare", data: await compare(task.first, task.second, signal) }
-        : { view: "summary", page: "summarize", data: await summarize(task.source, signal) };
-      if (signal.aborted) return;
-      setState(next);
-      scrollTo(0, 0);
+      if (task.page === "compare") {
+        const data = await compare(task.first, task.second, signal);
+        if (signal.aborted) return;
+        show({ view: "comparison", page: "compare", key, data });
+        setRecent((list) => addRecent(list, { id: key, title: data.papers.map((p) => p.title).join(" and ") }));
+      } else {
+        const data = await summarize(task.source, signal);
+        if (signal.aborted) return;
+        show({ view: "summary", page: "summarize", key, data });
+        if (typeof task.source === "string") {
+          setRecent((list) => addRecent(list, { id: key, title: data.title || key }));
+        } else {
+          setFiles((all) => ({ ...all, [key]: data }));
+        }
+      }
     } catch (error) {
       if (signal.aborted) return;
       if (!(error instanceof ApiError)) console.error(error);
       const message = error instanceof ApiError ? error.message : "Something went wrong. Please try again.";
-      setState({ view: "start", page: task.page, error: message, task });
+      show({ view: "start", page: task.page, error: message, task });
     }
-  }, [stop]);
+  }, [show, stop]);
 
   // The address names the papers, so that a link can be shared and "back" works.
   useEffect(() => {
@@ -91,7 +142,7 @@ export function App({ settings }: { settings: Settings }) {
       const wanted = fromAddress(summarizer);
       if (typeof wanted !== "string") return void run(wanted);
       stop();
-      setState(start(wanted));
+      show(start(wanted));
     };
     if (typeof fromAddress(summarizer) !== "string") open();
     addEventListener("popstate", open);
@@ -99,7 +150,7 @@ export function App({ settings }: { settings: Settings }) {
       removeEventListener("popstate", open);
       stop();
     };
-  }, [run, stop, summarizer]);
+  }, [run, show, stop, summarizer]);
 
   useEffect(() => {
     let title = state.page === "compare" ? "Compare equations" : null;
@@ -117,29 +168,96 @@ export function App({ settings }: { settings: Settings }) {
     stop();
     const address = page === "compare" ? "/?compare" : "/";
     if (location.pathname + location.search !== address) history.pushState(null, "", address);
-    setState(start(page));
-    scrollTo(0, 0);
+    show(start(page));
   }
 
-  function view() {
-    if (state.view === "reading") {
-      return <Reading {...readingText(state.task)} onCancel={() => open(state.page)} />;
+  function openItem(id: string) {
+    if (files[id]) {
+      stop();
+      if (location.search) history.pushState(null, "", "/");
+      return show({ view: "summary", page: "summarize", key: id, data: files[id] });
     }
-    if (state.view === "summary") return <SummaryView data={state.data} onNew={() => open("summarize")} />;
-    if (state.view === "comparison") return <ComparisonView data={state.data} onNew={() => open("compare")} />;
+    const [first, second] = id.split(",");
+    submit(second ? { page: "compare", first: first!, second } : { page: "summarize", source: first! });
+  }
+
+  /** On small screens the studio opens over the page. */
+  const toStudio = () => !wide && setSheet("studio");
+
+  function choose(next: Chosen) {
+    setChosen(next);
+    setTab("source");
+    toStudio();
+    // From the studio, a statement can be far away from what is visible.
+    document.getElementById(`statement-${next.id}`)?.scrollIntoView({ block: "nearest", behavior: calm("smooth") });
+  }
+
+  function jump(id: string) {
+    setSheet(null);
+    // After the sheet has closed, or its focus rules stop the movement.
+    setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: calm("smooth") }), wide ? 0 : 60);
+  }
+
+  let center: ReactNode;
+  let studio: ReactNode = <EmptyStudio compare={state.page === "compare"} />;
+  let outline: Outline[] = [];
+  if (state.view === "reading") {
+    center = <Reading {...readingText(state.task)} onCancel={() => open(state.page)} />;
+  } else if (state.view === "summary") {
+    const { data } = state;
+    outline = parts(data);
+    center = (
+      <SummaryView
+        key={state.key}
+        data={data}
+        chosen={(wide || sheet) && tab === "source" ? chosen?.id : undefined}
+        onChoose={choose}
+        onEquation={(i) => {
+          setEquation(i);
+          setTab("equations");
+          toStudio();
+        }}
+        onCheck={() => {
+          const first = allClaims(data).find(({ claim }) => claim.warning);
+          if (first) choose(first);
+        }}
+      />
+    );
+    studio = (
+      <Studio
+        data={data} chosen={chosen} equation={equation} tab={tab}
+        onTab={setTab} onChoose={choose} onEquation={setEquation}
+      />
+    );
+  } else if (state.view === "comparison") {
+    outline = [{ id: "overview", title: "Overview" }, ...groups(state.data)];
+    center = (
+      <ComparisonView
+        key={state.key}
+        data={state.data}
+        chosen={(wide || sheet) && compareTab === "written" ? step : undefined}
+        onChoose={(number) => {
+          setStep(number);
+          setCompareTab("written");
+          toStudio();
+        }}
+      />
+    );
+    studio = <CompareStudio key={state.key} data={state.data} step={step} tab={compareTab} onTab={setCompareTab} />;
+  } else if (state.page === "compare") {
     const { task, error } = state;
-    if (state.page === "compare") {
-      return (
-        <CompareHome
-          key={`compare ${error}`}
-          onSubmit={(first, second) => submit({ page: "compare", first, second })}
-          onSummarize={summarizer ? () => open("summarize") : null}
-          error={error}
-          initial={task?.page === "compare" ? [task.first, task.second] : ["", ""]}
-        />
-      );
-    }
-    return (
+    center = (
+      <CompareHome
+        key={`compare ${error}`}
+        onSubmit={(first, second) => submit({ page: "compare", first, second })}
+        onSummarize={summarizer ? () => open("summarize") : null}
+        error={error}
+        initial={task?.page === "compare" ? [task.first, task.second] : ["", ""]}
+      />
+    );
+  } else {
+    const { task, error } = state;
+    center = (
       <Home
         key={`summarize ${error}`}
         onSubmit={(source) => submit({ page: "summarize", source })}
@@ -149,11 +267,51 @@ export function App({ settings }: { settings: Settings }) {
     );
   }
 
+  const active = useActivePart(outline.map((part) => part.id), scroller);
+  const items: (Recent & { file?: boolean })[] = state.page === "compare"
+    ? recent.filter((r) => r.id.includes(","))
+    : [
+        ...Object.entries(files).map(([id, data]) => ({ id, title: data.title || id.slice(5), file: true })),
+        ...recent.filter((r) => !r.id.includes(",")),
+      ];
+
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex h-dvh flex-col overflow-hidden">
       <Header page={state.page} onOpen={open} summarizer={summarizer} />
-      {view()}
-      <Footer feedbackUrl={settings.feedback_url} />
+      <Workspace
+        scroller={scroller}
+        open={sheet}
+        onOpen={setSheet}
+        sources={{
+          title: state.page === "compare" ? "Comparisons" : "Sources",
+          icon: Library,
+          content: (
+            <Sources
+              page={state.page}
+              items={items}
+              current={"key" in state ? state.key : null}
+              outline={outline}
+              active={active}
+              feedbackUrl={settings.feedback_url}
+              onAdd={() => open(state.page)}
+              onOpen={openItem}
+              onRemove={(id) => {
+                setRecent((list) => list.filter((r) => r.id !== id));
+                setFiles(({ [id]: _, ...rest }) => rest);
+              }}
+              onUpload={(file) => submit({ page: "summarize", source: file })}
+              onJump={jump}
+            />
+          ),
+        }}
+        studio={{ title: "Research Studio", icon: FlaskConical, content: studio }}
+      >
+        {center}
+      </Workspace>
     </div>
   );
+}
+
+function calm(behavior: ScrollBehavior): ScrollBehavior {
+  return matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : behavior;
 }

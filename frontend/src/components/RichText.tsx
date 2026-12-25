@@ -25,7 +25,7 @@ export const RichText = memo(function RichText({ text }: { text: string }) {
   return parse(text).map((part, i) => {
     if (part.kind === "text") return <span key={i}>{part.value}</span>;
     if (part.kind === "note") {
-      return <span key={i} className="text-[0.8em] text-soft">{NOTES[part.value]}</span>;
+      return <span key={i} className="text-[0.8em] text-muted-foreground">{NOTES[part.value]}</span>;
     }
     const block = part.kind === "display";
     return (

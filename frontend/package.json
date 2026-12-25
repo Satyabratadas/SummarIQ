@@ -11,11 +11,14 @@
   "dependencies": {
     "@fontsource-variable/schibsted-grotesk": "^5.3.1",
     "@fontsource/stix-two-text": "^5.3.1",
+    "cn": "^0.4.0",
     "katex": "^0.19.1",
     "lucide-react": "^1.96.0",
     "motion": "^15.0.3",
+    "radix-ui": "^1.9.1",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-resizable-panels": "^4.28.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",

@@ -1,5 +1,6 @@
 import { Check, Link2 } from "lucide-react";
 import { useState } from "react";
+import { Button } from "./ui/button";
 
 export function CopyLink() {
   const [copied, setCopied] = useState(false);
@@ -13,13 +14,9 @@ export function CopyLink() {
     }
   }
   return (
-    <button
-      type="button"
-      onClick={copy}
-      className="flex h-11 items-center gap-1.5 rounded-xl border border-line bg-sheet px-4 font-medium hover:border-soft"
-    >
-      {copied ? <Check size={15} /> : <Link2 size={15} />}
+    <Button variant="outline" onClick={copy}>
+      {copied ? <Check /> : <Link2 />}
       <span aria-live="polite">{copied ? "Copied" : "Copy link"}</span>
-    </button>
+    </Button>
   );
 }

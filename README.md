@@ -37,7 +37,7 @@ This video shows the first version. The page is new since then, and so is the eq
 │   ├── storage.py             SQLite: finished results, daily limits, feedback
 │   ├── visitors.py            daily limit per visitor, in memory only
 │   └── summarizer_kaggle.py   T5 server, run on a GPU machine
-├── frontend                   the page: React, Tailwind, KaTeX
+├── frontend                   the page: React, Tailwind, shadcn/ui, KaTeX
 ├── deployment                 server for the page and the API, docker-compose.yml
 ├── evaluation                 answer key for the equation comparison, and its score
 ├── tests
