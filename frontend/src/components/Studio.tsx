@@ -2,7 +2,7 @@ import { Quote, ScanSearch, Sigma, TriangleAlert } from "lucide-react";
 import { motion } from "motion/react";
 import type { CSSProperties, ReactNode } from "react";
 import { type Summary, toClaims } from "../lib/api";
-import { allClaims, type Chosen } from "../lib/summary";
+import { allClaims, type Chosen, noEquations, placeNote } from "../lib/summary";
 import { Proof } from "./Proof";
 import SpotlightCard from "./react-bits/SpotlightCard";
 import { Formula, RichText } from "./RichText";
@@ -110,13 +110,7 @@ function Equations({ data, open, onOpen, onChoose }: {
 }) {
   const equations = data.important_equations ?? [];
   if (!equations.length) {
-    return (
-      <Hint>
-        {data.source_type === "pdf"
-          ? "Equations are available for arXiv papers and LaTeX files, not for PDFs."
-          : "No key equations were found in this paper."}
-      </Hint>
-    );
+    return <Hint>{noEquations(data)}</Hint>;
   }
   return (
     <ol className="space-y-3">
@@ -136,6 +130,7 @@ function Equations({ data, open, onOpen, onChoose }: {
               <span className="font-normal text-primary">{active ? "Close" : "Explain"}</span>
             </button>
             <div className="px-4 pb-3 text-[0.92em]"><Formula latex={equation.latex} /></div>
+            {equation.place && <p className="px-4 pb-3 text-xs leading-relaxed text-muted-foreground">{placeNote(equation.place)}</p>}
             {active && (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="border-t border-border px-4 py-4">
                 {claims.map((claim, j) => (

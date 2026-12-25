@@ -358,7 +358,9 @@ the title shows which one is its own. If that does not settle it, there is no re
 
 **Phase 4 — Equations from PDFs**
 - Only the first line of a long section heading is kept in PDFs.
-- Benchmark formula-aware PDF parsers on the paired set; integrate the winner.
+- Done: the language model copies equations from images of the pages. It needs no extra
+  memory on the host, but can make mistakes.
+- Benchmark this and formula-aware PDF parsers on the paired set.
 
 **Phase 5 — Growth**
 - Beginner / student / expert levels, paper comparison, stored feedback,

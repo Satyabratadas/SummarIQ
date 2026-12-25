@@ -3,7 +3,7 @@
 
 SummarIQ does two things:
 
-1. **Compare equations.** Paste two arXiv links to papers about optimizers, such as Adam and AdamW, and see how the update rule changed, with the evidence for each match. This uses fixed rules and no language model, so it needs **no API key**.
+1. **Compare equations.** Paste two arXiv links to papers about optimizers, such as Adam and AdamW, and see how the update rule changed, with the evidence for each match. This uses fixed rules and, for arXiv links, no language model, so it needs **no API key**. You can also upload a PDF or LaTeX file, see [Equations from a PDF](#equations-from-a-pdf).
 2. **Summarize a paper.** Paste an arXiv link, or upload a PDF or LaTeX file, and get the main result, contributions, method, results, limitations and key equations. Every sentence opens to the passage it came from. This needs a **language model** that you connect, see [Connect a model](#4-connect-a-model).
 
 > **Status:** a prototype being turned into a real product, not online yet. The equation comparison is tested on real papers. Summaries from a real model (Gemini 3.5 Flash-Lite) were checked by hand on four papers, but not every sentence, so check what matters to you. See [PROJECT.md](PROJECT.md) for known limits and the plan.
@@ -70,9 +70,16 @@ This video shows the first version. The page is new since then, and so is the eq
 |---|---|---|---|---|
 | Title, abstract, sections | Yes | Yes | Yes | Yes, with OCR errors |
 | Authors | Yes | Yes | No | No |
-| Equations | Yes, if arXiv has the source | Yes | No | No |
+| Equations | Yes, if arXiv has the source | Yes | Copied by the model | Copied by the model |
 
 A PDF can have up to 100 pages, of which 20 can be scans.
+
+### Equations from a PDF
+The text inside a PDF loses the layout of math, so SummarIQ sends images of the pages to the language model, which copies the equations into LaTeX. The model must accept images, as Gemini does. This is one more request for each PDF.
+
+**The copy can be wrong.** In one test a symbol was missing from a formula at a lower image resolution. So each equation says its page and number: check it against your PDF. Only the first 30 pages are read, and fewer of a scan.
+
+The same is used when **Compare** gets a PDF. In a test on two pairs of arXiv PDFs, 10 of 17 steps were as from the LaTeX source, the other 7 were "not sure" or missing, and none said something else. A third pair was refused. This is a small test, so use an arXiv link or the LaTeX file when you have one.
 
 ### Click to verify
 
@@ -85,6 +92,7 @@ This check is simple. A sentence without a warning can still be wrong, so read t
 | Endpoint | What it does |
 |---|---|
 | `POST /compare-arxiv` | how the update rule changed between two arXiv papers |
+| `POST /compare-files` | the same, when one or both papers are uploaded `.tex` or `.pdf` files |
 | `POST /summarize-arxiv` | summary from an arXiv link or ID |
 | `POST /summarize` | summary of a `.pdf` or `.tex` file |
 | `POST /feedback` | saves a rating, a comment and which paper it is about |
@@ -133,7 +141,7 @@ Open `deployment/.env` and fill in three values, for any OpenAI-compatible API s
 | `SUMMARIQ_LLM_API_KEY` | your key. For Gemini, create one in [Google AI Studio](https://aistudio.google.com/apikey) |
 | `SUMMARIQ_LLM_MODEL` | a model name from the current list of your provider |
 
-Git ignores this file. Never put a key anywhere else in the project. The text of each paper is sent to the provider, which may charge for it or use it to improve its products, so check its terms.
+Git ignores this file. Never put a key anywhere else in the project. The text of each paper, and images of the pages of a PDF, are sent to the provider, which may charge for it or use it to improve its products, so check its terms.
 
 The old T5 baseline still works with `SUMMARIQ_BACKEND=local` (after `pip install -r requirements-local.txt`), or with `remote` for a server started from `Notebooks/kaggle_server_run.ipynb`.
 
@@ -230,7 +238,7 @@ Grafana is at http://localhost:3000 (user `admin`, password from `GRAFANA_PASSWO
 1. Put the page online
 2. Click a symbol in an equation to see its meaning and where it was defined
 3. Measure the quality of the summaries on a fixed set of papers
-4. Read equations from PDFs
+4. Test the equations copied from PDFs on more papers
 
 [PROJECT.md](PROJECT.md) has the full plan and what is already done.
 

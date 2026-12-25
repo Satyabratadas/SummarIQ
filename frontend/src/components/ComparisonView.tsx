@@ -24,7 +24,7 @@ export function ComparisonView({ data, chosen, onChoose }: Props) {
           <div className="grid gap-x-8 gap-y-5 @2xl:grid-cols-2">
             {data.papers.map((paper, i) => <Paper key={i} paper={paper} name={NAMES[i]!} />)}
           </div>
-          <div className="mt-5"><CopyLink /></div>
+          {!data.papers.some((paper) => paper.file) && <div className="mt-5"><CopyLink /></div>}
         </header>
 
         <section className="mt-8 rounded-2xl bg-accent px-5 py-5 text-accent-foreground">
@@ -67,12 +67,20 @@ function Paper({ paper, name }: { paper: ComparedPaper; name: string }) {
     <div className="min-w-0">
       <p className="text-sm text-muted-foreground">{name}</p>
       <h2 className="mt-1 font-paper text-xl leading-snug font-semibold text-balance">
-        <a href={paper.url} target="_blank" rel="noreferrer" className="hover:text-primary">
-          <RichText text={paper.title} />{" "}
-          <ArrowUpRight size={16} className="inline text-muted-foreground" aria-label="on arXiv" />
-        </a>
+        {paper.url ? (
+          <a href={paper.url} target="_blank" rel="noreferrer" className="hover:text-primary">
+            <RichText text={paper.title} />{" "}
+            <ArrowUpRight size={16} className="inline text-muted-foreground" aria-label="on arXiv" />
+          </a>
+        ) : <RichText text={paper.title} />}
       </h2>
-      {paper.source_type === "pdf" && (
+      {paper.file && <p className="mt-1 text-sm break-words text-muted-foreground">Your file: {paper.file}</p>}
+      {paper.by_model ? (
+        <p className="mt-1 border-l-2 border-warn pl-3 text-sm leading-relaxed">
+          A language model copied the equations from images of your PDF. Check them against it before
+          you rely on a difference.
+        </p>
+      ) : paper.source_type === "pdf" && (
         <p className="mt-1 text-sm text-muted-foreground">Read from the PDF, because arXiv has no LaTeX source to use.</p>
       )}
     </div>

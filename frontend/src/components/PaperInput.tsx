@@ -150,8 +150,8 @@ export function PaperInput({ onSubmit, error, initial, maxUploadMb, usesGoogle }
         <strong className="font-medium text-foreground">Privacy:</strong>{" "}
         {usesGoogle ? (
           <>
-            the text of the paper goes to Google Gemini. Google may use it to improve its products, and people
-            may read it for that (
+            the text of the paper, and images of the pages of a PDF, go to Google Gemini. Google may use them to
+            improve its products, and people may read them for that (
             <a
               href="https://ai.google.dev/gemini-api/terms"
               target="_blank"
@@ -162,7 +162,7 @@ export function PaperInput({ onSubmit, error, initial, maxUploadMb, usesGoogle }
             </a>
             ).
           </>
-        ) : "the text of the paper goes to an external AI service."}{" "}
+        ) : "the text of the paper, and images of the pages of a PDF, go to an external AI service."}{" "}
         Do not upload unpublished or confidential work.
       </p>
     </div>

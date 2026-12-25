@@ -89,6 +89,7 @@ def _parse(source, suffix, name, known, folder):
     from src.extractor.latex_extractor import LatexError, LatexExtractor, merge_project
     from src.extractor.pdf_extractor import PdfError, PdfExtractor
     from src.passages import number_appendix, number_passages, number_updates
+    from src.pdf_equations import render
 
     tempfile.tempdir = folder  # for the images that OCR writes
     try:
@@ -105,6 +106,8 @@ def _parse(source, suffix, name, known, folder):
         raise ParseError("No readable text was found in this file.")
     paper["appendix_passages"] = number_appendix(paper)
     paper["update_passages"] = number_updates(paper)
+    if suffix == ".pdf":  # here, where it is safe to open the file
+        paper["page_images"] = render(source)
     return paper
 
 

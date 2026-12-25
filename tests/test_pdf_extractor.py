@@ -1,7 +1,7 @@
 import pypdfium2 as pdfium
 import pytest
 
-from src.extractor.pdf_extractor import Line, PdfError, PdfExtractor
+from src.extractor.pdf_extractor import Line, PdfError, PdfExtractor, symbol
 
 SAMPLES = "tests/samples"
 
@@ -138,3 +138,17 @@ def test_pages_wrapped_in_a_form_are_read(tmp_path):
         make_pdf(tmp_path / "form.pdf", content, wrap=True), "form.pdf"
     )
     assert "inside a form" in paper["full_text"]
+
+
+def test_symbols_of_a_journal_math_font():
+    font = "LBBNID+AdvP4C4E74"
+    assert [symbol(font, c) for c in ("1", "¼", "(cid:3)", "x")] == ["∞", "=", "−", "x"]
+    assert symbol("LBBNIC+AdvP4C4E59", "1") == "1"  # the digits of another font
+
+
+def test_a_code_above_the_title_of_a_scan_is_not_the_title():
+    lines = [
+        Line("Q-7695-2597-", page=1, gap=True), Line("Removing Outliers", page=1, gap=True),
+        Line("Kristy Sim", page=1),
+    ]
+    assert PdfExtractor()._title(lines, 0) == "Removing Outliers"

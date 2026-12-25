@@ -52,8 +52,12 @@ export interface Comparison {
 }
 
 export interface ComparedPaper {
+  /** Set for an uploaded file, which has no link. */
+  file?: string;
+  /** The equations were copied from images of a PDF by a language model. */
+  by_model?: boolean;
   title: string;
-  url: string;
+  url: string | null;
   source_type: string;
 }
 

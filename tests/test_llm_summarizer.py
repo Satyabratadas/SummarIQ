@@ -85,7 +85,7 @@ def test_retries_once(llm):
 
 def test_unescaped_latex_is_repaired():
     answer = parse_answer('```json\n{"tldr": "$\\alpha$ \\\\gamma"}\n```')
-    assert answer.tldr[0].text == r"$\alpha$ \gamma"
+    assert answer.tldr[0].text == r"$\alpha$ $\gamma$"  # the bare symbol gets dollar signs
 
 
 def test_long_sections_are_cut_first():
@@ -160,3 +160,15 @@ def test_only_a_busy_model_is_asked_again(monkeypatch, statuses, message):
     else:
         assert model.summarize(PAPER)["tldr"]
     assert not left and len(waits) == len(statuses) - 1
+
+
+@pytest.mark.parametrize("written, shown", [
+    (r"the L\infty-norm", r"the $L_\infty$-norm"),
+    (r"the \ell_\infty error of \theta_t.", r"the $\ell_\infty$ error of $\theta_t$."),
+    (r"$L_\infty$, $$\alpha$$ and \(\beta\) stay", r"$L_\infty$, $$\alpha$$ and \(\beta\) stay"),
+    (r"a path C:\users and \unknown stay", r"a path C:\users and \unknown stay"),
+])
+def test_symbols_without_dollar_signs_get_them(written, shown):
+    note = {"equation": 1, "explanation": "E", "symbols": [{"symbol": "$x$", "meaning": written}]}
+    answer = parse_answer(json.dumps({"tldr": written, "equations": [note]}))
+    assert answer.tldr[0].text == shown and answer.equations[0].symbols[0].meaning == shown

@@ -31,12 +31,16 @@ export interface Summary {
     latex: string;
     explanation?: Claims;
     symbols?: { symbol: string; meaning: string }[];
+    /** Where a PDF prints it, when a language model copied it from the page. */
+    place?: { page: number; number: string };
   }[];
   passages?: Record<string, Passage>;
   truncated?: boolean;
   source_type?: string;
   source_url?: string | null;
   ocr_pages?: number[];
+  /** How the equations of a PDF were read. */
+  page_equations?: "read" | "failed" | "unsupported";
 }
 
 /** An error with a message that is meant for the reader. */
@@ -103,8 +107,16 @@ function sendJson<T>(path: string, body: unknown, signal?: AbortSignal) {
   });
 }
 
-export function compare(first: string, second: string, signal: AbortSignal) {
-  return sendJson<Comparison>("/compare-arxiv", { first, second }, signal);
+/** Each side is an arXiv link or ID, or an uploaded file. */
+export function compare(first: string | File, second: string | File, signal: AbortSignal) {
+  if (typeof first === "string" && typeof second === "string") {
+    return sendJson<Comparison>("/compare-arxiv", { first, second }, signal);
+  }
+  const body = new FormData();
+  for (const [name, side] of [["first", first], ["second", second]] as const) {
+    body.append(typeof side === "string" ? name : `${name}_file`, side);
+  }
+  return send<Comparison>("/compare-files", { body, signal });
 }
 
 export function sendFeedback(feedback: { rating: number; name: string; comments: string; paper: string | null }) {

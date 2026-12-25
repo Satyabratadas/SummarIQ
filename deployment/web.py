@@ -19,7 +19,7 @@ PAGE = Path(__file__).parent.parent / "frontend" / "dist"
 PROXIES = int(os.getenv("SUMMARIQ_PROXIES", "0"))
 
 # Not public: /metrics and the documentation of the API.
-WORK = {"/summarize", "/summarize-arxiv", "/compare-arxiv"}
+WORK = {"/summarize", "/summarize-arxiv", "/compare-arxiv", "/compare-files"}
 PUBLIC = {("GET", "/settings"), ("POST", "/feedback"), *(("POST", path) for path in WORK)}
 # Papers and comparisons at the same time. Each one keeps a thread busy, and the
 # server has 40 of them, which also send the files of the page.

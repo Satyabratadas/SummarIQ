@@ -19,7 +19,7 @@ import { allClaims, type Chosen, parts } from "./lib/summary";
 
 type Task =
   | { page: "summarize"; source: string | File }
-  | { page: "compare"; first: string; second: string };
+  | { page: "compare"; first: string | File; second: string | File };
 
 type State =
   | { view: "start"; page: Page; error: string | null; task: Task | null }
@@ -41,22 +41,32 @@ function fromAddress(summarizer: boolean): Task | Page {
 }
 
 function toAddress(task: Task) {
-  if (task.page === "compare") return `/?compare=${task.first},${task.second}`;
+  if (task.page === "compare") {
+    const { first, second } = task;
+    // Another browser cannot open a file of this one, so it has no address.
+    return typeof first === "string" && typeof second === "string" ? `/?compare=${first},${second}` : "/?compare";
+  }
   const id = typeof task.source === "string" ? arxivId(task.source) : null;
   return id ? `/?paper=${id}` : "/";
 }
 
-/** Name of a result in the list: an arXiv ID, two of them, or the name of a file. */
+const nameOf = (paper: string | File) => typeof paper === "string" ? arxivId(paper) ?? paper : paper.name;
+
+/** Name of a result in the list: an arXiv ID, two of them, or the names of files. */
 function keyOf(task: Task) {
-  if (task.page === "compare") return `${task.first},${task.second}`;
+  if (task.page === "compare") {
+    const { first, second } = task;
+    if (typeof first === "string" && typeof second === "string") return `${first},${second}`;
+    return `file:${nameOf(first)},${nameOf(second)}`;
+  }
   return typeof task.source === "string" ? arxivId(task.source) ?? task.source : `file:${task.source.name}`;
 }
 
 function readingText(task: Task) {
   if (task.page === "compare") {
     return {
-      title: `Comparing ${task.first} and ${task.second}`,
-      usual: "A new pair takes about half a minute. One that was compared before opens at once.",
+      title: `Comparing ${nameOf(task.first)} and ${nameOf(task.second)}`,
+      usual: "A new pair takes about half a minute, and a long PDF can take longer. One that was compared before opens at once.",
     };
   }
   const { source } = task;
@@ -78,6 +88,8 @@ export function App({ settings }: { settings: Settings }) {
   const [recent, setRecent] = useState(loadRecent);
   /** Summaries of uploaded files, which only this tab has. */
   const [files, setFiles] = useState<Record<string, Summary>>({});
+  /** The same for comparisons with an uploaded file. */
+  const [compared, setCompared] = useState<Record<string, Comparison>>({});
   const [sheet, setSheet] = useState<Side | null>(null);
   const [chosen, setChosen] = useState<Chosen | null>(null);
   const [equation, setEquation] = useState(0);
@@ -118,7 +130,11 @@ export function App({ settings }: { settings: Settings }) {
         const data = await compare(task.first, task.second, signal);
         if (signal.aborted) return;
         show({ view: "comparison", page: "compare", key, data });
-        setRecent((list) => addRecent(list, { id: key, title: data.papers.map((p) => p.title).join(" and ") }));
+        if (key.startsWith("file:")) {
+          setCompared((all) => ({ ...all, [key]: data }));
+        } else {
+          setRecent((list) => addRecent(list, { id: key, title: data.papers.map((p) => p.title).join(" and ") }));
+        }
       } else {
         const data = await summarize(task.source, signal);
         if (signal.aborted) return;
@@ -177,6 +193,11 @@ export function App({ settings }: { settings: Settings }) {
       stop();
       if (location.search) history.pushState(null, "", "/");
       return show({ view: "summary", page: "summarize", key: id, data: files[id] });
+    }
+    if (compared[id]) {
+      stop();
+      if (location.pathname + location.search !== "/?compare") history.pushState(null, "", "/?compare");
+      return show({ view: "comparison", page: "compare", key: id, data: compared[id] });
     }
     const [first, second] = id.split(",");
     submit(second ? { page: "compare", first: first!, second } : { page: "summarize", source: first! });
@@ -254,6 +275,8 @@ export function App({ settings }: { settings: Settings }) {
         onSummarize={summarizer ? () => open("summarize") : null}
         error={error}
         initial={task?.page === "compare" ? [task.first, task.second] : ["", ""]}
+        maxUploadMb={settings.max_upload_mb}
+        usesGoogle={settings.uses_google}
       />
     );
   } else {
@@ -276,7 +299,12 @@ export function App({ settings }: { settings: Settings }) {
   const about = key?.startsWith("file:") ? "upload" : key;
   const active = useActivePart(outline.map((part) => part.id), scroller);
   const items: (Recent & { file?: boolean })[] = state.page === "compare"
-    ? recent.filter((r) => r.id.includes(","))
+    ? [
+        ...Object.entries(compared).map(([id, data]) => ({
+          id, title: data.papers.map((paper) => paper.title).join(" and "), file: true,
+        })),
+        ...recent.filter((r) => r.id.includes(",")),
+      ]
     : [
         ...Object.entries(files).map(([id, data]) => ({ id, title: data.title || id.slice(5), file: true })),
         ...recent.filter((r) => !r.id.includes(",")),
@@ -305,6 +333,7 @@ export function App({ settings }: { settings: Settings }) {
               onRemove={(id) => {
                 setRecent((list) => list.filter((r) => r.id !== id));
                 setFiles(({ [id]: _, ...rest }) => rest);
+                setCompared(({ [id]: _, ...rest }) => rest);
               }}
               onUpload={(file) => submit({ page: "summarize", source: file })}
               onJump={jump}
