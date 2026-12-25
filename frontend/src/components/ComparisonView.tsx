@@ -1,8 +1,8 @@
 import { ArrowUpRight, Quote, TriangleAlert } from "lucide-react";
-import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import { CHANGES, type ComparedPaper, type Comparison, formula, groups, NAMES, notation, type Step, verdict } from "../lib/compare";
 import { CopyLink } from "./CopyLink";
+import { Reveal } from "./Reveal";
 import { Formula, RichText } from "./RichText";
 import { Button } from "./ui/button";
 
@@ -17,48 +17,48 @@ export function ComparisonView({ data, chosen, onChoose }: Props) {
   const [short, long] = verdict(data.check);
   const colored = data.steps.some((step) => step.first?.marked || step.second?.marked);
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="mx-auto w-full max-w-4xl px-5 pt-7 pb-24 @xl:px-8 @xl:pt-9"
-    >
+    <article className="mx-auto w-full max-w-4xl px-5 pt-7 pb-24 @xl:px-8 @xl:pt-9">
       <h1 className="sr-only">Comparison of two papers</h1>
-      <header id="overview">
-        <div className="grid gap-x-8 gap-y-5 @2xl:grid-cols-2">
-          {data.papers.map((paper, i) => <Paper key={i} paper={paper} name={NAMES[i]!} />)}
-        </div>
-        <div className="mt-5"><CopyLink /></div>
-      </header>
-
-      <section className="mt-8 rounded-2xl bg-accent px-5 py-5 text-accent-foreground">
-        <h2 className="font-paper text-2xl font-semibold"><RichText text={short} /></h2>
-        {long && <p className="mt-2 leading-relaxed text-foreground"><RichText text={long} /></p>}
-      </section>
-
-      {data.notation.length > 0 && (
-        <p className="mt-6 text-sm leading-relaxed text-muted-foreground">
-          Both papers are shown with the symbols of the first. From the second paper,{" "}
-          <RichText text={`${data.notation.map(notation).join(", ")}.`} />
-        </p>
-      )}
-      {colored && (
-        <p className="mt-6 flex flex-wrap gap-x-5 text-sm text-muted-foreground">
-          <Key color="#2da44e">New in the second paper</Key>
-          <Key color="#e5534b">Gone from the first paper</Key>
-        </p>
-      )}
-
-      {groups(data).map(({ id, title, steps }) => (
-        <section key={id} id={id} className="mt-10 scroll-mt-6">
-          <h2 className="mb-4 font-paper text-2xl font-semibold">{title}</h2>
-          <div className="space-y-4">
-            {steps.map(({ step, number }) => (
-              <StepCard key={number} step={step} active={number === chosen} onChoose={() => onChoose(number)} />
-            ))}
+      <Reveal>
+        <header id="overview">
+          <div className="grid gap-x-8 gap-y-5 @2xl:grid-cols-2">
+            {data.papers.map((paper, i) => <Paper key={i} paper={paper} name={NAMES[i]!} />)}
           </div>
+          <div className="mt-5"><CopyLink /></div>
+        </header>
+
+        <section className="mt-8 rounded-2xl bg-accent px-5 py-5 text-accent-foreground">
+          <h2 className="font-paper text-2xl font-semibold"><RichText text={short} /></h2>
+          {long && <p className="mt-2 leading-relaxed text-foreground"><RichText text={long} /></p>}
         </section>
-      ))}
-    </motion.article>
+      </Reveal>
+
+      <Reveal order={2} still>
+        {data.notation.length > 0 && (
+          <p className="mt-6 text-sm leading-relaxed text-muted-foreground">
+            Both papers are shown with the symbols of the first. From the second paper,{" "}
+            <RichText text={`${data.notation.map(notation).join(", ")}.`} />
+          </p>
+        )}
+        {colored && (
+          <p className="mt-6 flex flex-wrap gap-x-5 text-sm text-muted-foreground">
+            <Key color="#2da44e">New in the second paper</Key>
+            <Key color="#e5534b">Gone from the first paper</Key>
+          </p>
+        )}
+
+        {groups(data).map(({ id, title, steps }) => (
+          <section key={id} id={id} className="mt-10 scroll-mt-6">
+            <h2 className="mb-4 font-paper text-2xl font-semibold">{title}</h2>
+            <div className="space-y-4">
+              {steps.map(({ step, number }) => (
+                <StepCard key={number} step={step} active={number === chosen} onChoose={() => onChoose(number)} />
+              ))}
+            </div>
+          </section>
+        ))}
+      </Reveal>
+    </article>
   );
 }
 

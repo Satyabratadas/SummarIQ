@@ -16,6 +16,7 @@
   --marker: #ffe04d;
   --on-marker: #1a1830;
   --warn: #8f4a00;
+  --cyan: #0e7c94;
   color-scheme: light;
 }
 
@@ -33,10 +34,11 @@
   --marker: #f5d63d;
   --on-marker: #1a1830;
   --warn: #f3b764;
+  --cyan: #5fd0e6;
   color-scheme: dark;
 }
 
-/* The names of shadcn/ui, plus marker and warn. */
+/* The names of shadcn/ui, plus marker, warn and cyan. */
 @theme inline {
   --color-background: var(--background);
   --color-card: var(--card);
@@ -52,6 +54,7 @@
   --color-marker: var(--marker);
   --color-on-marker: var(--on-marker);
   --color-warn: var(--warn);
+  --color-cyan: var(--cyan);
   --font-sans: "Schibsted Grotesk Variable", system-ui, sans-serif;
   --font-paper: "STIX Two Text", "Times New Roman", serif;
 }
@@ -83,6 +86,13 @@
     background-size: 0% 82%;
     color: var(--foreground);
   }
+}
+
+/* Behind the first page, also where nothing moves. */
+.landing-colors {
+  background:
+    radial-gradient(60% 70% at 15% 0%, color-mix(in srgb, var(--primary) 16%, transparent), transparent),
+    radial-gradient(50% 60% at 75% 0%, color-mix(in srgb, var(--cyan) 13%, transparent), transparent);
 }
 
 /* While a paper is read, the pen runs over its lines. */
