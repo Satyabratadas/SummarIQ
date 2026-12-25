@@ -57,7 +57,9 @@ def test_the_rest_is_not_public(client, method, path):
 
 
 def test_api_through_the_page(client):
-    assert client.get("/api/settings").json().keys() == {"summarizer", "feedback_url"}
+    settings = client.get("/api/settings").json()
+    assert settings.keys() == {"summarizer", "feedback_url", "max_upload_mb"}
+    assert settings["max_upload_mb"] == config.MAX_UPLOAD_MB
     assert client.post("/api/feedback", json={"rating": 5}).status_code == 200
     answer = client.post("/api/compare-arxiv", json={"first": "1412.6980", "second": "1711.05101"})
     assert answer.status_code == 200 and answer.json()["steps"]

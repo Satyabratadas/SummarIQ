@@ -70,8 +70,11 @@ describe("input", () => {
     }
   });
   it("refuses other files before the upload", () => {
-    expect(fileProblem(new File(["x"], "a.docx"))).toMatch("PDF");
-    expect(fileProblem(new File(["x"], "A.PDF"))).toBeNull();
+    expect(fileProblem(new File(["x"], "a.docx"), 20)).toMatch("PDF");
+    expect(fileProblem(new File(["x"], "A.PDF"), 20)).toBeNull();
+    const large = new File([new Uint8Array(2 * 1024 * 1024)], "a.pdf");
+    expect(fileProblem(large, 1)).toMatch("at most 1 MB");
+    expect(fileProblem(large, 2)).toBeNull();
   });
   it("accepts plain text of the T5 backend", () => {
     expect(toClaims("Text")).toEqual([{ text: "Text", sources: [], warning: null }]);

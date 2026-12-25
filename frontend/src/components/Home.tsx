@@ -7,6 +7,7 @@ interface Props {
   onSubmit: (source: string | File) => void;
   error: string | null;
   initial: string;
+  maxUploadMb: number;
 }
 
 export function Home(props: Props) {

@@ -264,6 +264,7 @@ export function App({ settings }: { settings: Settings }) {
         onSubmit={(source) => submit({ page: "summarize", source })}
         error={error}
         initial={task?.page === "summarize" && typeof task.source === "string" ? task.source : ""}
+        maxUploadMb={settings.max_upload_mb}
       />
     );
   }
@@ -306,6 +307,7 @@ export function App({ settings }: { settings: Settings }) {
               }}
               onUpload={(file) => submit({ page: "summarize", source: file })}
               onJump={jump}
+              maxUploadMb={settings.max_upload_mb}
             />
           ),
         }}

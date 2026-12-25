@@ -63,11 +63,9 @@ export function otherSource(text: string) {
   return host && !/(^|\.)arxiv\.org$/.test(host) ? host : null;
 }
 
-export const MAX_UPLOAD_MB = 20;
-
-export function fileProblem(file: File) {
+export function fileProblem(file: File, maxMb: number) {
   if (!/\.(pdf|tex)$/i.test(file.name)) return "Choose a PDF or a .tex file.";
-  if (file.size > MAX_UPLOAD_MB * 1024 * 1024) return `Choose a file of at most ${MAX_UPLOAD_MB} MB.`;
+  if (file.size > maxMb * 1024 * 1024) return `Choose a file of at most ${maxMb} MB.`;
   return null;
 }
 
@@ -118,16 +116,19 @@ export interface Settings {
   summarizer: boolean;
   /** Where feedback goes instead of the form, or empty. */
   feedback_url: string;
+  max_upload_mb: number;
 }
+
+const DEFAULTS: Settings = { summarizer: true, feedback_url: "", max_upload_mb: 20 };
 
 export async function loadSettings(): Promise<Settings> {
   try {
     const response = await fetch("/api/settings", { signal: AbortSignal.timeout(5000) });
-    if (response.ok) return await response.json();
+    if (response.ok) return { ...DEFAULTS, ...(await response.json()) };
   } catch {
     // The page still opens, and says what is wrong when it is used.
   }
-  return { summarizer: true, feedback_url: "" };
+  return DEFAULTS;
 }
 
 export function toClaims(value: Claims): Claim[] {
