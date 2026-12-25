@@ -12,10 +12,11 @@ from urllib.parse import urlsplit
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
 from pydantic import BaseModel, Field
 
-from src import arxiv_client, config, examples, parsing, reviews, storage, visitors
+from src import arxiv_client, config, countries, examples, parsing, reviews, storage, visitors
 from src.arxiv_client import ArxivError
 from src.equation_diff import NoUpdateRule, compare_papers
 from src.models.errors import ModelUnavailable
@@ -38,6 +39,11 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(storage.Unavailable)
+def database_unavailable(request: Request, e: storage.Unavailable):
+    return JSONResponse({"detail": str(e)}, 503)
 
 
 @app.middleware("http")
@@ -123,12 +129,25 @@ def _has_summarizer():
     return bool(config.CHOSEN_BACKEND or config.LLM_API_KEY or config.MODEL_URL)
 
 
+NOT_HERE = "is not available in your country yet, because of the terms of the AI service."
+
+
+def _refuse_blocked(http, what):
+    """Before anything is read, and also for saved results, as a model made them."""
+    if countries.blocked(_visitor(http)):
+        raise HTTPException(403, f"{what} {NOT_HERE}")
+
+
 @app.get("/settings")
-def settings():
+def settings(http: Request):
     """What the page needs to know."""
+    blocked = countries.blocked(_visitor(http))
     llm = config.CHOSEN_BACKEND == "llm" or bool(not config.CHOSEN_BACKEND and config.LLM_API_KEY)
     return {
-        "summarizer": _has_summarizer(),
+        "summarizer": _has_summarizer() and not blocked,
+        "country_blocked": _has_summarizer() and blocked,
+        # For the credit to DB-IP, which its license asks for.
+        "checks_country": config.LLM_FREE_PLAN,
         "feedback_url": config.FEEDBACK_URL,
         "max_upload_mb": config.MAX_UPLOAD_MB,
         # For the privacy note.
@@ -184,6 +203,7 @@ def feedback_endpoint(fb: FeedbackModel, http: Request):
 @app.post("/summarize")
 def summarize(http: Request, file: UploadFile = File(...)):
     """Summarize an uploaded .tex or .pdf paper."""
+    _refuse_blocked(http, "Summarizing papers")
     data, suffix, name = _read_upload(file)
     return _summarize_cached(
         hashlib.sha256(data).hexdigest() + suffix,
@@ -212,6 +232,7 @@ app.post("/summarize-latex", include_in_schema=False)(summarize)
 @app.post("/summarize-arxiv")
 def summarize_arxiv(request: ArxivRequest, http: Request):
     """Summarize an arXiv paper, from its LaTeX source when there is one."""
+    _refuse_blocked(http, "Summarizing papers")
     try:
         meta = arxiv_client.fetch_metadata(arxiv_client.parse_id(request.paper))
     except ArxivError as e:
@@ -318,6 +339,7 @@ def compare_files(
 
     model = None
     if any(side.about["by_model"] for side in sides):
+        _refuse_blocked(http, "Comparing PDF files")
         try:
             model = get_summarizer()
         except ModelUnavailable as e:
@@ -359,6 +381,10 @@ def _compare_cached(key, sides, visitor, model=None):
             return result
         if not _has_summarizer():
             raise HTTPException(result.get("status", 422), result["refused"])
+        if countries.blocked(visitor):
+            raise HTTPException(403, (
+                f"{result['refused']}\n\nShowing any two papers side by side {NOT_HERE}"
+            ))
         return _side_by_side(result["refused"], sides, visitor, papers, counted)
     except (ParseError, ArxivError) as e:
         raise HTTPException(422, str(e)) from e

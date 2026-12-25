@@ -9,7 +9,7 @@ services:
     healthCheckPath: /
     autoDeployTrigger: "off"
     envVars:
-      # Secret, so Render asks for it. With it, reviews are saved there and the link is not used.
+      # Secret, so Render asks for it. Keeps reviews, summaries and limits. The link is not used then.
       - key: SUMMARIQ_FEEDBACK_DB
         sync: false
       - key: SUMMARIQ_FEEDBACK_URL

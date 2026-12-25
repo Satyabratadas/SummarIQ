@@ -341,11 +341,9 @@ export function App({ settings }: { settings: Settings }) {
       <CompareHome
         key={`compare ${error}`}
         onSubmit={(first, second) => submit({ page: "compare", first, second })}
-        summarizer={summarizer}
         error={error}
         initial={task?.page === "compare" ? [task.first, task.second] : ["", ""]}
-        maxUploadMb={settings.max_upload_mb}
-        usesGoogle={settings.uses_google}
+        settings={settings}
       />
     );
   } else {
@@ -356,8 +354,7 @@ export function App({ settings }: { settings: Settings }) {
         onSubmit={(source) => submit({ page: "summarize", source })}
         error={error}
         initial={task?.page === "summarize" && typeof task.source === "string" ? task.source : ""}
-        maxUploadMb={settings.max_upload_mb}
-        usesGoogle={settings.uses_google}
+        settings={settings}
       />
     );
   }

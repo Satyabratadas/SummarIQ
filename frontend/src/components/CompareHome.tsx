@@ -1,21 +1,20 @@
 import { ArrowRight, FileText, Upload, X } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
-import { arxivId, fileProblem, otherSource } from "../lib/api";
+import { arxivId, fileProblem, otherSource, type Settings } from "../lib/api";
 import { CHECKED, PAIRS, READABLE } from "../lib/papers";
 import { Headline, Landing } from "./Landing";
 import { RichText } from "./RichText";
 
 interface Props {
   onSubmit: (first: string | File, second: string | File) => void;
-  /** Without one, only the equations of optimizers can be compared. */
-  summarizer: boolean;
   error: string | null;
   initial: [string | File, string | File];
-  maxUploadMb: number;
-  usesGoogle: boolean;
+  settings: Settings;
 }
 
-export function CompareHome({ onSubmit, summarizer, error, initial, maxUploadMb, usesGoogle }: Props) {
+export function CompareHome({ onSubmit, error, initial, settings }: Props) {
+  // Without a summarizer, only the equations of optimizers can be compared.
+  const { summarizer, max_upload_mb: maxUploadMb, uses_google: usesGoogle } = settings;
   const [papers, setPapers] = useState(initial);
   const [problem, setProblem] = useState(error);
   const id = useId();
@@ -47,7 +46,7 @@ export function CompareHome({ onSubmit, summarizer, error, initial, maxUploadMb,
   }
 
   return (
-    <Landing>
+    <Landing settings={settings}>
       <div className="mx-auto w-full max-w-3xl px-5 pt-8 pb-12 @xl:px-10 @xl:pt-14">
         <Headline>{summarizer ? "Compare any two papers." : "See what changed in the math."}</Headline>
         <p className="mt-5 max-w-xl text-lg text-pretty text-muted-foreground">
@@ -55,6 +54,12 @@ export function CompareHome({ onSubmit, summarizer, error, initial, maxUploadMb,
             ? "See their problems, methods, results, equations and symbols side by side, each with its source. For two optimizers, such as Adam and AdamW, the equations are also lined up step by step."
             : "Compare two papers about optimizers, such as Adam and AdamW. SummarIQ lines up their equations step by step and shows the proof for each match."}
         </p>
+        {settings.country_blocked && (
+          <p className="mt-4 max-w-xl border-l-2 border-warn pl-4 text-pretty">
+            Summaries, PDF files and comparing any two papers use an AI service that is not available in
+            your country yet. Comparing optimizers from arXiv links or LaTeX files works.
+          </p>
+        )}
 
         <form
           onSubmit={submit}
@@ -90,14 +95,15 @@ export function CompareHome({ onSubmit, summarizer, error, initial, maxUploadMb,
         </form>
 
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          Not on arXiv? Upload the PDF or LaTeX file.{" "}
+          Not on arXiv? Upload the {!settings.country_blocked && "PDF or "}LaTeX file.{" "}
           {hasPdf && "A language model copies the equations of a PDF, so check them. "}
           {(hasPdf || (files.length > 0 && summarizer)) && (
             <>
               <strong className="font-medium text-foreground">Privacy:</strong> the text of your file
               {hasPdf && " and images of its pages"} can go to{" "}
               {usesGoogle ? "Google Gemini, which may use them to improve its products" : "an external AI service"}.
-              Do not upload unpublished or confidential work.
+              SummarIQ keeps the result, not your file, for about 90 days. Do not upload unpublished or
+              confidential work.
             </>
           )}
         </p>

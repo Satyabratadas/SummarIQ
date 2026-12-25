@@ -1,4 +1,5 @@
 import { motion } from "motion/react";
+import type { Settings } from "../lib/api";
 import { Headline, Landing } from "./Landing";
 import { PaperInput } from "./PaperInput";
 import { RichText } from "./RichText";
@@ -7,13 +8,12 @@ interface Props {
   onSubmit: (source: string | File) => void;
   error: string | null;
   initial: string;
-  maxUploadMb: number;
-  usesGoogle: boolean;
+  settings: Settings;
 }
 
 export function Home(props: Props) {
   return (
-    <Landing>
+    <Landing settings={props.settings}>
       <div className="mx-auto grid w-full max-w-6xl items-center gap-x-14 gap-y-14 px-5 pt-8 pb-14 @xl:px-10 @xl:pt-14 @5xl:grid-cols-[1.1fr_1fr]">
         <div className="min-w-0">
           <Headline>Read the summary. Check it against the paper.</Headline>
