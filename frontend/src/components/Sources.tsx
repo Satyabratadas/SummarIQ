@@ -59,7 +59,7 @@ export function Sources({ page, items, current, outline, active, onAdd, onOpen, 
     <div {...drop} className="relative flex h-full flex-col">
       <div className="flex gap-2 px-4 pb-3">
         <Button variant="outline" className="min-w-0 flex-1 px-2" onClick={onAdd}>
-          <Plus /> {papers ? "Add link" : "New pair"}
+          <Plus /> {papers ? "Add paper" : "New pair"}
         </Button>
         {papers && (
           <>

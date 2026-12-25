@@ -33,9 +33,9 @@ export function PaperInput({ onSubmit, error, initial }: Props) {
   function submit(e: FormEvent) {
     e.preventDefault();
     if (file) return onSubmit(file);
-    if (!link.trim()) return setProblem("Paste an arXiv link, or choose a file.");
+    if (!link.trim()) return setProblem("Paste an arXiv link or ID, or choose a file.");
     if (!arxivId(link)) {
-      return setProblem("That is not an arXiv link. It looks like arxiv.org/abs/1706.03762.");
+      return setProblem("That is not an arXiv link or ID. They look like arxiv.org/abs/1706.03762 or 1706.03762.");
     }
     onSubmit(link.trim());
   }
@@ -82,7 +82,7 @@ export function PaperInput({ onSubmit, error, initial }: Props) {
               setLink(e.target.value);
               setProblem(null);
             }}
-            placeholder={dragging ? "Drop the paper here" : "Paste an arXiv link"}
+            placeholder={dragging ? "Drop the paper here" : "Paste an arXiv link or ID"}
             maxLength={300}
             autoComplete="off"
             spellCheck={false}
