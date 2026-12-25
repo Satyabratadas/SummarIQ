@@ -20,7 +20,13 @@ MATH = [
     {"left": "$", "right": "$", "display": False},
 ]
 # Tall formulas in the last line would otherwise cause a second scrollbar.
-CSS = ".result { padding-bottom: 12px !important; }"
+# A wide formula scrolls by itself, or on a phone the whole result moves with it.
+CSS = (
+    ".result { padding-bottom: 12px !important; }"
+    " .result .katex-display { overflow-x: auto; overflow-y: hidden;"
+    # Room for the scrollbar, so that it does not cover the formula.
+    " padding: 2px 0 8px; }"
+)
 PARTS = [
     ("tldr", "In short"),
     ("abstract_summary", "Abstract summary"),
