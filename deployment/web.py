@@ -68,9 +68,14 @@ class Web:
 
     async def call_api(self, scope, receive, send):
         path = scope["path"].removeprefix("/api")
+        headers = Headers(scope=scope)
+        if scope["method"] == "OPTIONS" and "origin" in headers:
+            # A browser asks first whether another website may send this request. The
+            # API answers it by SUMMARIQ_CORS_ORIGINS, before it looks at the path.
+            if (headers.get("access-control-request-method"), path) in PUBLIC:
+                return await self.api({**scope, "path": path, "raw_path": path.encode()}, receive, send)
         if (scope["method"], path) not in PUBLIC:
             raise HTTPException(404, "Not found.")
-        headers = Headers(scope=scope)
         if scope["method"] == "POST":
             check_size(headers.get("content-length"))
 
