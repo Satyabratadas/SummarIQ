@@ -36,9 +36,10 @@ This video shows the first version. The page is new since then, and so is the eq
 │   │                          what changed between two update rules
 │   ├── examples.py, examples.json
 │   │                          saved results of the example pairs
-│   ├── storage.py             SQLite: finished results, daily limits
+│   ├── storage.py             finished results and daily limits, in Postgres or SQLite
 │   ├── reviews.py             reviews from visitors, in Postgres or SQLite
 │   ├── visitors.py            daily limit per visitor, in memory only
+│   ├── countries.py           who may not use Gemini on its free plan
 │   └── summarizer_kaggle.py   T5 server, run on a GPU machine
 ├── frontend                   the page: React, Tailwind, shadcn/ui, KaTeX
 ├── deployment                 server for the page and the API, docker-compose.yml
@@ -210,7 +211,7 @@ This reads `deployment/.env` if it exists, and starts:
 - **Grafana** → http://localhost:3000
 
 ## Put it online
-[docs/DEPLOY.md](docs/DEPLOY.md) has the steps for Google Cloud Run and Render, and how to check the limit per visitor.
+[docs/DEPLOY.md](docs/DEPLOY.md) has the steps for Google Cloud Run and Render, and how to check the limit per visitor and the blocked countries.
 
 ## API Usage
 With SummarIQ on port 7860:
@@ -254,4 +255,4 @@ Grafana is at http://localhost:3000 (user `admin`, password from `GRAFANA_PASSWO
 [PROJECT.md](PROJECT.md) has the full plan and what is already done.
 
 ## Licence
-The code is under the [MIT licence](LICENSE). This does not cover text quoted from papers, such as in `src/examples.json`, which belongs to the authors. The components in `frontend/src/components/react-bits` have [their own licence](frontend/src/components/react-bits/LICENSE.md), which does not allow passing them on by themselves. [THIRD_PARTY.md](frontend/THIRD_PARTY.md) lists all code from others.
+The code is under the [MIT licence](LICENSE). This does not cover text quoted from papers, such as in `src/examples.json`, which belongs to the authors. The components in `frontend/src/components/react-bits` have [their own licence](frontend/src/components/react-bits/LICENSE.md), which does not allow passing them on by themselves. `src/countries.bin.gz` is made from the free country list of [DB-IP](https://db-ip.com), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [THIRD_PARTY.md](frontend/THIRD_PARTY.md) lists all code from others.

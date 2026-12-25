@@ -132,9 +132,16 @@ export interface Settings {
   max_upload_mb: number;
   /** The text of a paper goes to Google Gemini. */
   uses_google: boolean;
+  /** The language model is not offered in the visitor's country, so `summarizer` is false. */
+  country_blocked: boolean;
+  /** The country is looked up in a list that asks for a credit. */
+  checks_country: boolean;
 }
 
-const DEFAULTS: Settings = { summarizer: true, feedback_url: "", max_upload_mb: 20, uses_google: false };
+const DEFAULTS: Settings = {
+  summarizer: true, feedback_url: "", max_upload_mb: 20, uses_google: false,
+  country_blocked: false, checks_country: false,
+};
 
 export async function loadSettings(): Promise<Settings> {
   try {

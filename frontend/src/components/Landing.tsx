@@ -1,4 +1,5 @@
 import { type ComponentType, lazy, type ReactNode, Suspense, useEffect, useState } from "react";
+import type { Settings } from "../lib/api";
 import { useDark, useMedia } from "../lib/hooks";
 import type { AuroraProps } from "./react-bits/Aurora";
 import BlurText from "./react-bits/BlurText";
@@ -11,7 +12,7 @@ const Aurora = lazy<ComponentType<AuroraProps>>(() =>
 const DRIFT_SECONDS = 12;
 
 /** The page before a paper is open, with soft colors at the top. */
-export function Landing({ children }: { children: ReactNode }) {
+export function Landing({ settings, children }: { settings: Settings; children: ReactNode }) {
   return (
     <div className="relative isolate min-h-full">
       <div
@@ -22,7 +23,25 @@ export function Landing({ children }: { children: ReactNode }) {
         <Lights />
       </div>
       {children}
+      <SmallPrint settings={settings} />
     </div>
+  );
+}
+
+/** What the terms of Gemini and the list of countries ask for. */
+function SmallPrint({ settings }: { settings: Settings }) {
+  if (!settings.uses_google && !settings.checks_country) return null;
+  return (
+    <footer className="mx-auto flex w-full max-w-6xl flex-wrap gap-x-6 gap-y-1 px-5 pb-8 text-sm text-muted-foreground @xl:px-10">
+      <p>SummarIQ is for people aged 18 or older.</p>
+      {settings.checks_country && (
+        <p>
+          <a href="https://db-ip.com" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">
+            IP Geolocation by DB-IP
+          </a>
+        </p>
+      )}
+    </footer>
   );
 }
 

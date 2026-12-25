@@ -14,6 +14,9 @@ LLM_URL = os.getenv("SUMMARIQ_LLM_URL", "").rstrip("/")
 LLM_API_KEY = os.getenv("SUMMARIQ_LLM_API_KEY", "")
 LLM_MODEL = os.getenv("SUMMARIQ_LLM_MODEL", "")
 LLM_TIMEOUT = float(os.getenv("SUMMARIQ_LLM_TIMEOUT", "180"))
+# The model is Gemini on its free plan, which is not for visitors from some countries,
+# see src/countries.py.
+LLM_FREE_PLAN = os.getenv("SUMMARIQ_LLM_FREE_PLAN", "").strip().lower() in ("1", "true", "yes")
 LLM_MAX_CHARS = int(os.getenv("SUMMARIQ_LLM_MAX_CHARS", "120000"))
 
 # "llm"; "remote" calls T5 at MODEL_URL; "local" runs T5 in this process.
@@ -29,8 +32,8 @@ MAX_UPLOAD_MB = int(os.getenv("SUMMARIQ_MAX_UPLOAD_MB", "20"))
 PARSE_TIMEOUT = float(os.getenv("SUMMARIQ_PARSE_TIMEOUT", "120"))
 # Other websites that may call the API. The page itself does not need it.
 CORS_ORIGINS = _list("SUMMARIQ_CORS_ORIGINS", "")
-# Postgres database for reviews. The address has a "&", so it needs quotes in a shell, and
-# `docker run --env-file` does not remove them.
+# Postgres database for reviews, finished summaries and daily limits. The address has a "&", so it
+# needs quotes in a shell, and `docker run --env-file` does not remove them.
 FEEDBACK_DB = os.getenv("SUMMARIQ_FEEDBACK_DB", "").strip().strip("'\"")
 # Without that database: a link instead of the form, for hosts that lose their files.
 FEEDBACK_URL = "" if FEEDBACK_DB else os.getenv("SUMMARIQ_FEEDBACK_URL", "")

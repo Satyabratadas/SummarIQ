@@ -1,6 +1,6 @@
 import { ArrowRight, FileText, Paperclip, X } from "lucide-react";
 import { type DragEvent, type FormEvent, useId, useRef, useState } from "react";
-import { arxivId, fileProblem, otherSource } from "../lib/api";
+import { arxivId, fileProblem, otherSource, type Settings } from "../lib/api";
 
 const EXAMPLES = [
   ["Attention Is All You Need", "1706.03762"],
@@ -13,11 +13,11 @@ interface Props {
   onSubmit: (source: string | File) => void;
   error: string | null;
   initial: string;
-  maxUploadMb: number;
-  usesGoogle: boolean;
+  settings: Settings;
 }
 
-export function PaperInput({ onSubmit, error, initial, maxUploadMb, usesGoogle }: Props) {
+export function PaperInput({ onSubmit, error, initial, settings }: Props) {
+  const maxUploadMb = settings.max_upload_mb;
   const [link, setLink] = useState(initial);
   const [file, setFile] = useState<File | null>(null);
   const [problem, setProblem] = useState(error);
@@ -148,7 +148,7 @@ export function PaperInput({ onSubmit, error, initial, maxUploadMb, usesGoogle }
 
       <p className="mt-5 max-w-lg text-sm leading-relaxed text-pretty text-muted-foreground">
         <strong className="font-medium text-foreground">Privacy:</strong>{" "}
-        {usesGoogle ? (
+        {settings.uses_google ? (
           <>
             the text of the paper, and images of the pages of a PDF, go to Google Gemini. Google may use them to
             improve its products, and people may read them for that (
@@ -163,7 +163,8 @@ export function PaperInput({ onSubmit, error, initial, maxUploadMb, usesGoogle }
             ).
           </>
         ) : "the text of the paper, and images of the pages of a PDF, go to an external AI service."}{" "}
-        Do not upload unpublished or confidential work.
+        SummarIQ keeps the result, not your file, for about 90 days. Do not upload unpublished or
+        confidential work.
       </p>
     </div>
   );

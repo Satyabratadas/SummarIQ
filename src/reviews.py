@@ -41,7 +41,7 @@ def save(**review):
             db.execute(INSERT.replace("%s", "?"), values)
         return
     try:
-        with _postgres() as db:
+        with storage.connect_online() as db:
             db.execute(TABLE)
             db.execute(INSERT, values)
     except psycopg.Error as e:
@@ -52,20 +52,12 @@ def save(**review):
 def newest(limit=20):
     """How many reviews there are, their average rating, and the newest ones."""
     if config.FEEDBACK_DB:
-        with _postgres() as db:
+        with storage.connect_online() as db:
             db.execute(TABLE)
             return *db.execute(TOTALS).fetchone(), db.execute(NEWEST, (limit,)).fetchall()
     with _sqlite() as db:
         newest_ones = db.execute(NEWEST.replace("%s", "?"), (limit,)).fetchall()
         return *db.execute(TOTALS).fetchone(), newest_ones
-
-
-def _postgres():
-    return psycopg.connect(
-        config.FEEDBACK_DB,
-        connect_timeout=15,  # a database that sleeps needs a moment to wake up
-        prepare_threshold=None,  # does not work with every connection pooler
-    )
 
 
 def _sqlite():
