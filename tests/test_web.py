@@ -1,7 +1,10 @@
+import re
 from collections import Counter
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from starlette.middleware.cors import CORSMiddleware
 from starlette.responses import JSONResponse
 from starlette.staticfiles import StaticFiles
 
@@ -58,6 +61,42 @@ def test_api_through_the_page(client):
     assert client.post("/api/feedback", json={"rating": 5}).status_code == 200
     answer = client.post("/api/compare-arxiv", json={"first": "1412.6980", "second": "1711.05101"})
     assert answer.status_code == 200 and answer.json()["steps"]
+
+
+def preflight(client, path, origin="https://example.org", method="POST"):
+    return client.options(path, headers={
+        "Origin": origin,
+        "Access-Control-Request-Method": method,
+        "Access-Control-Request-Headers": "content-type",
+    })
+
+
+def test_other_websites_may_ask_first(page):
+    async def answer(scope, receive, send):
+        raise AssertionError("not a real request")
+
+    allowed = CORSMiddleware(
+        answer, allow_origins=["https://example.org"], allow_methods=["GET", "POST"], allow_headers=["*"]
+    )
+    client = TestClient(web.Web(allowed, page))
+    found = preflight(client, "/api/compare-arxiv")
+    assert found.status_code == 200
+    assert found.headers["access-control-allow-origin"] == "https://example.org"
+    assert found.headers["access-control-allow-headers"] == "content-type"
+    refused = preflight(client, "/api/compare-arxiv", origin="https://evil.example")
+    assert refused.status_code == 400 and "access-control-allow-origin" not in refused.headers
+    # What is not public stays hidden, and so does everything that is not such a question.
+    assert preflight(client, "/api/metrics", method="GET").status_code == 404
+    assert preflight(client, "/api/feedback", method="GET").status_code == 404
+    assert client.options("/api/feedback").status_code == 404
+
+
+def test_compose_passes_every_setting_on():
+    root = Path(__file__).parent.parent
+    documented = re.findall(r"^(SUMMARIQ_\w+)=", (root / ".env.example").read_text(), re.MULTILINE)
+    compose = (root / "deployment" / "docker-compose.yml").read_text()
+    assert documented
+    assert [name for name in documented if f"{name}: ${{{name}:-" not in compose] == []
 
 
 def test_visitor_cannot_choose_an_address(seen, monkeypatch):
