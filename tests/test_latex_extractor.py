@@ -162,6 +162,13 @@ def test_headings_look_as_printed(heading, shown):
     (r"\newcommand{\cZ}{\mathcal{Z}} Suppose we are given", "Suppose we are given"),
     (r"wide by 3 cm and 5 pt plus 2", "wide by 3 cm and 5 pt plus 2"),
     (r"\textbf{87.6} and \emph{0.9 em}", "87.6 and 0.9 em"),
+    (r"\noindent \cite{key} introduced it", "[citation] introduced it"),
+    (r"See \medskip\ref{tab:results} for details", "See [ref] for details"),
+    (r"\noindent\textcolor{red}{New} result", "New result"),
+    (r"\noindent\includegraphics[width=3cm]{figs/plot.pdf} Text", "Text"),
+    (r"\noindent 5 in 10 runs failed", "5 in 10 runs failed"),
+    (r"a\unskip\cite{key}", "a [citation]"),
+    (r"\parskip 2pt\itemsep=-2pt\hskip 0.3\linewidth\vskip-\p@ z", "z"),
 ])
 def test_layout_code_is_not_shown(latex, shown):
     assert readable(latex) == shown
