@@ -117,9 +117,11 @@ export interface Settings {
   /** Where feedback goes instead of the form, or empty. */
   feedback_url: string;
   max_upload_mb: number;
+  /** The text of a paper goes to Google Gemini. */
+  uses_google: boolean;
 }
 
-const DEFAULTS: Settings = { summarizer: true, feedback_url: "", max_upload_mb: 20 };
+const DEFAULTS: Settings = { summarizer: true, feedback_url: "", max_upload_mb: 20, uses_google: false };
 
 export async function loadSettings(): Promise<Settings> {
   try {

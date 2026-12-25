@@ -14,9 +14,10 @@ interface Props {
   error: string | null;
   initial: string;
   maxUploadMb: number;
+  usesGoogle: boolean;
 }
 
-export function PaperInput({ onSubmit, error, initial, maxUploadMb }: Props) {
+export function PaperInput({ onSubmit, error, initial, maxUploadMb, usesGoogle }: Props) {
   const [link, setLink] = useState(initial);
   const [file, setFile] = useState<File | null>(null);
   const [problem, setProblem] = useState(error);
@@ -127,6 +128,10 @@ export function PaperInput({ onSubmit, error, initial, maxUploadMb }: Props) {
         {problem}
       </p>
 
+      <p className="mt-4 text-sm text-pretty text-muted-foreground">
+        For papers from IEEE, Springer or other websites, download the PDF and upload it.
+      </p>
+
       <div className="mt-5 flex flex-wrap items-center gap-2 text-sm">
         <span className="text-muted-foreground">Try</span>
         {EXAMPLES.map(([name, paper]) => (
@@ -141,8 +146,24 @@ export function PaperInput({ onSubmit, error, initial, maxUploadMb }: Props) {
         ))}
       </div>
 
-      <p className="mt-5 max-w-md text-sm text-pretty text-muted-foreground">
-        The text goes to an external AI service. Do not upload unpublished or confidential work.
+      <p className="mt-5 max-w-lg text-sm leading-relaxed text-pretty text-muted-foreground">
+        <strong className="font-medium text-foreground">Privacy:</strong>{" "}
+        {usesGoogle ? (
+          <>
+            the text of the paper goes to Google Gemini. Google may use it to improve its products, and people
+            may read it for that (
+            <a
+              href="https://ai.google.dev/gemini-api/terms"
+              target="_blank"
+              rel="noreferrer"
+              className="underline underline-offset-2 hover:text-foreground"
+            >
+              terms
+            </a>
+            ).
+          </>
+        ) : "the text of the paper goes to an external AI service."}{" "}
+        Do not upload unpublished or confidential work.
       </p>
     </div>
   );

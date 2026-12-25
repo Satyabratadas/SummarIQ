@@ -82,3 +82,8 @@ make up an address. To check it:
 
 Set `SUMMARIQ_LLM_URL`, `SUMMARIQ_LLM_API_KEY` and `SUMMARIQ_LLM_MODEL`. Keep the key in the secret
 settings of the host, never in the repository.
+
+With Google Gemini, the page tells visitors that Google may use the text of a paper to improve its
+products, and that people may read it. That is so on the free tier, not on the paid one. Read the
+[terms](https://ai.google.dev/gemini-api/terms) before you go online: they also say in which countries
+an app for the public needs the paid tier.

@@ -58,7 +58,7 @@ def test_the_rest_is_not_public(client, method, path):
 
 def test_api_through_the_page(client):
     settings = client.get("/api/settings").json()
-    assert settings.keys() == {"summarizer", "feedback_url", "max_upload_mb"}
+    assert settings.keys() == {"summarizer", "feedback_url", "max_upload_mb", "uses_google"}
     assert settings["max_upload_mb"] == config.MAX_UPLOAD_MB
     assert client.post("/api/feedback", json={"rating": 5}).status_code == 200
     answer = client.post("/api/compare-arxiv", json={"first": "1412.6980", "second": "1711.05101"})
@@ -153,6 +153,20 @@ def test_summarizer_is_hidden_without_a_model(client, monkeypatch, backend, key,
     monkeypatch.setattr(config, "LLM_API_KEY", key)
     monkeypatch.setattr(config, "MODEL_URL", url)
     assert client.get("/api/settings").json()["summarizer"] is on
+
+
+@pytest.mark.parametrize("backend, key, url, google", [
+    ("", "key", "https://generativelanguage.googleapis.com/v1beta/openai", True),
+    ("llm", "", "https://generativelanguage.googleapis.com/v1beta/openai", True),
+    ("", "key", "http://localhost:11434/v1", False),
+    ("local", "key", "https://generativelanguage.googleapis.com/v1beta/openai", False),
+    ("", "", "", False),
+])
+def test_privacy_note_names_google_only_when_it_is_used(client, monkeypatch, backend, key, url, google):
+    monkeypatch.setattr(config, "CHOSEN_BACKEND", backend)
+    monkeypatch.setattr(config, "LLM_API_KEY", key)
+    monkeypatch.setattr(config, "LLM_URL", url)
+    assert client.get("/api/settings").json()["uses_google"] is google
 
 
 def test_feedback_goes_to_the_link_instead(client, monkeypatch):

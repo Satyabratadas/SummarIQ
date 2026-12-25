@@ -8,6 +8,7 @@ interface Props {
   error: string | null;
   initial: string;
   maxUploadMb: number;
+  usesGoogle: boolean;
 }
 
 export function Home(props: Props) {
