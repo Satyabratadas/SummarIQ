@@ -151,3 +151,17 @@ def test_commands_that_only_size_brackets():
 ])
 def test_headings_look_as_printed(heading, shown):
     assert LatexExtractor._plain(heading) == shown
+
+
+@pytest.mark.parametrize("latex, shown", [
+    (r"\textbf{Speed.}\hskip 0.9em plus 0.3em minus 0.3em It is fast", "Speed. It is fast"),
+    (r"\setlength{\tabcolsep}{-4pt}\begin{tabular}{l|p{3cm}} A & B \\[2pt] C \end{tabular}", "A & B C"),
+    (r"\multicolumn{9}{c}{GPT-2} \multirow{2}{*}{Model} \rule{0pt}{2.0ex}x", "GPT-2 Model x"),
+    (r"\specialrule{1pt}{-1pt}{0pt}\cmidrule(lr){2-3}\vskip -.5em y", "y"),
+    (r"\parbox{0.85\linewidth}{Rows overlap} by $2$", "Rows overlap by $2$"),
+    (r"\newcommand{\cZ}{\mathcal{Z}} Suppose we are given", "Suppose we are given"),
+    (r"wide by 3 cm and 5 pt plus 2", "wide by 3 cm and 5 pt plus 2"),
+    (r"\textbf{87.6} and \emph{0.9 em}", "87.6 and 0.9 em"),
+])
+def test_layout_code_is_not_shown(latex, shown):
+    assert readable(latex) == shown

@@ -29,7 +29,7 @@ def test_statement_opens_to_its_source():
     })
     first, second = [x for x in page.split("\n") if x.startswith("<details>")]
     assert "<summary>Result &lt;b&gt;</summary>" in first
-    assert "Intro, page 2" in first and "Says &lt;i&gt; so" in first
+    assert "From the paper: <b>Intro, page 2</b>" in first and "Says &lt;i&gt; so" in first
     assert "⚠️" in second and "No source given." in second
 
 

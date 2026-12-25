@@ -104,7 +104,7 @@ def claim(item, passages):
         place = escape(source["section"])
         if source["page"]:
             place += f", page {source['page']}"
-        body += f"<p><b>{place}</b></p><blockquote>{escape(source['text'])}</blockquote>"
+        body += f"<p>From the paper: <b>{place}</b></p><blockquote>{escape(source['text'])}</blockquote>"
     text = f"{escape(item['text'])}{mark}"
     return re.sub(
         r"\s*\n\s*", " ", f"<details><summary>{text}</summary>{body}</details>"
