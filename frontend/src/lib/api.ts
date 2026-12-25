@@ -1,0 +1,88 @@
+export interface Claim {
+  text: string;
+  sources: number[];
+  warning: string | null;
+}
+
+export interface Passage {
+  section: string;
+  page: number | null;
+  text: string;
+}
+
+/** The T5 backend sends plain text instead of statements with sources. */
+export type Claims = Claim[] | string | null | undefined;
+
+export interface Summary {
+  title: string | null;
+  authors?: string[];
+  tldr?: Claims;
+  problem?: Claims;
+  contributions?: Claims;
+  method?: Claims;
+  results?: Claims;
+  limitations?: Claims;
+  sections?: { section_name: string; section_summary: Claims }[];
+  important_equations?: {
+    latex: string;
+    explanation?: Claims;
+    symbols?: { symbol: string; meaning: string }[];
+  }[];
+  passages?: Record<string, Passage>;
+  truncated?: boolean;
+  source_type?: string;
+  source_url?: string | null;
+  ocr_pages?: number[];
+}
+
+/** An error with a message that is meant for the reader. */
+export class ApiError extends Error {}
+
+const ARXIV_ID = /(\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?\/\d{7})(v\d+)?/;
+
+export function arxivId(text: string) {
+  return text.match(ARXIV_ID)?.[0] ?? null;
+}
+
+export const MAX_UPLOAD_MB = 20;
+
+export function fileProblem(file: File) {
+  if (!/\.(pdf|tex)$/i.test(file.name)) return "Choose a PDF or a .tex file.";
+  if (file.size > MAX_UPLOAD_MB * 1024 * 1024) return `Choose a file of at most ${MAX_UPLOAD_MB} MB.`;
+  return null;
+}
+
+async function send<T>(path: string, init: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, { method: "POST", ...init });
+  } catch (error) {
+    if (init.signal?.aborted) throw error;
+    throw new ApiError("SummarIQ cannot be reached. Check your connection and try again.");
+  }
+  const body = await response.json().catch(() => null);
+  if (response.ok && body) return body as T;
+  throw new ApiError(
+    typeof body?.detail === "string"
+      ? body.detail
+      : "Something went wrong on our side. Please try again in a few minutes.",
+  );
+}
+
+export function summarize(source: string | File, signal: AbortSignal) {
+  if (source instanceof File) {
+    const body = new FormData();
+    body.append("file", source);
+    return send<Summary>("/summarize", { body, signal });
+  }
+  return send<Summary>("/summarize-arxiv", {
+    body: JSON.stringify({ paper: source }),
+    headers: { "Content-Type": "application/json" },
+    signal,
+  });
+}
+
+export function toClaims(value: Claims): Claim[] {
+  if (!value) return [];
+  return typeof value === "string" ? [{ text: value, sources: [], warning: null }] : value;
+}

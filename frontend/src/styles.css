@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --page: #f3f5fa;
+  --sheet: #ffffff;
+  --ink: #101830;
+  --soft: #56607a;
+  --line: #dbe0ec;
+  --accent: #2b47d9;
+  --on-accent: #ffffff;
+  --marker: #ffe04d;
+  --on-marker: #101830;
+  --warn: #8f4a00;
+  color-scheme: light;
+}
+
+.dark {
+  --page: #0d1220;
+  --sheet: #151c2e;
+  --ink: #e8ecf7;
+  --soft: #9aa5c0;
+  --line: #28324c;
+  --accent: #9badff;
+  --on-accent: #0d1220;
+  --marker: #f5d63d;
+  --warn: #f3b764;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-sheet: var(--sheet);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-marker: var(--marker);
+  --color-on-marker: var(--on-marker);
+  --color-warn: var(--warn);
+  --font-sans: "Schibsted Grotesk Variable", system-ui, sans-serif;
+  --font-paper: "STIX Two Text", "Times New Roman", serif;
+}
+
+@layer base {
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: "Schibsted Grotesk Variable", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/* The pen draws from left to right, line after line. */
+.marker {
+  background: linear-gradient(var(--marker), var(--marker)) no-repeat 0 60% / 100% 82%;
+  color: var(--on-marker);
+  animation: draw 700ms cubic-bezier(0.3, 0.1, 0.2, 1) 120ms backwards;
+}
+@keyframes draw {
+  from {
+    background-size: 0% 82%;
+    color: var(--ink);
+  }
+}
+
+/* While a paper is read, the pen runs over its lines. */
+.scan {
+  animation: scan 2.4s cubic-bezier(0.4, 0, 0.3, 1) infinite;
+}
+@keyframes scan {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  55% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marker {
+    animation: none;
+  }
+  .scan {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+.katex {
+  font-size: 1.05em;
+}
+.formula {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.formula .katex-display {
+  margin: 0;
+  padding: 0.25rem 0;
+}
