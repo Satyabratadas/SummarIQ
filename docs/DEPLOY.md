@@ -14,8 +14,24 @@ model is set.
 | Cost | free up to a monthly limit, then it costs money | free, and slow instead of costing more |
 
 Both forget their files when nobody uses the app. Saved comparisons and the daily counts then start
-again, and feedback would be lost. So feedback goes to GitHub issues there. The examples come
-with the app.
+again. The examples come with the app. Reviews would be lost too, so they need their own database.
+
+## Reviews from visitors
+
+1. Create a free account and a project on https://neon.com.
+2. Copy the connection string. It has a password, so keep it secret.
+3. For your own computer, put it in `deployment/.env`, with the quotes:
+   `SUMMARIQ_FEEDBACK_DB="postgresql://..."`. On the host, add it as a secret, without quotes.
+4. Restart SummarIQ and send one review.
+
+The table is created with the first review. Read the reviews on the website of Neon, or with:
+
+```
+set -a; source deployment/.env; set +a
+python -m src.reviews
+```
+
+Without this database, the feedback button opens `SUMMARIQ_FEEDBACK_URL`, such as the GitHub issues.
 
 ## Google Cloud Run
 
@@ -41,7 +57,8 @@ You need a Google account with billing turned on.
 
    | Name | Value |
    |---|---|
-   | `SUMMARIQ_FEEDBACK_URL` | `https://github.com/Satyabratadas/SummarIQ/issues` |
+   | `SUMMARIQ_FEEDBACK_DB` | the address from Neon, as a secret |
+   | `SUMMARIQ_FEEDBACK_URL` | `https://github.com/Satyabratadas/SummarIQ/issues`, only without that database |
    | `SUMMARIQ_PROXIES` | `1`, then check it as described below |
 
 ## Render

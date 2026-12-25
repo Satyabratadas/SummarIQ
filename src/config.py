@@ -29,8 +29,13 @@ MAX_UPLOAD_MB = int(os.getenv("SUMMARIQ_MAX_UPLOAD_MB", "20"))
 PARSE_TIMEOUT = float(os.getenv("SUMMARIQ_PARSE_TIMEOUT", "120"))
 # Other websites that may call the API. The page itself does not need it.
 CORS_ORIGINS = _list("SUMMARIQ_CORS_ORIGINS", "")
-# On hosts that lose their files, feedback goes here instead of into the database.
-FEEDBACK_URL = os.getenv("SUMMARIQ_FEEDBACK_URL", "")
+# Postgres database for reviews. The address has a "&", so it needs quotes in a shell, and
+# `docker run --env-file` does not remove them.
+FEEDBACK_DB = os.getenv("SUMMARIQ_FEEDBACK_DB", "").strip().strip("'\"")
+# Without that database: a link instead of the form, for hosts that lose their files.
+FEEDBACK_URL = "" if FEEDBACK_DB else os.getenv("SUMMARIQ_FEEDBACK_URL", "")
+# Reviews per day from one visitor.
+FEEDBACK_LIMIT = int(os.getenv("SUMMARIQ_FEEDBACK_LIMIT", "10"))
 
 # Characters in one feedback message.
 MAX_NAME = 100

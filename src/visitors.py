@@ -1,4 +1,4 @@
-"""Count the new papers of each visitor. In memory only: no address is ever stored."""
+"""Count the new papers and the reviews of each visitor. In memory only: no address is ever stored."""
 import ipaddress
 import threading
 from collections import Counter
@@ -13,23 +13,24 @@ _day = None
 _used = Counter()
 
 
-def take_slot(address):
-    """Count one new paper. False when this visitor has reached today's limit."""
+def take_slot(address, limit=None, kind=""):
+    """Count one new paper, or something else. False when today's limit is already reached."""
     global _day
-    visitor = network(address)
+    visitor = network(address) + kind
+    limit = config.VISITOR_LIMIT if limit is None else limit
     with _lock:
         if _day != date.today():
             _day = date.today()
             _used.clear()
-        if _used[visitor] >= config.VISITOR_LIMIT:
+        if _used[visitor] >= limit:
             return False
         _used[visitor] += 1
         return True
 
 
-def give_back(address):
-    """Take back one counted paper, because it failed."""
-    visitor = network(address)
+def give_back(address, kind=""):
+    """Take back what was counted, because it failed."""
+    visitor = network(address) + kind
     with _lock:
         if _used[visitor] > 0:  # zero when a new day has started
             _used[visitor] -= 1

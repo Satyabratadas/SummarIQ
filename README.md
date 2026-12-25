@@ -34,7 +34,8 @@ This video shows the first version. The page is new since then, and so is the eq
 │   │                          what changed between two update rules
 │   ├── examples.py, examples.json
 │   │                          saved results of the example pairs
-│   ├── storage.py             SQLite: finished results, daily limits, feedback
+│   ├── storage.py             SQLite: finished results, daily limits
+│   ├── reviews.py             reviews from visitors, in Postgres or SQLite
 │   ├── visitors.py            daily limit per visitor, in memory only
 │   └── summarizer_kaggle.py   T5 server, run on a GPU machine
 ├── frontend                   the page: React, Tailwind, shadcn/ui, KaTeX
@@ -86,7 +87,7 @@ This check is simple. A sentence without a warning can still be wrong, so read t
 | `POST /compare-arxiv` | how the update rule changed between two arXiv papers |
 | `POST /summarize-arxiv` | summary from an arXiv link or ID |
 | `POST /summarize` | summary of a `.pdf` or `.tex` file |
-| `POST /feedback` | saves a rating and a comment |
+| `POST /feedback` | saves a rating, a comment and which paper it is about |
 | `GET /metrics` | numbers for Prometheus, not public |
 
 ### Limits and safety

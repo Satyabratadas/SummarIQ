@@ -9,6 +9,9 @@ services:
     healthCheckPath: /
     autoDeployTrigger: "off"
     envVars:
+      # Secret, so Render asks for it. With it, reviews are saved there and the link is not used.
+      - key: SUMMARIQ_FEEDBACK_DB
+        sync: false
       - key: SUMMARIQ_FEEDBACK_URL
         value: https://github.com/Satyabratadas/SummarIQ/issues
       # As high as the limit for all, until SUMMARIQ_PROXIES is checked there.

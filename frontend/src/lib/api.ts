@@ -94,7 +94,7 @@ export function compare(first: string, second: string, signal: AbortSignal) {
   return sendJson<Comparison>("/compare-arxiv", { first, second }, signal);
 }
 
-export function sendFeedback(feedback: { rating: number; name: string; comments: string }) {
+export function sendFeedback(feedback: { rating: number; name: string; comments: string; paper: string | null }) {
   return sendJson<unknown>("/feedback", feedback);
 }
 

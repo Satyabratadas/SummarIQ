@@ -1,4 +1,5 @@
-"""SQLite store: finished summaries (so each paper is processed once) and feedback."""
+"""SQLite store: finished summaries (so each paper is processed once), daily limits and
+the reviews when there is no online database for them, see src/reviews.py."""
 import json
 import os
 import sqlite3
@@ -26,13 +27,17 @@ CREATE TABLE IF NOT EXISTS feedback (
 """
 
 
-def _connect():
+def connect():
     folder = os.path.dirname(config.DB_PATH)
     if folder:
         os.makedirs(folder, exist_ok=True)
     db = sqlite3.connect(config.DB_PATH, timeout=10)
     db.executescript(SCHEMA)
-    return closing(db)
+    return db
+
+
+def _connect():
+    return closing(connect())
 
 
 def get_summary(key):
@@ -59,11 +64,3 @@ def take_daily_slot(limit, kind=""):
             (kind, limit, limit),
         ).fetchone()
     return row is not None
-
-
-def save_feedback(name, rating, comments):
-    with _connect() as db, db:
-        db.execute(
-            "INSERT INTO feedback (name, rating, comments) VALUES (?, ?, ?)",
-            (name, rating, comments),
-        )
