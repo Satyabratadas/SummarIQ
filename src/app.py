@@ -119,6 +119,7 @@ def settings():
     return {
         "summarizer": bool(config.CHOSEN_BACKEND or config.LLM_API_KEY or config.MODEL_URL),
         "feedback_url": config.FEEDBACK_URL,
+        "max_upload_mb": config.MAX_UPLOAD_MB,
     }
 
 

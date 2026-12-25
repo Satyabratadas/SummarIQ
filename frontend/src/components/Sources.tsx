@@ -25,9 +25,11 @@ interface Props {
   onRemove: (id: string) => void;
   onUpload: (file: File) => void;
   onJump: (id: string) => void;
+  maxUploadMb: number;
 }
 
-export function Sources({ page, items, current, outline, active, onAdd, onOpen, onRemove, onUpload, onJump }: Props) {
+export function Sources(props: Props) {
+  const { page, items, current, outline, active, onAdd, onOpen, onRemove, onUpload, onJump, maxUploadMb } = props;
   const [problem, setProblem] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
@@ -35,7 +37,7 @@ export function Sources({ page, items, current, outline, active, onAdd, onOpen, 
 
   function upload(file: File | undefined) {
     if (!file) return;
-    const found = fileProblem(file);
+    const found = fileProblem(file, maxUploadMb);
     setProblem(found);
     if (!found) onUpload(file);
   }

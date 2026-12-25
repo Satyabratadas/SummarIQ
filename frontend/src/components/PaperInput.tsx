@@ -13,9 +13,10 @@ interface Props {
   onSubmit: (source: string | File) => void;
   error: string | null;
   initial: string;
+  maxUploadMb: number;
 }
 
-export function PaperInput({ onSubmit, error, initial }: Props) {
+export function PaperInput({ onSubmit, error, initial, maxUploadMb }: Props) {
   const [link, setLink] = useState(initial);
   const [file, setFile] = useState<File | null>(null);
   const [problem, setProblem] = useState(error);
@@ -25,7 +26,7 @@ export function PaperInput({ onSubmit, error, initial }: Props) {
 
   function choose(next: File | undefined) {
     if (!next) return;
-    const found = fileProblem(next);
+    const found = fileProblem(next, maxUploadMb);
     setProblem(found);
     if (!found) setFile(next);
   }
