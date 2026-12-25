@@ -3,7 +3,13 @@ import { useEffect, useState } from "react";
 
 const LINES = [100, 92, 97, 64, 100, 88, 95, 40];
 
-export function Reading({ name, onCancel }: { name: string; onCancel: () => void }) {
+interface Props {
+  title: string;
+  usual: string;
+  onCancel: () => void;
+}
+
+export function Reading({ title, usual, onCancel }: Props) {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const start = Date.now();
@@ -32,12 +38,10 @@ export function Reading({ name, onCancel }: { name: string; onCancel: () => void
         </div>
       </motion.div>
       <h1 className="mt-10 font-paper text-2xl font-semibold break-words" role="status">
-        Reading {name}
+        {title}
       </h1>
       <p className="mt-2 text-pretty text-soft">
-        {seconds < 25
-          ? "A new paper usually takes 10 to 20 seconds. One that was read before opens at once."
-          : "Still working. Long or scanned papers take more time."}
+        {seconds < 40 ? usual : "Still working. Long or scanned papers take more time."}
       </p>
       <p className="mt-4 text-sm text-soft tabular-nums" aria-hidden>{seconds} s</p>
       <button

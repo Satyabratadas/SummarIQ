@@ -1,3 +1,5 @@
+import type { Comparison } from "./compare";
+
 export interface Claim {
   text: string;
   sources: number[];
@@ -75,11 +77,23 @@ export function summarize(source: string | File, signal: AbortSignal) {
     body.append("file", source);
     return send<Summary>("/summarize", { body, signal });
   }
-  return send<Summary>("/summarize-arxiv", {
-    body: JSON.stringify({ paper: source }),
+  return sendJson<Summary>("/summarize-arxiv", { paper: source }, signal);
+}
+
+function sendJson<T>(path: string, body: unknown, signal?: AbortSignal) {
+  return send<T>(path, {
+    body: JSON.stringify(body),
     headers: { "Content-Type": "application/json" },
     signal,
   });
+}
+
+export function compare(first: string, second: string, signal: AbortSignal) {
+  return sendJson<Comparison>("/compare-arxiv", { first, second }, signal);
+}
+
+export function sendFeedback(feedback: { rating: number; name: string; comments: string }) {
+  return sendJson<unknown>("/feedback", feedback);
 }
 
 export function toClaims(value: Claims): Claim[] {
