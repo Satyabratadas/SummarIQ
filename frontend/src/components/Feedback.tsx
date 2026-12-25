@@ -7,26 +7,24 @@ const RATINGS = ["Not useful", "Slightly useful", "Useful", "Very useful", "Exce
 const FIELD = "mt-1.5 w-full rounded-xl border border-border bg-muted px-3 py-2.5 outline-none focus:border-primary focus:ring-2 focus:ring-primary/40";
 
 /** A link to the form, or to `url` on hosts that lose their files. */
-export function Feedback({ url }: { url: string }) {
+export function Feedback({ url, className }: { url: string; className?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   if (url) {
     return (
-      <Button variant="ghost" className="px-3" asChild>
-        <a href={url} target="_blank" rel="noreferrer"><MessageSquare /> Report a mistake</a>
+      <Button variant="ghost" className={className} asChild>
+        <a href={url} target="_blank" rel="noreferrer"><MessageSquare /> Feedback</a>
       </Button>
     );
   }
   return (
     <>
-      <Button variant="ghost" className="px-3" onClick={() => dialog.current?.showModal()}>
-        <MessageSquare /> Send feedback
+      <Button variant="ghost" className={className} onClick={() => dialog.current?.showModal()}>
+        <MessageSquare /> Feedback
       </Button>
       <dialog
         ref={dialog}
         aria-labelledby="feedback-title"
         onClick={(e) => e.target === e.currentTarget && dialog.current?.close()}
-        // Escape closes only the form, not the sheet it may stand in.
-        onKeyDown={(e) => e.key === "Escape" && e.stopPropagation()}
         className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl bg-card p-0 text-base text-foreground backdrop:bg-black/50"
       >
         <FeedbackForm onClose={() => dialog.current?.close()} />

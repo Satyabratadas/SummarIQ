@@ -19,6 +19,8 @@ interface SidePanel {
 interface Props {
   sources: SidePanel;
   studio: SidePanel;
+  /** For the bar at the bottom of small screens. */
+  feedback: ReactNode;
   children: ReactNode;
   scroller: RefObject<HTMLElement | null>;
   /** The side panel that is open over the page. Only on small screens. */
@@ -29,7 +31,7 @@ interface Props {
 const RAIL = 56;
 
 /** Three panels next to each other, or one with the others behind buttons on small screens. */
-export function Workspace({ sources, studio, children, scroller, open, onOpen }: Props) {
+export function Workspace({ sources, studio, feedback, children, scroller, open, onOpen }: Props) {
   const wide = useMedia("(min-width: 1024px)");
   const layout = useDefaultLayout({ id: "workspace", storage: localStorage });
   const [moving, setMoving] = useState(false);
@@ -46,11 +48,12 @@ export function Workspace({ sources, studio, children, scroller, open, onOpen }:
       <>
         <div className="min-h-0 flex-1 px-2">{center}</div>
         <nav aria-label="Panels" className="flex shrink-0 gap-1 border-t border-border bg-card p-1.5">
-          {([["sources", sources], ["studio", studio]] as const).map(([side, panel]) => (
-            <Button key={side} variant="ghost" className="h-11 flex-1" onClick={() => onOpen(side)}>
-              <panel.icon /> {panel.title}
+          {([["sources", sources, "Sources"], ["studio", studio, "Studio"]] as const).map(([side, panel, name]) => (
+            <Button key={side} variant="ghost" className="h-11 flex-auto px-2" onClick={() => onOpen(side)}>
+              <panel.icon /> {name}
             </Button>
           ))}
+          {feedback}
         </nav>
         <Sheet title={sources.title} side="left" open={open === "sources"} onClose={() => onOpen(null)}>
           <div className="min-h-0 flex-1">{sources.content}</div>

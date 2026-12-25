@@ -3,7 +3,6 @@ import { AnimatePresence, motion } from "motion/react";
 import { type DragEvent, useRef, useState } from "react";
 import { fileProblem } from "../lib/api";
 import type { Recent } from "../lib/recent";
-import { Feedback } from "./Feedback";
 import type { Page } from "./Header";
 import { RichText } from "./RichText";
 import { Button } from "./ui/button";
@@ -20,7 +19,6 @@ interface Props {
   current: string | null;
   outline: Outline[];
   active: string | undefined;
-  feedbackUrl: string;
   onAdd: () => void;
   onOpen: (id: string) => void;
   onRemove: (id: string) => void;
@@ -28,8 +26,7 @@ interface Props {
   onJump: (id: string) => void;
 }
 
-export function Sources(props: Props) {
-  const { page, items, current, outline, active, onAdd, onOpen, onRemove, onUpload, onJump } = props;
+export function Sources({ page, items, current, outline, active, onAdd, onOpen, onRemove, onUpload, onJump }: Props) {
   const [problem, setProblem] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
@@ -161,9 +158,8 @@ export function Sources(props: Props) {
       </div>
 
       <div className="flex flex-wrap items-center border-t border-border px-2 py-1.5">
-        <Feedback url={props.feedbackUrl} />
         <Button variant="ghost" className="px-3" asChild>
-          <a href="https://github.com/Satyabratadas/SummarIQ" target="_blank" rel="noreferrer">GitHub</a>
+          <a href="https://github.com/Satyabratadas/SummarIQ" target="_blank" rel="noreferrer">Code on GitHub</a>
         </Button>
       </div>
 

@@ -1,6 +1,6 @@
 import { Moon, Sun } from "lucide-react";
 import { motion } from "motion/react";
-import { type MouseEvent, useState } from "react";
+import { type MouseEvent, type ReactNode, useState } from "react";
 import { Button } from "./ui/button";
 
 export type Page = "summarize" | "compare";
@@ -9,9 +9,11 @@ interface Props {
   page: Page;
   onOpen: (page: Page) => void;
   summarizer: boolean;
+  /** On wide screens. On others it is in the bar at the bottom. */
+  feedback: ReactNode;
 }
 
-export function Header({ page, onOpen, summarizer }: Props) {
+export function Header({ page, onOpen, summarizer, feedback }: Props) {
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
 
   function toggle() {
@@ -51,17 +53,20 @@ export function Header({ page, onOpen, summarizer }: Props) {
           ))}
         </nav>
       )}
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={toggle}
-        aria-label={dark ? "Use light colors" : "Use dark colors"}
-        className="ml-auto rounded-full"
-      >
-        <motion.span key={String(dark)} initial={{ rotate: -60, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }}>
-          {dark ? <Sun size={18} /> : <Moon size={18} />}
-        </motion.span>
-      </Button>
+      <div className="ml-auto flex items-center gap-2">
+        {feedback}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={toggle}
+          aria-label={dark ? "Use light colors" : "Use dark colors"}
+          className="rounded-full"
+        >
+          <motion.span key={String(dark)} initial={{ rotate: -60, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }}>
+            {dark ? <Sun size={18} /> : <Moon size={18} />}
+          </motion.span>
+        </Button>
+      </div>
     </header>
   );
 }

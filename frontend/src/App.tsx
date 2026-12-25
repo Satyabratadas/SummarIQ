@@ -3,6 +3,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { CompareHome } from "./components/CompareHome";
 import { CompareStudio, type CompareTab } from "./components/CompareStudio";
 import { ComparisonView } from "./components/ComparisonView";
+import { Feedback } from "./components/Feedback";
 import { Header, type Page } from "./components/Header";
 import { Home } from "./components/Home";
 import { Reading } from "./components/Reading";
@@ -277,11 +278,12 @@ export function App({ settings }: { settings: Settings }) {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
-      <Header page={state.page} onOpen={open} summarizer={summarizer} />
+      <Header page={state.page} onOpen={open} summarizer={summarizer} feedback={wide && <Feedback url={settings.feedback_url} className="px-3" />} />
       <Workspace
         scroller={scroller}
         open={sheet}
         onOpen={setSheet}
+        feedback={<Feedback url={settings.feedback_url} className="h-11 flex-auto px-2" />}
         sources={{
           title: state.page === "compare" ? "Comparisons" : "Sources",
           icon: Library,
@@ -292,7 +294,6 @@ export function App({ settings }: { settings: Settings }) {
               current={"key" in state ? state.key : null}
               outline={outline}
               active={active}
-              feedbackUrl={settings.feedback_url}
               onAdd={() => open(state.page)}
               onOpen={openItem}
               onRemove={(id) => {
