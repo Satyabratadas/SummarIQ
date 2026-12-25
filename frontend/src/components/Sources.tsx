@@ -61,7 +61,7 @@ export function Sources(props: Props) {
     <div {...drop} className="relative flex h-full flex-col">
       <div className="flex gap-2 px-4 pb-3">
         <Button variant="outline" className="min-w-0 flex-1 px-2" onClick={onAdd}>
-          <Plus /> {papers ? "Add paper" : "New pair"}
+          <Plus /> {papers ? <span>Add<span className="sr-only"> a paper</span></span> : "New pair"}
         </Button>
         {papers && (
           <>

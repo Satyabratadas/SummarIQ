@@ -5,6 +5,7 @@ import time
 from contextlib import contextmanager
 from datetime import date
 from functools import lru_cache
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -19,6 +20,8 @@ from src.models.summarizer import create_summarizer
 from src.parsing import ParseError, ParserBusy, TooSlow
 
 logger = logging.getLogger("summariq")
+
+GOOGLE = "generativelanguage.googleapis.com"  # the API of Gemini
 
 app = FastAPI(
     title="SummarIQ API",
@@ -116,10 +119,13 @@ FEEDBACK_NO_COMMENTS = Counter(
 @app.get("/settings")
 def settings():
     """What the page needs to know."""
+    llm = config.CHOSEN_BACKEND == "llm" or bool(not config.CHOSEN_BACKEND and config.LLM_API_KEY)
     return {
         "summarizer": bool(config.CHOSEN_BACKEND or config.LLM_API_KEY or config.MODEL_URL),
         "feedback_url": config.FEEDBACK_URL,
         "max_upload_mb": config.MAX_UPLOAD_MB,
+        # For the privacy note.
+        "uses_google": llm and urlsplit(config.LLM_URL).hostname == GOOGLE,
     }
 
 

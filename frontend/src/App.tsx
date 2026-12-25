@@ -265,6 +265,7 @@ export function App({ settings }: { settings: Settings }) {
         error={error}
         initial={task?.page === "summarize" && typeof task.source === "string" ? task.source : ""}
         maxUploadMb={settings.max_upload_mb}
+        usesGoogle={settings.uses_google}
       />
     );
   }
