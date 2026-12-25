@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from src import app as api
 from src import arxiv_client, config, examples, parsing, storage, visitors
 from src.equation_diff import diff, update_rule, why_unread
+from src.models.errors import ModelUnavailable
 from tests.test_equation_diff import ADAM, ADAMW
 
 
@@ -180,3 +181,92 @@ def test_examples_need_neither_arxiv_nor_a_slot(client, monkeypatch):
     monkeypatch.setattr(config, "VISITOR_LIMIT", 0)
     assert compare(client, "1412.6980", "arxiv.org/abs/1711.05101").json() == saved
     assert compare(client, "1711.05101", "1412.6980").status_code == 429
+
+
+class Summaries:
+    """A language model that sums up any paper."""
+    name = "fake"
+
+    def __init__(self, fail=()):
+        self.made, self.fail = [], set(fail)
+
+    def summarize(self, paper):
+        if paper["title"] in self.fail:
+            raise ModelUnavailable("The model is busy right now.")
+        self.made.append(paper["title"])
+        return {"title": paper["title"], "authors": [], "tldr": f"About {paper['title']}."}
+
+
+@pytest.fixture
+def model(client, monkeypatch):
+    model = Summaries()
+    monkeypatch.setattr(config, "LLM_API_KEY", "x")
+    monkeypatch.setattr(api, "get_summarizer", lambda: model)
+    monkeypatch.setitem(PAPERS, "2106.09685", paper("Low rank.", "LoRA"))
+    return model
+
+
+def test_any_two_papers_are_shown_side_by_side(client, model):
+    answer = compare(client, "1706.03762", "2106.09685")
+    assert answer.status_code == 200
+    found = answer.json()
+    assert found["kind"] == "overview"
+    assert "“Attention”" in found["reason"] and "“LoRA”" in found["reason"]
+    assert [s["tldr"] for s in found["summaries"]] == ["About Attention.", "About LoRA."]
+    assert [(p["title"], p["source_type"]) for p in found["papers"]] == [
+        ("Attention", "tex"), ("LoRA", "tex"),
+    ]
+    # Saved, also for the pair the other way round, which only reads the equations again.
+    assert compare(client, "1706.03762", "2106.09685").json() == found
+    assert client.reads == ["1706.03762", "2106.09685"]
+    turned = compare(client, "2106.09685", "1706.03762").json()
+    assert turned["summaries"] == found["summaries"][::-1]
+    assert sorted(model.made) == ["Attention", "LoRA"]
+
+
+def test_two_optimizers_need_no_model(client, model):
+    assert "kind" not in compare(client, "1412.6980", "1711.05101").json()
+    assert model.made == []
+
+
+def test_a_summary_and_a_comparison_share_their_work(client, model):
+    client.post("/summarize-arxiv", json={"paper": "2106.09685"})
+    assert compare(client, "1412.6980", "2106.09685").json()["kind"] == "overview"
+    assert model.made == ["LoRA", "Adam <script>"]
+
+
+def test_side_by_side_counts_each_new_paper_once(client, model, monkeypatch):
+    monkeypatch.setattr(config, "VISITOR_LIMIT", 2)
+    monkeypatch.setattr(config, "DAILY_LIMIT", 2)
+    assert compare(client, "1706.03762", "2106.09685").status_code == 200
+    assert not storage.take_daily_slot(2)
+    assert not visitors.take_slot("testclient")
+    assert compare(client, "1706.03762", "2106.09685").status_code == 200  # saved
+
+
+@pytest.mark.parametrize("setting, message", [
+    ("DAILY_LIMIT", "new papers is reached"), ("VISITOR_LIMIT", "You have reached"),
+])
+def test_side_by_side_keeps_to_the_limits(client, model, monkeypatch, setting, message):
+    monkeypatch.setattr(config, setting, 1)
+    answer = compare(client, "1706.03762", "2106.09685")
+    assert answer.status_code == 429 and message in answer.json()["detail"]
+    assert model.made == []
+
+
+def test_a_busy_model_does_not_lose_the_other_summary(client, model):
+    model.fail = {"LoRA"}
+    answer = compare(client, "1706.03762", "2106.09685")
+    assert answer.status_code == 503 and "busy" in answer.json()["detail"]
+    model.fail = set()
+    assert compare(client, "1706.03762", "2106.09685").status_code == 200
+    assert model.made == ["Attention", "LoRA"]
+
+
+def test_equations_that_take_too_long_do_not_stop_the_comparison(client, model, monkeypatch):
+    def slow(function, *args, timeout):
+        raise parsing.TooSlow("This paper takes too long to read.")
+
+    monkeypatch.setattr(parsing, "run", slow)
+    found = compare(client, "1412.6980", "1711.05101").json()
+    assert found["kind"] == "overview" and "could not be compared" in found["reason"]

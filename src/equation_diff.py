@@ -125,7 +125,7 @@ def diff(first, second):
 def compare_papers(first, second):
     """`diff`, with a message for the reader when it is not possible."""
     refused = [
-        f"“{paper['title']}” cannot be compared. {why_unread(paper)}"
+        f"“{paper['title']}” cannot be compared step by step. {why_unread(paper)}"
         for paper in (first, second) if not update_rule(paper)
     ]
     if refused:

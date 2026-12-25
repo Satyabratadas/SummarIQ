@@ -363,8 +363,10 @@ the title shows which one is its own. If that does not settle it, there is no re
 - Benchmark this and formula-aware PDF parsers on the paired set.
 
 **Phase 5 — Growth**
-- Beginner / student / expert levels, paper comparison, stored feedback,
-  shareable links, export.
+- Done: any two papers side by side, from their two summaries, when their equations cannot be
+  lined up. Tried on three pairs: geometry (two IEEE PDFs), language models, and physics with
+  mathematics. Not measured yet.
+- Beginner / student / expert levels, stored feedback, export.
 
 ## 8. Decisions still open
 

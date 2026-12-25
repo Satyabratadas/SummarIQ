@@ -2,7 +2,10 @@ import hashlib
 import logging
 import os
 import time
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import date
 from functools import lru_cache
 from urllib.parse import urlsplit
@@ -116,12 +119,16 @@ FEEDBACK_NO_COMMENTS = Counter(
 )
 
 
+def _has_summarizer():
+    return bool(config.CHOSEN_BACKEND or config.LLM_API_KEY or config.MODEL_URL)
+
+
 @app.get("/settings")
 def settings():
     """What the page needs to know."""
     llm = config.CHOSEN_BACKEND == "llm" or bool(not config.CHOSEN_BACKEND and config.LLM_API_KEY)
     return {
-        "summarizer": bool(config.CHOSEN_BACKEND or config.LLM_API_KEY or config.MODEL_URL),
+        "summarizer": _has_summarizer(),
         "feedback_url": config.FEEDBACK_URL,
         "max_upload_mb": config.MAX_UPLOAD_MB,
         # For the privacy note.
@@ -229,9 +236,21 @@ def _metadata(arxiv_id, day):
     return arxiv_client.fetch_metadata(arxiv_id)
 
 
+@dataclass
+class Side:
+    """One of the two papers of a comparison."""
+    key: str  # its name in the cache
+    read: Callable[[], dict]
+    about: dict  # what the reader is told
+
+
 @app.post("/compare-arxiv")
 def compare_arxiv(request: CompareRequest, http: Request):
-    """Show how the update rule changed between two papers. Uses no language model."""
+    """Compare two arXiv papers.
+
+    For two papers about optimizers: how the update rule changed, without a language model.
+    For all others: "kind" is "overview", with the "reason" and the two "summaries".
+    """
     try:
         ids = [arxiv_client.parse_id(link) for link in (request.first, request.second)]
         if len(set(map(arxiv_client.without_version, ids))) == 1:
@@ -239,28 +258,17 @@ def compare_arxiv(request: CompareRequest, http: Request):
         if example := examples.find(*ids, COMPARE_VERSION):
             return example
         metas = [_metadata(i, date.today()) for i in ids]
-        key = "|".join(("compare", COMPARE_VERSION, *(m.id for m in metas)))
-        if cached := storage.get_summary(key):
-            if "refused" in cached:
-                raise HTTPException(422, cached["refused"])
-            return cached
+    except ArxivError as e:
+        raise HTTPException(422, str(e)) from e
+    key = "|".join(("compare", COMPARE_VERSION, *(m.id for m in metas)))
+    return _compare_cached(key, [_arxiv_side(m) for m in metas], _visitor(http))
 
-        with _count_visit(_visitor(http)):
-            if not storage.take_daily_slot(config.COMPARE_LIMIT, " compare"):
-                raise HTTPException(429, (
-                    "Today's limit for new comparisons is reached. Pairs that were compared "
-                    "before still work. Please come back tomorrow for new ones."
-                ))
-        result = _compare(metas)
-    except NoUpdateRule as e:
-        storage.save_summary(key, {"refused": str(e)})  # the answer stays the same
-        raise HTTPException(422, str(e)) from e
-    except (ParseError, ArxivError) as e:
-        raise HTTPException(422, str(e)) from e
-    except ParserBusy as e:
-        raise HTTPException(503, str(e)) from e
-    storage.save_summary(key, result)
-    return result
+
+def _arxiv_side(meta):
+    return Side(
+        "arxiv:" + meta.id, lambda: parsing.read_arxiv(meta),
+        {"title": meta.title, "url": meta.url},
+    )
 
 
 def _compare(metas):
@@ -287,117 +295,71 @@ def compare_files(
     """Compare two papers, of which one or both are uploaded .tex or .pdf files.
 
     Each side is a file or an arXiv link. A language model copies the equations of a PDF
-    from images of its pages. The comparison itself uses no model.
+    from images of its pages. The answer is the same as from /compare-arxiv.
     """
+    sides = []
     try:
-        sides = []  # (name in the cache, how to read it, what the reader is told)
         for link, file in ((first, first_file), (second, second_file)):
             if file:
                 data, suffix, name = _read_upload(file)
-                sides.append((
+                sides.append(Side(
                     hashlib.sha256(data).hexdigest() + suffix,
                     lambda d=data, s=suffix, n=name: parsing.read_file(d, s, n),
                     {"url": None, "file": name, "by_model": suffix == ".pdf"},
                 ))
             else:
-                meta = _metadata(arxiv_client.parse_id(link), date.today())
-                sides.append((
-                    "arxiv:" + meta.id,
-                    lambda m=meta: parsing.read_arxiv(m),
-                    {"url": meta.url, "title": meta.title, "by_model": False},
-                ))
-        if sides[0][0] == sides[1][0]:
-            raise HTTPException(422, "Please choose two different papers.")
-
-        pdfs = sum(about["by_model"] for _, _, about in sides)
-        model = get_summarizer() if pdfs else None
-        if pdfs and not hasattr(model, "add_page_equations"):
-            raise HTTPException(503, (
-                "Comparing a PDF needs a language model that can read images. "
-                "Upload the LaTeX file, or use an arXiv link."
-            ))
-        key = "|".join(("compare-files", COMPARE_VERSION, model.name if model else "",
-                        *(side[0] for side in sides)))
-        if cached := storage.get_summary(key):
-            return cached
-
-        with _count_visit(_visitor(http)):
-            papers = [read() for _, read, _ in sides]
-            # A PDF costs a request to the model, so it counts like a summary.
-            limit, kind = (config.DAILY_LIMIT, "") if pdfs else (config.COMPARE_LIMIT, " compare")
-            if not all(storage.take_daily_slot(limit, kind) for _ in range(pdfs or 1)):
-                raise HTTPException(429, (
-                    "Today's limit for new comparisons is reached. Please come back tomorrow."
-                ))
-        for paper, (_, _, about) in zip(papers, sides, strict=True):
-            if about["by_model"]:
-                _read_equations(model, paper)
-            about.setdefault("title", paper["title"] or about.get("file"))
-        result = _compared(papers, [about for _, _, about in sides])
-    except (NoUpdateRule, ParseError, ArxivError) as e:
+                side = _arxiv_side(_metadata(arxiv_client.parse_id(link), date.today()))
+                side.about["by_model"] = False
+                sides.append(side)
+    except ArxivError as e:
         raise HTTPException(422, str(e)) from e
-    except ParserBusy as e:
-        raise HTTPException(503, str(e)) from e
-    except ModelUnavailable as e:
-        logger.exception("Model unavailable")
-        raise HTTPException(503, str(e)) from e
-    storage.save_summary(key, result)
-    return result
+    if sides[0].key == sides[1].key:
+        raise HTTPException(422, "Please choose two different papers.")
+
+    model = None
+    if any(side.about["by_model"] for side in sides):
+        try:
+            model = get_summarizer()
+        except ModelUnavailable as e:
+            logger.exception("Model unavailable")
+            raise HTTPException(503, str(e)) from e
+    key = "|".join(("compare-files", COMPARE_VERSION, model.name if model else "",
+                    *(side.key for side in sides)))
+    return _compare_cached(key, sides, _visitor(http), model)
 
 
-def _read_equations(model, paper):
-    status = model.add_page_equations(paper)
-    if status == "unsupported":
-        raise HTTPException(503, (
-            "The connected language model cannot read page images, so a PDF cannot be "
-            "compared. Upload the LaTeX file, or use an arXiv link."
-        ))
-    if status == "failed":
-        raise HTTPException(503, "The equations of the PDF could not be read. Please try again.")
-
-
-def _visitor(http):
-    return http.headers.get(visitors.HEADER) or http.client.host
-
-
-@contextmanager
-def _count_visit(visitor):
-    """Count one new paper or comparison, but not when it stops before the shared limit.
-
-    The block ends when a slot of the shared daily limit is taken. A failure after that
-    counts, or one visitor could retry until the limit is used up for everyone. A paper
-    that ran into the time limit counts too, because it kept the server busy.
-
-    Counted first, so that many requests at once cannot pass the limit.
-    """
-    if not visitors.take_slot(visitor):
-        raise HTTPException(429, (
-            f"You have reached today's limit of {config.VISITOR_LIMIT} new papers or "
-            "comparisons. Results that were already made still work."
-        ))
+def _compare_cached(key, sides, visitor, model=None):
+    """Compare the equations step by step, or else show both papers next to each other."""
+    papers = {}
+    counted = set()  # the papers that took a slot of DAILY_LIMIT
     try:
-        yield
-    except TooSlow:
-        raise
-    except Exception:
-        visitors.give_back(visitor)
-        raise
+        result = storage.get_summary(key)
+        if not result:
+            def read():
+                return {i: side.read() for i, side in enumerate(sides)}
 
-
-def _summarize_cached(source_key, extract, visitor):
-    try:
-        summarizer = get_summarizer()
-        key = f"{PIPELINE_VERSION}|{summarizer.name}|{source_key}"
-        if cached := storage.get_summary(key):
-            return cached
-
-        with _count_visit(visitor):
-            paper = extract()
-            if not storage.take_daily_slot(config.DAILY_LIMIT):
-                raise HTTPException(
-                    429, "Today's limit for new papers is reached. Please come back tomorrow."
+            with _count_visit(visitor):
+                if any("file" in side.about for side in sides):
+                    papers = read()  # before the shared slot, as a file is often unreadable
+                # A PDF costs a request to the model, so it counts like a summary.
+                counted = {i for i, side in enumerate(sides) if side.about.get("by_model")}
+                limit, kind = (
+                    (config.DAILY_LIMIT, "") if counted else (config.COMPARE_LIMIT, " compare")
                 )
-        result = summarizer.summarize(paper)
+                if not all(storage.take_daily_slot(limit, kind) for _ in counted or [0]):
+                    raise HTTPException(429, (
+                        "Today's limit for new comparisons is reached. Pairs that were compared "
+                        "before still work. Please come back tomorrow for new ones."
+                    ))
+            papers = papers or read()
+            result, lasting = _step_by_step(list(papers.values()), sides, model)
+            if lasting:
+                storage.save_summary(key, result)
+        if "refused" not in result:
+            return result
+        if not _has_summarizer():
+            raise HTTPException(result.get("status", 422), result["refused"])
+        return _side_by_side(result["refused"], sides, visitor, papers, counted)
     except (ParseError, ArxivError) as e:
         raise HTTPException(422, str(e)) from e
     except ParserBusy as e:
@@ -406,6 +368,139 @@ def _summarize_cached(source_key, extract, visitor):
         logger.exception("Model unavailable")
         raise HTTPException(503, str(e)) from e
 
+
+def _step_by_step(papers, sides, model):
+    """Return (the comparison or {"refused": reason}, whether it stays the same)."""
+    abouts = []
+    for paper, side in zip(papers, sides, strict=True):
+        if side.about.get("by_model"):
+            if refused := _read_equations(model, paper):
+                return {"refused": refused, "status": 503}, False
+        abouts.append({"title": paper["title"] or side.about.get("file"), **side.about})
+    try:
+        return _compared(papers, abouts), True
+    except NoUpdateRule as e:
+        return {"refused": str(e)}, True
+    except ParseError:  # too slow, or a crash
+        return {"refused": "The equations of these two papers could not be compared."}, False
+
+
+def _read_equations(model, paper):
+    """Read the equations of a PDF. Returns why that did not work, or None."""
+    if not hasattr(model, "add_page_equations"):
+        return (
+            "Comparing the equations of a PDF needs a language model that can read images. "
+            "Upload the LaTeX file, or use an arXiv link."
+        )
+    return {
+        "unsupported": (
+            "The connected language model cannot read page images, so the equations of a PDF "
+            "cannot be compared. Upload the LaTeX file, or use an arXiv link."
+        ),
+        "failed": "The equations of the PDF could not be read this time. Please try again.",
+    }.get(model.add_page_equations(paper))
+
+
+def _side_by_side(reason, sides, visitor, papers, counted):
+    """The summaries of both papers. Those that were made before are used again.
+
+    `papers` are the ones that were just read for this request, by their place.
+    """
+    summarizer = get_summarizer()
+    keys = [_summary_key(summarizer, side.key) for side in sides]
+    summaries = [storage.get_summary(key) for key in keys]
+    new = [i for i, summary in enumerate(summaries) if not summary]
+    if new:
+        # A visitor pays for each new paper. The try to compare them was already one.
+        with _count_visit(visitor, len(new) - bool(papers)):
+            papers = papers or {i: sides[i].read() for i in new}
+            _take_paper_slots(len(set(new) - counted))
+        # At the same time, because each one takes a while.
+        with ThreadPoolExecutor(len(new)) as pool:
+            made = pool.map(lambda i: _summarize(summarizer, keys[i], papers[i]), new)
+            for i, summary in zip(new, made, strict=True):
+                summaries[i] = summary
+    return {
+        "kind": "overview",
+        "reason": reason,
+        "papers": [
+            {
+                **side.about,
+                "title": side.about.get("title") or summary["title"] or side.about.get("file"),
+                "source_type": summary["source_type"],
+            }
+            for side, summary in zip(sides, summaries, strict=True)
+        ],
+        "summaries": summaries,
+    }
+
+
+def _visitor(http):
+    return http.headers.get(visitors.HEADER) or http.client.host
+
+
+def _take_paper_slots(count):
+    for _ in range(count):
+        if not storage.take_daily_slot(config.DAILY_LIMIT):
+            raise HTTPException(
+                429, "Today's limit for new papers is reached. Please come back tomorrow."
+            )
+
+
+@contextmanager
+def _count_visit(visitor, count=1):
+    """Count new papers or comparisons, but not when it stops before the shared limit.
+
+    The block ends when a slot of the shared daily limit is taken. A failure after that
+    counts, or one visitor could retry until the limit is used up for everyone. A paper
+    that ran into the time limit counts too, because it kept the server busy.
+
+    Counted first, so that many requests at once cannot pass the limit.
+    """
+    for taken in range(count):
+        if not visitors.take_slot(visitor):
+            for _ in range(taken):
+                visitors.give_back(visitor)
+            raise HTTPException(429, (
+                f"You have reached today's limit of {config.VISITOR_LIMIT} new papers or "
+                "comparisons. Results that were already made still work."
+            ))
+    try:
+        yield
+    except TooSlow:
+        raise
+    except Exception:
+        for _ in range(count):
+            visitors.give_back(visitor)
+        raise
+
+
+def _summarize_cached(source_key, extract, visitor):
+    try:
+        summarizer = get_summarizer()
+        key = _summary_key(summarizer, source_key)
+        if cached := storage.get_summary(key):
+            return cached
+
+        with _count_visit(visitor):
+            paper = extract()
+            _take_paper_slots(1)
+        return _summarize(summarizer, key, paper)
+    except (ParseError, ArxivError) as e:
+        raise HTTPException(422, str(e)) from e
+    except ParserBusy as e:
+        raise HTTPException(503, str(e)) from e
+    except ModelUnavailable as e:
+        logger.exception("Model unavailable")
+        raise HTTPException(503, str(e)) from e
+
+
+def _summary_key(summarizer, source_key):
+    return f"{PIPELINE_VERSION}|{summarizer.name}|{source_key}"
+
+
+def _summarize(summarizer, key, paper):
+    result = summarizer.summarize(paper)
     result["source_type"] = paper["source_type"]
     result["source_url"] = paper.get("source_url")
     result["ocr_pages"] = paper.get("ocr_pages", [])

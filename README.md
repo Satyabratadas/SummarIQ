@@ -3,7 +3,9 @@
 
 SummarIQ does two things:
 
-1. **Compare equations.** Paste two arXiv links to papers about optimizers, such as Adam and AdamW, and see how the update rule changed, with the evidence for each match. This uses fixed rules and, for arXiv links, no language model, so it needs **no API key**. You can also upload a PDF or LaTeX file, see [Equations from a PDF](#equations-from-a-pdf).
+1. **Compare two papers.** Paste arXiv links, or upload PDF or LaTeX files.
+   - **Any two papers:** problem, method, results, limitations, key equations and symbols side by side, each statement with its source. This needs a **language model** that you connect.
+   - **Two papers about optimizers,** such as Adam and AdamW: how the update rule changed, step by step, with the evidence for each match. This uses fixed rules and, for arXiv links, no language model, so it needs **no API key**.
 2. **Summarize a paper.** Paste an arXiv link, or upload a PDF or LaTeX file, and get the main result, contributions, method, results, limitations and key equations. Every sentence opens to the passage it came from. This needs a **language model** that you connect, see [Connect a model](#4-connect-a-model).
 
 > **Status:** a prototype being turned into a real product, not online yet. The equation comparison is tested on real papers. Summaries from a real model (Gemini 3.5 Flash-Lite) were checked by hand on four papers, but not every sentence, so check what matters to you. See [PROJECT.md](PROJECT.md) for known limits and the plan.
@@ -53,14 +55,22 @@ This video shows the first version. The page is new since then, and so is the eq
 
 ## Features
 
-### Compare equations
+### Compare any two papers
+
+- **Side by side:** what each paper says about its problem, contributions, method, results and limitations. Click a sentence to see its source
+- **As written:** the key equations of both papers, with the page and number for a PDF
+- **Symbols:** what each symbol means in each paper, and which ones both papers use. The same symbol can stand for different things, so both meanings are shown
+
+Each paper is summarized on its own, so the page does not judge which one is better. The summaries are the same as under **Summarize**, and are not made twice. A new pair counts as two new papers. Symbols are matched by how they are written: `x` and a bold `x` are not the same.
+
+### Compare the equations of optimizers step by step
 
 - **What changed:** new and missing terms and factors, in one notation for both papers
 - **Evidence:** click a step or a symbol to see the equation or sentence in each paper
 - **"Not sure" instead of a guess:** two symbols count as the same only when a sentence or an equation in both papers shows it
 - **Checked with numbers:** when both rules can be computed, they run on the same gradients. This finds, for example, that AdamW gives the same results as Adam when λ = 0 and η = 1
 
-**Limits:** it works only for papers about optimizers. 28 papers are known to be readable, and the page lists them under "Which papers work?". Many others are refused, with the reason.
+**Limits:** it works only for papers about optimizers. 28 papers are known to be readable, and the page lists them under "Which papers work?". For all others you get the two papers side by side, and the reason. Without a language model you get only the reason.
 
 **Score:** on the 21 pairs of 7 papers in the [answer key](evaluation/ANSWER_KEY.md), it finds 121 of 121 differences, with no wrong ones. These papers were used during development, so expect less on others. [PROJECT.md](PROJECT.md) has the results on papers it was not built on.
 
@@ -77,7 +87,7 @@ A PDF can have up to 100 pages, of which 20 can be scans.
 ### Equations from a PDF
 The text inside a PDF loses the layout of math, so SummarIQ sends images of the pages to the language model, which copies the equations into LaTeX. The model must accept images, as Gemini does. This is one more request for each PDF.
 
-**The copy can be wrong.** In one test a symbol was missing from a formula at a lower image resolution. So each equation says its page and number: check it against your PDF. Only the first 30 pages are read, and fewer of a scan.
+**The copy can be wrong.** In one test a symbol was missing from a formula at a lower image resolution. So each equation says its page and number: check it against the PDF. Only the first 30 pages are read, and fewer of a scan.
 
 The same is used when **Compare** gets a PDF. In a test on two pairs of arXiv PDFs, 10 of 17 steps were as from the LaTeX source, the other 7 were "not sure" or missing, and none said something else. A third pair was refused. This is a small test, so use an arXiv link or the LaTeX file when you have one.
 
@@ -91,7 +101,7 @@ This check is simple. A sentence without a warning can still be wrong, so read t
 
 | Endpoint | What it does |
 |---|---|
-| `POST /compare-arxiv` | how the update rule changed between two arXiv papers |
+| `POST /compare-arxiv` | how the update rule changed between two arXiv papers, or `"kind": "overview"` with a summary of each |
 | `POST /compare-files` | the same, when one or both papers are uploaded `.tex` or `.pdf` files |
 | `POST /summarize-arxiv` | summary from an arXiv link or ID |
 | `POST /summarize` | summary of a `.pdf` or `.tex` file |
@@ -168,7 +178,8 @@ Open http://localhost:7860. After a change in `deployment/.env`, stop it with Ct
 ### Try it
 1. Open **Compare** and click **Adam → AdamW**. The result is saved with the app, so it opens at once.
 2. Compare another pair, such as `1412.6980` and `1910.12249` (AdaMod). A new pair takes about half a minute.
-3. With a model connected, open **Summarize**, paste `1706.03762` and click a few sentences to check them against the paper.
+3. With a model connected, compare two papers about anything else, such as `1706.03762` and `2106.09685`.
+4. With a model connected, open **Summarize**, paste `1706.03762` and click a few sentences to check them against the paper.
 
 | Message | What to do |
 |---|---|

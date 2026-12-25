@@ -6,6 +6,8 @@ import { ComparisonView } from "./components/ComparisonView";
 import { Feedback } from "./components/Feedback";
 import { Header, type Page } from "./components/Header";
 import { Home } from "./components/Home";
+import { OverviewStudio, type OverviewTab } from "./components/OverviewStudio";
+import { OverviewView } from "./components/OverviewView";
 import { Reading } from "./components/Reading";
 import { type Outline, Sources } from "./components/Sources";
 import { EmptyStudio, Studio, type StudioTab } from "./components/Studio";
@@ -14,6 +16,7 @@ import { type Side, Workspace } from "./components/Workspace";
 import { ApiError, arxivId, compare, type Settings, type Summary, summarize } from "./lib/api";
 import { type Comparison, groups } from "./lib/compare";
 import { useActivePart, useMedia } from "./lib/hooks";
+import { isOverview, type Overview, outlineOf } from "./lib/overview";
 import { addRecent, loadRecent, type Recent, saveRecent } from "./lib/recent";
 import { allClaims, type Chosen, parts } from "./lib/summary";
 
@@ -25,9 +28,14 @@ type State =
   | { view: "start"; page: Page; error: string | null; task: Task | null }
   | { view: "reading"; page: Page; task: Task }
   | { view: "summary"; page: "summarize"; key: string; data: Summary }
-  | { view: "comparison"; page: "compare"; key: string; data: Comparison };
+  | { view: "comparison"; page: "compare"; key: string; data: Comparison }
+  | { view: "overview"; page: "compare"; key: string; data: Overview };
 
 const start = (page: Page): State => ({ view: "start", page, error: null, task: null });
+
+const comparison = (key: string, data: Comparison | Overview): State => isOverview(data)
+  ? { view: "overview", page: "compare", key, data }
+  : { view: "comparison", page: "compare", key, data };
 
 /** What the address asks for: /, /?paper=ID, /?compare or /?compare=ID,ID */
 function fromAddress(summarizer: boolean): Task | Page {
@@ -66,7 +74,7 @@ function readingText(task: Task) {
   if (task.page === "compare") {
     return {
       title: `Comparing ${nameOf(task.first)} and ${nameOf(task.second)}`,
-      usual: "A new pair takes about half a minute, and a long PDF can take longer. One that was compared before opens at once.",
+      usual: "A new pair can take a minute, and a long PDF longer. One that was compared before opens at once.",
     };
   }
   const { source } = task;
@@ -89,13 +97,18 @@ export function App({ settings }: { settings: Settings }) {
   /** Summaries of uploaded files, which only this tab has. */
   const [files, setFiles] = useState<Record<string, Summary>>({});
   /** The same for comparisons with an uploaded file. */
-  const [compared, setCompared] = useState<Record<string, Comparison>>({});
+  const [compared, setCompared] = useState<Record<string, Comparison | Overview>>({});
   const [sheet, setSheet] = useState<Side | null>(null);
   const [chosen, setChosen] = useState<Chosen | null>(null);
   const [equation, setEquation] = useState(0);
   const [tab, setTab] = useState<StudioTab>("source");
   const [step, setStep] = useState(0);
   const [compareTab, setCompareTab] = useState<CompareTab>("written");
+
+  // For two papers side by side: which of them the source and the open equation belong to.
+  const [chosenSide, setChosenSide] = useState(0);
+  const [equationSide, setEquationSide] = useState(0);
+  const [overviewTab, setOverviewTab] = useState<OverviewTab>("source");
 
   const show = useCallback((next: State) => {
     setState(next);
@@ -105,6 +118,14 @@ export function App({ settings }: { settings: Settings }) {
       setChosen((traced && allClaims(next.data)[0]) || null);
       setEquation(0);
       setTab("source");
+    }
+    if (next.view === "overview") {
+      const side = next.data.summaries.findIndex((data) => Object.keys(data.passages ?? {}).length > 0);
+      setChosen((side >= 0 && allClaims(next.data.summaries[side]!)[0]) || null);
+      setChosenSide(Math.max(side, 0));
+      setEquation(0);
+      setEquationSide(0);
+      setOverviewTab("source");
     }
     if (next.view === "comparison") {
       setStep(groups(next.data)[0]?.steps[0]?.number ?? 0);
@@ -129,7 +150,7 @@ export function App({ settings }: { settings: Settings }) {
       if (task.page === "compare") {
         const data = await compare(task.first, task.second, signal);
         if (signal.aborted) return;
-        show({ view: "comparison", page: "compare", key, data });
+        show(comparison(key, data));
         if (key.startsWith("file:")) {
           setCompared((all) => ({ ...all, [key]: data }));
         } else {
@@ -170,9 +191,9 @@ export function App({ settings }: { settings: Settings }) {
   }, [run, show, stop, summarizer]);
 
   useEffect(() => {
-    let title = state.page === "compare" ? "Compare equations" : null;
+    let title = state.page === "compare" ? "Compare papers" : null;
     if (state.view === "summary") title = state.data.title;
-    if (state.view === "comparison") title = state.data.papers.map((paper) => paper.title).join(" and ");
+    if (state.view === "comparison" || state.view === "overview") title = state.data.papers.map((paper) => paper.title).join(" and ");
     document.title = title ? `${title.replace(/\$/g, "")} · SummarIQ` : "SummarIQ";
   }, [state]);
 
@@ -197,7 +218,7 @@ export function App({ settings }: { settings: Settings }) {
     if (compared[id]) {
       stop();
       if (location.pathname + location.search !== "/?compare") history.pushState(null, "", "/?compare");
-      return show({ view: "comparison", page: "compare", key: id, data: compared[id] });
+      return show(comparison(id, compared[id]));
     }
     const [first, second] = id.split(",");
     submit(second ? { page: "compare", first: first!, second } : { page: "summarize", source: first! });
@@ -212,6 +233,25 @@ export function App({ settings }: { settings: Settings }) {
     toStudio();
     // From the studio, a statement can be far away from what is visible.
     document.getElementById(`statement-${next.id}`)?.scrollIntoView({ block: "nearest", behavior: calm("smooth") });
+  }
+
+  function chooseOf(side: number, next: Chosen) {
+    setChosen(next);
+    setChosenSide(side);
+    setOverviewTab("source");
+    toStudio();
+    document.getElementById(`statement-${side}-${next.id}`)?.scrollIntoView({ block: "nearest", behavior: calm("smooth") });
+  }
+
+  /** The whole summary of one of two papers. It is already here, so nothing is asked again. */
+  function openSummary({ papers, summaries }: Overview, side: number) {
+    const { url, file } = papers[side]!;
+    const id = arxivId(url ?? "");
+    if (id) return submit({ page: "summarize", source: id });
+    const key = `file:${file}`;
+    setFiles((all) => ({ ...all, [key]: summaries[side]! }));
+    history.pushState(null, "", "/");
+    show({ view: "summary", page: "summarize", key, data: summaries[side]! });
   }
 
   function jump(id: string) {
@@ -266,13 +306,42 @@ export function App({ settings }: { settings: Settings }) {
       />
     );
     studio = <CompareStudio key={state.key} data={state.data} step={step} tab={compareTab} onTab={setCompareTab} />;
+  } else if (state.view === "overview") {
+    const { data } = state;
+    const openEquation = (side: number, index: number) => {
+      setEquationSide(side);
+      setEquation(index);
+      setOverviewTab("written");
+    };
+    outline = outlineOf(data);
+    center = (
+      <OverviewView
+        key={state.key}
+        data={data}
+        chosen={(wide || sheet) && overviewTab === "source" && chosen ? { side: chosenSide, id: chosen.id } : null}
+        onChoose={chooseOf}
+        onEquation={(side, index) => {
+          openEquation(side, index);
+          toStudio();
+        }}
+        onOpen={(side) => openSummary(data, side)}
+      />
+    );
+    studio = (
+      <OverviewStudio
+        key={state.key} data={data} tab={overviewTab} onTab={setOverviewTab}
+        chosen={chosen && { side: chosenSide, item: chosen }}
+        equation={{ side: equationSide, index: equation }}
+        onChoose={chooseOf} onEquation={openEquation}
+      />
+    );
   } else if (state.page === "compare") {
     const { task, error } = state;
     center = (
       <CompareHome
         key={`compare ${error}`}
         onSubmit={(first, second) => submit({ page: "compare", first, second })}
-        onSummarize={summarizer ? () => open("summarize") : null}
+        summarizer={summarizer}
         error={error}
         initial={task?.page === "compare" ? [task.first, task.second] : ["", ""]}
         maxUploadMb={settings.max_upload_mb}

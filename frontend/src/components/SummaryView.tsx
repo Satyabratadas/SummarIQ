@@ -2,7 +2,7 @@ import { ArrowUpRight, Sigma, TriangleAlert } from "lucide-react";
 import { motion } from "motion/react";
 import { type ReactNode, useState } from "react";
 import { type Claim, type Claims, type Summary, toClaims } from "../lib/api";
-import { allClaims, type Chosen, noEquations, parts, placeNote } from "../lib/summary";
+import { allClaims, type Chosen, noEquations, parts, placeNote, readNotes } from "../lib/summary";
 import { CopyLink } from "./CopyLink";
 import { Reveal } from "./Reveal";
 import { Formula, RichText } from "./RichText";
@@ -63,10 +63,7 @@ export function SummaryView({ data, chosen, onChoose, onEquation, onCheck }: Pro
               <CopyLink />
             </div>
           )}
-          {data.truncated && <Note>This paper is long, so the ends of some sections were not read.</Note>}
-          {data.ocr_pages && data.ocr_pages.length > 0 && (
-            <Note>Read from a scan, so it may contain errors: page {data.ocr_pages.join(", ")}.</Note>
-          )}
+          {readNotes(data).map((note) => <Note key={note}>{note}</Note>)}
         </header>
       </Reveal>
 
@@ -178,13 +175,15 @@ function Authors({ names }: { names: string[] }) {
 interface ListProps {
   claims: Claim[];
   name: string;
+  /** Tells the statements of two papers on one page apart. */
+  prefix?: string;
   large: boolean;
   traced: boolean;
   chosen: string | undefined;
   onChoose: (chosen: Chosen) => void;
 }
 
-function ClaimList({ claims, name, large, traced, chosen, onChoose }: ListProps) {
+export function ClaimList({ claims, name, prefix = "", large, traced, chosen, onChoose }: ListProps) {
   const size = large ? "text-xl leading-relaxed" : "leading-relaxed";
   if (!traced) {
     return claims.map((claim, i) => (
@@ -200,7 +199,7 @@ function ClaimList({ claims, name, large, traced, chosen, onChoose }: ListProps)
           <li key={id}>
             <button
               type="button"
-              id={`statement-${id}`}
+              id={`statement-${prefix}${id}`}
               aria-pressed={active}
               onClick={() => onChoose({ id, claim })}
               className={`relative w-full scroll-my-24 rounded-xl px-3 py-2 text-left text-pretty transition-colors ${size} ${
