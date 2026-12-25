@@ -23,7 +23,7 @@ export function CompareHome({ onSubmit, onSummarize, error, initial }: Props) {
     e.preventDefault();
     const [first, second] = papers.map((paper) => arxivId(paper));
     if (!first || !second) {
-      return setProblem("Paste an arXiv link in both boxes, such as arxiv.org/abs/1412.6980.");
+      return setProblem("Paste an arXiv link or ID in both boxes, such as arxiv.org/abs/1412.6980 or 1412.6980.");
     }
     onSubmit(first, second);
   }
@@ -55,7 +55,7 @@ export function CompareHome({ onSubmit, onSummarize, error, initial }: Props) {
                     setPapers(next);
                     setProblem(null);
                   }}
-                  placeholder="arXiv link"
+                  placeholder="arXiv link or ID"
                   maxLength={300}
                   autoComplete="off"
                   spellCheck={false}

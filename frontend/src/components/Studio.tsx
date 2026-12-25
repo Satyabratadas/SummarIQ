@@ -113,7 +113,7 @@ function Equations({ data, open, onOpen, onChoose }: {
     return (
       <Hint>
         {data.source_type === "pdf"
-          ? "Equations are available for arXiv links and LaTeX files, not for PDFs."
+          ? "Equations are available for arXiv papers and LaTeX files, not for PDFs."
           : "No key equations were found in this paper."}
       </Hint>
     );

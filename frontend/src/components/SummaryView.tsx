@@ -105,7 +105,7 @@ export function SummaryView({ data, chosen, onChoose, onEquation, onCheck }: Pro
         </Part>
       )}
       {!equations.length && data.source_type === "pdf" && (
-        <Note>Equations are available for arXiv links and LaTeX files, not for PDFs.</Note>
+        <Note>Equations are available for arXiv papers and LaTeX files, not for PDFs.</Note>
       )}
 
       {data.sections && data.sections.length > 0 && (
