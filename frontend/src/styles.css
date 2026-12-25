@@ -3,40 +3,52 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --page: #f3f5fa;
-  --sheet: #ffffff;
-  --ink: #101830;
-  --soft: #56607a;
-  --line: #dbe0ec;
-  --accent: #2b47d9;
-  --on-accent: #ffffff;
+  --background: #eeedf6;
+  --card: #ffffff;
+  --foreground: #1a1830;
+  --muted: #f5f4fa;
+  --muted-foreground: #5f5b78;
+  --border: #dedbea;
+  --primary: #6246d6;
+  --primary-foreground: #ffffff;
+  --accent: #f0edfc;
+  --accent-foreground: #3f2ba0;
   --marker: #ffe04d;
-  --on-marker: #101830;
+  --on-marker: #1a1830;
   --warn: #8f4a00;
   color-scheme: light;
 }
 
 .dark {
-  --page: #0d1220;
-  --sheet: #151c2e;
-  --ink: #e8ecf7;
-  --soft: #9aa5c0;
-  --line: #28324c;
-  --accent: #9badff;
-  --on-accent: #0d1220;
+  --background: #0e0d16;
+  --card: #171524;
+  --foreground: #ebe9f7;
+  --muted: #1f1c30;
+  --muted-foreground: #a29dbd;
+  --border: #2b273f;
+  --primary: #a996ff;
+  --primary-foreground: #14112a;
+  --accent: #251f40;
+  --accent-foreground: #d8cfff;
   --marker: #f5d63d;
+  --on-marker: #1a1830;
   --warn: #f3b764;
   color-scheme: dark;
 }
 
+/* The names of shadcn/ui, plus marker and warn. */
 @theme inline {
-  --color-page: var(--page);
-  --color-sheet: var(--sheet);
-  --color-ink: var(--ink);
-  --color-soft: var(--soft);
-  --color-line: var(--line);
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
   --color-accent: var(--accent);
-  --color-on-accent: var(--on-accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-ring: var(--primary);
   --color-marker: var(--marker);
   --color-on-marker: var(--on-marker);
   --color-warn: var(--warn);
@@ -46,8 +58,8 @@
 
 @layer base {
   body {
-    background: var(--page);
-    color: var(--ink);
+    background: var(--background);
+    color: var(--foreground);
     font-family: "Schibsted Grotesk Variable", system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
@@ -55,7 +67,7 @@
     cursor: pointer;
   }
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--primary);
     outline-offset: 2px;
   }
 }
@@ -69,7 +81,7 @@
 @keyframes draw {
   from {
     background-size: 0% 82%;
-    color: var(--ink);
+    color: var(--foreground);
   }
 }
 
@@ -92,7 +104,48 @@
   }
 }
 
+/* Only while a button opens or closes a panel, so that dragging stays direct. */
+.panels-moving [data-panel] {
+  transition: flex-grow 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+[data-slot="sheet-overlay"] {
+  animation: fade 200ms;
+}
+[data-slot="sheet-content"] {
+  animation: slide 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+[data-slot="sheet-content"][data-side="left"] {
+  --from: -100% 0;
+}
+[data-slot="sheet-content"][data-side="bottom"] {
+  --from: 0 100%;
+}
+@keyframes slide {
+  from {
+    translate: var(--from);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .panels-moving [data-panel] {
+    transition: none;
+  }
+  [data-slot^="sheet-"] {
+    animation: none;
+  }
   .marker {
     animation: none;
   }

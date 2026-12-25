@@ -1,5 +1,7 @@
 import { Moon, Sun } from "lucide-react";
-import { type MouseEvent, useState } from "react";
+import { motion } from "motion/react";
+import { type MouseEvent, type ReactNode, useState } from "react";
+import { Button } from "./ui/button";
 
 export type Page = "summarize" | "compare";
 
@@ -7,9 +9,11 @@ interface Props {
   page: Page;
   onOpen: (page: Page) => void;
   summarizer: boolean;
+  /** On wide screens. On others it is in the bar at the bottom. */
+  feedback: ReactNode;
 }
 
-export function Header({ page, onOpen, summarizer }: Props) {
+export function Header({ page, onOpen, summarizer, feedback }: Props) {
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
 
   function toggle() {
@@ -28,30 +32,41 @@ export function Header({ page, onOpen, summarizer }: Props) {
   });
 
   return (
-    <header className="mx-auto flex w-full max-w-6xl items-center gap-4 px-5 py-4 sm:gap-10 sm:px-8">
+    <header className="flex h-16 shrink-0 items-center gap-3 px-4 sm:gap-8 sm:px-6">
       <a {...link(summarizer ? "summarize" : "compare")} className="font-paper text-xl font-semibold">
         Summar<span className="bg-marker px-0.5 text-on-marker">IQ</span>
       </a>
-      <nav aria-label="Main" className="flex gap-1 text-[0.9375rem] sm:gap-3">
-        {(summarizer ? (["summarize", "compare"] as const) : []).map((to) => (
-          <a
-            key={to}
-            {...link(to)}
-            aria-current={page === to ? "page" : undefined}
-            className="flex h-11 items-center border-b-2 border-transparent px-1.5 text-soft transition-colors hover:text-ink aria-[current=page]:border-marker aria-[current=page]:text-ink"
-          >
-            {to === "summarize" ? "Summarize" : "Compare"}
-          </a>
-        ))}
-      </nav>
-      <button
-        type="button"
-        onClick={toggle}
-        aria-label={dark ? "Use light colors" : "Use dark colors"}
-        className="-mr-3 ml-auto grid size-11 place-items-center rounded-full text-soft transition-colors hover:bg-line/60 hover:text-ink"
-      >
-        {dark ? <Sun size={18} /> : <Moon size={18} />}
-      </button>
+      {summarizer && (
+        <nav aria-label="Main" className="flex rounded-xl bg-border/60 p-1 text-sm font-medium">
+          {(["summarize", "compare"] as const).map((to) => (
+            <a
+              key={to}
+              {...link(to)}
+              aria-current={page === to ? "page" : undefined}
+              className="relative flex h-9 items-center rounded-lg px-3 text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-foreground sm:px-4"
+            >
+              {page === to && (
+                <motion.span layoutId="page" className="absolute inset-0 rounded-lg bg-card shadow-sm dark:bg-accent" />
+              )}
+              <span className="relative">{to === "summarize" ? "Summarize" : "Compare"}</span>
+            </a>
+          ))}
+        </nav>
+      )}
+      <div className="ml-auto flex items-center gap-2">
+        {feedback}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={toggle}
+          aria-label={dark ? "Use light colors" : "Use dark colors"}
+          className="rounded-full"
+        >
+          <motion.span key={String(dark)} initial={{ rotate: -60, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }}>
+            {dark ? <Sun size={18} /> : <Moon size={18} />}
+          </motion.span>
+        </Button>
+      </div>
     </header>
   );
 }

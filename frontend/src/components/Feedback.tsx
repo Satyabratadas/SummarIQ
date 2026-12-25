@@ -1,49 +1,35 @@
-import { X } from "lucide-react";
+import { MessageSquare, X } from "lucide-react";
 import { type FormEvent, useRef, useState } from "react";
 import { ApiError, sendFeedback } from "../lib/api";
+import { Button } from "./ui/button";
 
 const RATINGS = ["Not useful", "Slightly useful", "Useful", "Very useful", "Excellent"];
-const FIELD = "mt-1.5 w-full rounded-xl border border-line bg-page px-3 py-2.5 outline-none focus:border-accent focus:ring-2 focus:ring-accent/40";
+const FIELD = "mt-1.5 w-full rounded-xl border border-border bg-muted px-3 py-2.5 outline-none focus:border-primary focus:ring-2 focus:ring-primary/40";
 
-export function Footer({ feedbackUrl }: { feedbackUrl: string }) {
+/** A link to the form, or to `url` on hosts that lose their files. */
+export function Feedback({ url, className }: { url: string; className?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  if (url) {
+    return (
+      <Button variant="ghost" className={className} asChild>
+        <a href={url} target="_blank" rel="noreferrer"><MessageSquare /> Feedback</a>
+      </Button>
+    );
+  }
   return (
-    <footer className="mx-auto mt-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 px-5 py-4 text-sm text-soft sm:px-8">
-      {feedbackUrl ? (
-        <a
-          href={feedbackUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="flex h-11 items-center underline underline-offset-2 hover:text-ink"
-        >
-          Report a mistake or suggest a paper
-        </a>
-      ) : (
-        <button
-          type="button"
-          onClick={() => dialog.current?.showModal()}
-          className="h-11 underline underline-offset-2 hover:text-ink"
-        >
-          Send feedback
-        </button>
-      )}
-      <a
-        href="https://github.com/Satyabratadas/SummarIQ"
-        target="_blank"
-        rel="noreferrer"
-        className="flex h-11 items-center underline underline-offset-2 hover:text-ink"
-      >
-        Code on GitHub
-      </a>
+    <>
+      <Button variant="ghost" className={className} onClick={() => dialog.current?.showModal()}>
+        <MessageSquare /> Feedback
+      </Button>
       <dialog
         ref={dialog}
         aria-labelledby="feedback-title"
         onClick={(e) => e.target === e.currentTarget && dialog.current?.close()}
-        className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl bg-sheet p-0 text-base text-ink backdrop:bg-black/40"
+        className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl bg-card p-0 text-base text-foreground backdrop:bg-black/50"
       >
         <FeedbackForm onClose={() => dialog.current?.close()} />
       </dialog>
-    </footer>
+    </>
   );
 }
 
@@ -80,14 +66,14 @@ function FeedbackForm({ onClose }: { onClose: () => void }) {
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="-mt-2 -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-soft hover:bg-page"
+          className="-mt-2 -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted"
         >
           <X size={20} />
         </button>
       </div>
       {state === "sent" ? (
         <div role="status">
-          <p className="mt-2 text-soft">Your feedback was saved.</p>
+          <p className="mt-2 text-muted-foreground">Your feedback was saved.</p>
           <button
             type="button"
             onClick={() => setState("open")}
@@ -104,7 +90,7 @@ function FeedbackForm({ onClose }: { onClose: () => void }) {
               {RATINGS.map((label, i) => (
                 <label
                   key={label}
-                  className="grid h-12 cursor-pointer place-items-center rounded-xl border border-line text-lg font-semibold transition-colors hover:border-soft has-checked:border-marker has-checked:bg-marker has-checked:text-on-marker has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+                  className="grid h-12 cursor-pointer place-items-center rounded-xl border border-border text-lg font-semibold transition-colors hover:border-muted-foreground has-checked:border-marker has-checked:bg-marker has-checked:text-on-marker has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
                 >
                   <input
                     type="radio"
@@ -121,7 +107,7 @@ function FeedbackForm({ onClose }: { onClose: () => void }) {
                 </label>
               ))}
             </div>
-            <p className="mt-2 flex justify-between text-sm text-soft" aria-hidden>
+            <p className="mt-2 flex justify-between text-sm text-muted-foreground" aria-hidden>
               {rating ? <span>{RATINGS[rating - 1]}</span> : <><span>Not useful</span><span>Excellent</span></>}
             </p>
           </fieldset>
@@ -134,7 +120,7 @@ function FeedbackForm({ onClose }: { onClose: () => void }) {
             />
           </label>
           <label className="block text-sm font-medium">
-            Your name <span className="font-normal text-soft">(optional)</span>
+            Your name <span className="font-normal text-muted-foreground">(optional)</span>
             <input
               maxLength={100} value={name} autoComplete="name"
               onChange={(e) => setName(e.target.value)}
@@ -145,7 +131,7 @@ function FeedbackForm({ onClose }: { onClose: () => void }) {
           <button
             type="submit"
             disabled={state === "sending"}
-            className="h-11 w-full rounded-xl bg-accent font-semibold text-on-accent disabled:opacity-60"
+            className="h-11 w-full rounded-xl bg-primary font-semibold text-primary-foreground disabled:opacity-60"
           >
             {state === "sending" ? "Sending…" : "Send feedback"}
           </button>

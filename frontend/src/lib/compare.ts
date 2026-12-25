@@ -115,3 +115,22 @@ export function notation(name: { symbol: string; shown: string }) {
 export function place(side: { section: string | null; page: number | null }) {
   return [side.section, side.page && `page ${side.page}`].filter(Boolean).join(", ");
 }
+
+export const NAMES = ["First paper", "Second paper"] as const;
+
+const GROUPS = [
+  ["changed", "What changed"],
+  ["added", "New in the second paper"],
+  ["removed", "Only in the first paper"],
+  ["not sure", "Not sure"],
+  ["same", "The same in both"],
+] as const;
+
+/** The steps by what happened to them. `number` is the place in `data.steps`. */
+export function groups(data: Comparison) {
+  return GROUPS.map(([status, title]) => ({
+    id: `steps-${status.replace(" ", "-")}`,
+    title,
+    steps: data.steps.map((step, number) => ({ step, number })).filter(({ step }) => step.status === status),
+  })).filter(({ steps }) => steps.length > 0);
+}

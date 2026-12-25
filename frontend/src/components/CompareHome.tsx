@@ -28,22 +28,22 @@ export function CompareHome({ onSubmit, onSummarize, error, initial }: Props) {
   }
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-5 pt-8 pb-16 sm:px-8 lg:pt-14">
-      <h1 className="max-w-3xl font-paper text-[clamp(2.4rem,6vw,4rem)] leading-[1.05] font-semibold tracking-tight text-balance">
+    <div className="mx-auto w-full max-w-3xl px-5 pt-8 pb-12 @xl:px-10 @xl:pt-14">
+      <h1 className="max-w-3xl font-paper text-4xl @xl:text-5xl leading-[1.05] font-semibold tracking-tight text-balance">
         See what changed in the math.
       </h1>
-      <p className="mt-5 max-w-xl text-lg text-pretty text-soft">
+      <p className="mt-5 max-w-xl text-lg text-pretty text-muted-foreground">
         Compare two papers about optimizers, such as Adam and AdamW. SummarIQ lines up their
         equations step by step and shows the proof for each match.
       </p>
 
       <form
         onSubmit={submit}
-        className="mt-8 grid items-end gap-3 rounded-2xl border border-line bg-sheet p-4 shadow-[0_12px_32px_-20px_rgb(16_24_48/0.45)] md:grid-cols-[1fr_auto_1fr_auto]"
+        className="mt-8 grid items-end gap-3 rounded-2xl border border-border bg-card p-4 shadow-[0_16px_40px_-28px_var(--primary)] @2xl:grid-cols-[1fr_auto_1fr_auto]"
       >
         {(["First paper", "Second paper"] as const).map((label, i) => (
           <div key={label} className="contents">
-            {i === 1 && <ArrowRight aria-hidden className="mb-3.5 hidden text-soft md:block" size={20} />}
+            {i === 1 && <ArrowRight aria-hidden className="mb-3.5 hidden text-muted-foreground @2xl:block" size={20} />}
             <div className="min-w-0">
               <label htmlFor={`${id}-${i}`} className="text-sm font-medium">{label}</label>
               <input
@@ -61,14 +61,14 @@ export function CompareHome({ onSubmit, onSummarize, error, initial }: Props) {
                 spellCheck={false}
                 aria-invalid={Boolean(problem)}
                 aria-describedby={`${id}-problem`}
-                className="mt-1.5 h-12 w-full rounded-xl border border-line bg-page px-3 text-lg outline-none placeholder:text-soft focus:border-accent focus:ring-2 focus:ring-accent/40"
+                className="mt-1.5 h-12 w-full rounded-xl border border-border bg-muted px-3 text-lg outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/40"
               />
             </div>
           </div>
         ))}
         <button
           type="submit"
-          className="h-12 rounded-xl bg-accent px-6 font-semibold text-on-accent transition-transform active:scale-[0.98]"
+          className="h-12 rounded-xl bg-primary px-6 font-semibold text-primary-foreground transition-transform active:scale-[0.98]"
         >
           Compare
         </button>
@@ -82,7 +82,7 @@ export function CompareHome({ onSubmit, onSummarize, error, initial }: Props) {
           <button
             type="button"
             onClick={onSummarize}
-            className="mt-3 h-11 rounded-xl border border-line bg-sheet px-4 text-sm font-medium hover:border-soft"
+            className="mt-3 h-11 rounded-xl border border-border bg-card px-4 text-sm font-medium hover:border-muted-foreground"
           >
             Summarize a paper instead
           </button>
@@ -90,37 +90,37 @@ export function CompareHome({ onSubmit, onSummarize, error, initial }: Props) {
       </div>
 
       <div className="mt-6 flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-soft">Try</span>
+        <span className="text-muted-foreground">Try</span>
         {PAIRS.map(([first, second]) => (
           <button
             key={first + second}
             type="button"
             onClick={() => onSubmit(CHECKED[first]!, CHECKED[second]!)}
-            className="flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-sheet px-3.5 transition-colors hover:border-accent hover:text-accent"
+            className="flex min-h-10 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 transition-colors hover:border-primary hover:text-primary"
           >
             {first} <ArrowRight size={13} aria-label="to" /> {second}
           </button>
         ))}
       </div>
 
-      <details className="group mt-10 max-w-3xl border-t border-line pt-2">
+      <details className="group mt-10 max-w-3xl border-t border-border pt-2">
         <summary className="flex h-11 cursor-pointer items-center font-semibold">Which papers work?</summary>
-        <div className="space-y-4 pb-4 leading-relaxed text-soft">
+        <div className="space-y-4 pb-4 leading-relaxed text-muted-foreground">
           <p>
-            <strong className="text-ink">Checked against an answer key:</strong>{" "}
+            <strong className="text-foreground">Checked against an answer key:</strong>{" "}
             <PaperLinks papers={CHECKED} />.
           </p>
           <p>
-            <strong className="text-ink">Can be read, but checked less closely:</strong>{" "}
+            <strong className="text-foreground">Can be read, but checked less closely:</strong>{" "}
             <PaperLinks papers={READABLE} />.
           </p>
           <p>
-            <strong className="text-ink">Other papers:</strong>{" "}
+            <strong className="text-foreground">Other papers:</strong>{" "}
             <RichText text={String.raw`many cannot be read yet, and then you get the reason instead of a guess. It works best when a paper has one algorithm of its own, written as equations that start with the gradient, such as $g_t = \nabla f(\theta_{t-1})$, and end with the update of the parameters.`} />
           </p>
         </div>
       </details>
-    </main>
+    </div>
   );
 }
 
@@ -132,7 +132,7 @@ function PaperLinks({ papers }: { papers: Record<string, string> }) {
         href={`https://arxiv.org/abs/${paper}`}
         target="_blank"
         rel="noreferrer"
-        className="underline underline-offset-2 hover:text-ink"
+        className="underline underline-offset-2 hover:text-foreground"
       >
         {name}
       </a>

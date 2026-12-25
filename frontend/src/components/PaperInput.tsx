@@ -56,20 +56,20 @@ export function PaperInput({ onSubmit, error, initial }: Props) {
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={drop}
-        className={`rounded-2xl border bg-sheet p-2 shadow-[0_12px_32px_-20px_rgb(16_24_48/0.45)] transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/40 ${
-          dragging ? "border-accent" : "border-line"
+        className={`rounded-2xl border bg-card p-2 shadow-[0_16px_40px_-28px_var(--primary)] transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/40 ${
+          dragging ? "border-primary" : "border-border"
         }`}
       >
         <label htmlFor={id} className="sr-only">arXiv link or ID</label>
         {file ? (
           <div className="flex h-12 items-center gap-2 px-3">
-            <FileText size={18} className="shrink-0 text-accent" />
+            <FileText size={18} className="shrink-0 text-primary" />
             <span className="min-w-0 flex-1 truncate">{file.name}</span>
             <button
               type="button"
               aria-label="Remove the file"
               onClick={() => setFile(null)}
-              className="grid size-10 place-items-center rounded-full text-soft hover:bg-page hover:text-ink"
+              className="grid size-10 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <X size={18} />
             </button>
@@ -88,7 +88,7 @@ export function PaperInput({ onSubmit, error, initial }: Props) {
             spellCheck={false}
             aria-invalid={Boolean(problem)}
             aria-describedby={problem ? `${id}-problem` : undefined}
-            className="h-12 w-full bg-transparent px-3 text-lg outline-none placeholder:text-soft"
+            className="h-12 w-full bg-transparent px-3 text-lg outline-none placeholder:text-muted-foreground"
           />
         )}
         <div className="flex items-center justify-between gap-2">
@@ -105,13 +105,13 @@ export function PaperInput({ onSubmit, error, initial }: Props) {
           <button
             type="button"
             onClick={() => picker.current?.click()}
-            className="flex h-11 items-center gap-2 rounded-xl px-3 text-sm text-soft transition-colors hover:bg-page hover:text-ink"
+            className="flex h-11 items-center gap-2 rounded-xl px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <Paperclip size={16} /> <span>Upload <span className="max-[430px]:hidden">PDF or .tex</span><span className="min-[431px]:hidden">a file</span></span>
           </button>
           <button
             type="submit"
-            className="flex h-11 items-center gap-2 rounded-xl bg-accent px-5 font-semibold text-on-accent transition-transform active:scale-[0.98]"
+            className="flex h-11 items-center gap-2 rounded-xl bg-primary px-5 font-semibold text-primary-foreground transition-transform active:scale-[0.98]"
           >
             Summarize <ArrowRight size={16} />
           </button>
@@ -123,20 +123,20 @@ export function PaperInput({ onSubmit, error, initial }: Props) {
       </p>
 
       <div className="mt-5 flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-soft">Try</span>
+        <span className="text-muted-foreground">Try</span>
         {EXAMPLES.map(([name, paper]) => (
           <button
             key={paper}
             type="button"
             onClick={() => onSubmit(paper)}
-            className="min-h-10 rounded-full border border-line bg-sheet px-3.5 transition-colors hover:border-accent hover:text-accent"
+            className="min-h-10 rounded-full border border-border bg-card px-3.5 transition-colors hover:border-primary hover:text-primary"
           >
             {name}
           </button>
         ))}
       </div>
 
-      <p className="mt-5 max-w-md text-sm text-pretty text-soft">
+      <p className="mt-5 max-w-md text-sm text-pretty text-muted-foreground">
         The text goes to an external AI service. Do not upload unpublished or confidential work.
       </p>
     </div>
