@@ -7,7 +7,7 @@ from datetime import date
 from functools import lru_cache
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI, File, HTTPException, Request, Response, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
 from pydantic import BaseModel, Field
@@ -138,7 +138,7 @@ def metrics():
 get_summarizer = lru_cache(maxsize=1)(create_summarizer)
 
 # Part of the cache key: raise it when a change should refresh old summaries.
-PIPELINE_VERSION = "15"
+PIPELINE_VERSION = "19"
 
 
 @app.post("/feedback")
@@ -177,6 +177,15 @@ def feedback_endpoint(fb: FeedbackModel, http: Request):
 @app.post("/summarize")
 def summarize(http: Request, file: UploadFile = File(...)):
     """Summarize an uploaded .tex or .pdf paper."""
+    data, suffix, name = _read_upload(file)
+    return _summarize_cached(
+        hashlib.sha256(data).hexdigest() + suffix,
+        lambda: parsing.read_file(data, suffix, name), _visitor(http),
+    )
+
+
+def _read_upload(file):
+    """Return (data, suffix, name) of an uploaded paper."""
     name = os.path.basename(file.filename or "")
     suffix = os.path.splitext(name)[1].lower()
     if suffix not in (".tex", ".pdf"):
@@ -186,11 +195,7 @@ def summarize(http: Request, file: UploadFile = File(...)):
     data = file.file.read(limit + 1)
     if len(data) > limit:
         raise HTTPException(413, f"The file is larger than {config.MAX_UPLOAD_MB} MB.")
-
-    return _summarize_cached(
-        hashlib.sha256(data).hexdigest() + suffix,
-        lambda: parsing.read_file(data, suffix, name), _visitor(http),
-    )
+    return data, suffix, name
 
 
 # Old name, kept so existing clients keep working.
@@ -260,13 +265,95 @@ def compare_arxiv(request: CompareRequest, http: Request):
 
 def _compare(metas):
     papers = [parsing.read_arxiv(meta) for meta in metas]
+    return _compared(papers, [{"title": m.title, "url": m.url} for m in metas])
+
+
+def _compared(papers, about):
+    papers = [{k: v for k, v in paper.items() if k != "page_images"} for paper in papers]
     # In a child process, because a paper can be built to take very long.
     result = parsing.run(compare_papers, *papers, timeout=COMPARE_TIMEOUT)
     result["papers"] = [
-        {"title": m.title, "url": m.url, "source_type": p["source_type"]}
-        for m, p in zip(metas, papers, strict=True)
+        {**a, "source_type": p["source_type"]} for a, p in zip(about, papers, strict=True)
     ]
     return result
+
+
+@app.post("/compare-files")
+def compare_files(
+    http: Request,
+    first: str = Form("", max_length=300), second: str = Form("", max_length=300),
+    first_file: UploadFile | None = File(None), second_file: UploadFile | None = File(None),
+):
+    """Compare two papers, of which one or both are uploaded .tex or .pdf files.
+
+    Each side is a file or an arXiv link. A language model copies the equations of a PDF
+    from images of its pages. The comparison itself uses no model.
+    """
+    try:
+        sides = []  # (name in the cache, how to read it, what the reader is told)
+        for link, file in ((first, first_file), (second, second_file)):
+            if file:
+                data, suffix, name = _read_upload(file)
+                sides.append((
+                    hashlib.sha256(data).hexdigest() + suffix,
+                    lambda d=data, s=suffix, n=name: parsing.read_file(d, s, n),
+                    {"url": None, "file": name, "by_model": suffix == ".pdf"},
+                ))
+            else:
+                meta = _metadata(arxiv_client.parse_id(link), date.today())
+                sides.append((
+                    "arxiv:" + meta.id,
+                    lambda m=meta: parsing.read_arxiv(m),
+                    {"url": meta.url, "title": meta.title, "by_model": False},
+                ))
+        if sides[0][0] == sides[1][0]:
+            raise HTTPException(422, "Please choose two different papers.")
+
+        pdfs = sum(about["by_model"] for _, _, about in sides)
+        model = get_summarizer() if pdfs else None
+        if pdfs and not hasattr(model, "add_page_equations"):
+            raise HTTPException(503, (
+                "Comparing a PDF needs a language model that can read images. "
+                "Upload the LaTeX file, or use an arXiv link."
+            ))
+        key = "|".join(("compare-files", COMPARE_VERSION, model.name if model else "",
+                        *(side[0] for side in sides)))
+        if cached := storage.get_summary(key):
+            return cached
+
+        with _count_visit(_visitor(http)):
+            papers = [read() for _, read, _ in sides]
+            # A PDF costs a request to the model, so it counts like a summary.
+            limit, kind = (config.DAILY_LIMIT, "") if pdfs else (config.COMPARE_LIMIT, " compare")
+            if not all(storage.take_daily_slot(limit, kind) for _ in range(pdfs or 1)):
+                raise HTTPException(429, (
+                    "Today's limit for new comparisons is reached. Please come back tomorrow."
+                ))
+        for paper, (_, _, about) in zip(papers, sides, strict=True):
+            if about["by_model"]:
+                _read_equations(model, paper)
+            about.setdefault("title", paper["title"] or about.get("file"))
+        result = _compared(papers, [about for _, _, about in sides])
+    except (NoUpdateRule, ParseError, ArxivError) as e:
+        raise HTTPException(422, str(e)) from e
+    except ParserBusy as e:
+        raise HTTPException(503, str(e)) from e
+    except ModelUnavailable as e:
+        logger.exception("Model unavailable")
+        raise HTTPException(503, str(e)) from e
+    storage.save_summary(key, result)
+    return result
+
+
+def _read_equations(model, paper):
+    status = model.add_page_equations(paper)
+    if status == "unsupported":
+        raise HTTPException(503, (
+            "The connected language model cannot read page images, so a PDF cannot be "
+            "compared. Upload the LaTeX file, or use an arXiv link."
+        ))
+    if status == "failed":
+        raise HTTPException(503, "The equations of the PDF could not be read. Please try again.")
 
 
 def _visitor(http):
@@ -322,7 +409,9 @@ def _summarize_cached(source_key, extract, visitor):
     result["source_type"] = paper["source_type"]
     result["source_url"] = paper.get("source_url")
     result["ocr_pages"] = paper.get("ocr_pages", [])
-    storage.save_summary(key, result)
+    # Not saved when the model was busy for the equations: the next try can get them.
+    if result.get("page_equations") != "failed":
+        storage.save_summary(key, result)
     return result
 
 

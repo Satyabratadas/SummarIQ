@@ -2,7 +2,7 @@ import { ArrowUpRight, Sigma, TriangleAlert } from "lucide-react";
 import { motion } from "motion/react";
 import { type ReactNode, useState } from "react";
 import { type Claim, type Claims, type Summary, toClaims } from "../lib/api";
-import { allClaims, type Chosen, parts } from "../lib/summary";
+import { allClaims, type Chosen, noEquations, parts, placeNote } from "../lib/summary";
 import { CopyLink } from "./CopyLink";
 import { Reveal } from "./Reveal";
 import { Formula, RichText } from "./RichText";
@@ -93,6 +93,7 @@ export function SummaryView({ data, chosen, onChoose, onEquation, onCheck }: Pro
             {equations.map((equation, i) => (
               <div key={i}>
                 <div className="rounded-xl border border-border bg-muted px-4 py-3"><Formula latex={equation.latex} /></div>
+                {equation.place && <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{placeNote(equation.place)}</p>}
                 <div className="mt-2">{list(equation.explanation, `equation-${i}`)}</div>
                 {equation.symbols && equation.symbols.length > 0 && (
                   <Button variant="ghost" className="-ml-2 px-3 text-primary" onClick={() => onEquation(i)}>
@@ -104,8 +105,8 @@ export function SummaryView({ data, chosen, onChoose, onEquation, onCheck }: Pro
           </div>
         </Part>
       )}
-      {!equations.length && data.source_type === "pdf" && (
-        <Note>Equations are available for arXiv papers and LaTeX files, not for PDFs.</Note>
+      {!equations.length && (data.page_equations === "failed" || data.page_equations === "unsupported") && (
+        <Note>{noEquations(data)}</Note>
       )}
 
       {data.sections && data.sections.length > 0 && (

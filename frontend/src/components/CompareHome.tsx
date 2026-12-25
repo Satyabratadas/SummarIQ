@@ -1,33 +1,47 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, FileText, Upload, X } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
-import { arxivId, otherSource } from "../lib/api";
+import { arxivId, fileProblem, otherSource } from "../lib/api";
 import { CHECKED, PAIRS, READABLE } from "../lib/papers";
 import { Headline, Landing } from "./Landing";
 import { RichText } from "./RichText";
 
 interface Props {
-  onSubmit: (first: string, second: string) => void;
+  onSubmit: (first: string | File, second: string | File) => void;
   /** Null when there is no summarizer. */
   onSummarize: (() => void) | null;
   error: string | null;
-  initial: [string, string];
+  initial: [string | File, string | File];
+  maxUploadMb: number;
+  usesGoogle: boolean;
 }
 
-export function CompareHome({ onSubmit, onSummarize, error, initial }: Props) {
+export function CompareHome({ onSubmit, onSummarize, error, initial, maxUploadMb, usesGoogle }: Props) {
   const [papers, setPapers] = useState(initial);
   const [problem, setProblem] = useState(error);
   const id = useId();
   const refused = problem?.includes("cannot be compared");
+  const hasPdf = papers.some((paper) => typeof paper !== "string" && /\.pdf$/i.test(paper.name));
+
+  function set(i: number, paper: string | File) {
+    const next: [string | File, string | File] = [...papers];
+    next[i] = paper;
+    setPapers(next);
+    setProblem(null);
+  }
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    const [first, second] = papers.map((paper) => arxivId(paper));
+    const [first, second] = papers.map((paper) => typeof paper === "string" ? arxivId(paper) : paper);
     if (!first || !second) {
-      const other = papers.map(otherSource).find(Boolean);
+      const other = papers.map((paper) => typeof paper === "string" && otherSource(paper)).find(Boolean);
       if (other) {
-        return setProblem(`Only papers on arXiv can be compared, so ${other === "a DOI" ? "this DOI" : `a link from ${other}`} does not work. Many papers are on arXiv too: search there for the title.`);
+        return setProblem(`Only arXiv links can be opened, so ${other === "a DOI" ? "this DOI" : `a link from ${other}`} does not work. Download the PDF and upload it here.`);
       }
-      return setProblem("Paste an arXiv link or ID in both boxes, such as arxiv.org/abs/1412.6980 or 1412.6980.");
+      return setProblem("Give each box an arXiv link or ID, such as 1412.6980, or upload a file.");
+    }
+    const bytes = [first, second].reduce((sum, paper) => sum + (typeof paper === "string" ? 0 : paper.size), 0);
+    if (bytes > maxUploadMb * 1024 * 1024) {
+      return setProblem(`Together, the files can be at most ${maxUploadMb} MB.`);
     }
     onSubmit(first, second);
   }
@@ -50,22 +64,18 @@ export function CompareHome({ onSubmit, onSummarize, error, initial }: Props) {
               {i === 1 && <ArrowRight aria-hidden className="mb-3.5 hidden text-muted-foreground @2xl:block" size={20} />}
               <div className="min-w-0">
                 <label htmlFor={`${id}-${i}`} className="text-sm font-medium">{label}</label>
-                <input
+                <PaperBox
                   id={`${id}-${i}`}
-                  value={papers[i]}
-                  onChange={(e) => {
-                    const next: [string, string] = [...papers];
-                    next[i] = e.target.value;
-                    setPapers(next);
-                    setProblem(null);
+                  label={label}
+                  paper={papers[i]!}
+                  invalid={Boolean(problem)}
+                  describedBy={`${id}-problem`}
+                  onChange={(paper) => set(i, paper)}
+                  onFile={(file) => {
+                    const wrong = fileProblem(file, maxUploadMb);
+                    if (wrong) return setProblem(wrong);
+                    set(i, file);
                   }}
-                  placeholder="arXiv link or ID"
-                  maxLength={300}
-                  autoComplete="off"
-                  spellCheck={false}
-                  aria-invalid={Boolean(problem)}
-                  aria-describedby={`${id}-problem`}
-                  className="mt-1.5 h-12 w-full rounded-xl border border-border bg-muted px-3 text-lg outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/40"
                 />
               </div>
             </div>
@@ -77,6 +87,18 @@ export function CompareHome({ onSubmit, onSummarize, error, initial }: Props) {
             Compare
           </button>
         </form>
+
+        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+          Not on arXiv? Upload the PDF or LaTeX file.{" "}
+          {hasPdf && (
+            <>
+              A language model copies the equations of a PDF, so check them.{" "}
+              <strong className="font-medium text-foreground">Privacy:</strong> images of its pages go to{" "}
+              {usesGoogle ? "Google Gemini, which may use them to improve its products" : "an external AI service"}.
+              Do not upload unpublished or confidential work.
+            </>
+          )}
+        </p>
 
         <div id={`${id}-problem`} role="alert" className="mt-4 max-w-3xl empty:hidden">
           {problem && (
@@ -126,6 +148,62 @@ export function CompareHome({ onSubmit, onSummarize, error, initial }: Props) {
         </details>
       </div>
     </Landing>
+  );
+}
+
+interface BoxProps {
+  id: string;
+  label: string;
+  paper: string | File;
+  invalid: boolean;
+  describedBy: string;
+  onChange: (paper: string) => void;
+  onFile: (file: File) => void;
+}
+
+function PaperBox({ id, label, paper, invalid, describedBy, onChange, onFile }: BoxProps) {
+  const frame = "mt-1.5 flex h-12 items-center rounded-xl border border-border bg-muted focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/40";
+  const button = "grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg text-muted-foreground hover:text-foreground";
+  if (typeof paper !== "string") {
+    return (
+      <div className={frame}>
+        <FileText aria-hidden size={18} className="ml-3 shrink-0 text-primary" />
+        <span id={id} className="min-w-0 flex-1 truncate px-2">{paper.name}</span>
+        <button type="button" onClick={() => onChange("")} aria-label={`Remove the file of the ${label.toLowerCase()}`} className={button}>
+          <X size={18} />
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className={frame}>
+      <input
+        id={id}
+        value={paper}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="arXiv link or ID"
+        maxLength={300}
+        autoComplete="off"
+        spellCheck={false}
+        aria-invalid={invalid}
+        aria-describedby={describedBy}
+        className="h-full min-w-0 flex-1 bg-transparent pl-3 text-lg outline-none placeholder:text-muted-foreground"
+      />
+      <label className={button} title="Upload a PDF or LaTeX file">
+        <Upload aria-hidden size={18} />
+        <span className="sr-only">Upload a file for the {label.toLowerCase()}</span>
+        <input
+          type="file"
+          accept=".pdf,.tex"
+          className="sr-only"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) onFile(file);
+            e.target.value = "";
+          }}
+        />
+      </label>
+    </div>
   );
 }
 

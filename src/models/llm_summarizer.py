@@ -1,4 +1,5 @@
 """Summarize a whole paper with one call to an OpenAI-compatible chat API."""
+import base64
 import json
 import logging
 import re
@@ -8,7 +9,7 @@ from typing import Annotated
 import requests
 from pydantic import BaseModel, BeforeValidator, Field, ValidationError, field_validator
 
-from src import config
+from src import config, pdf_equations
 from src.models.errors import ModelUnavailable
 from src.passages import check_claim, number_passages
 
@@ -65,9 +66,35 @@ Escape every backslash inside the JSON strings."""
 PARTS = ("tldr", "problem", "contributions", "method", "results", "limitations")
 
 
+MATH_SPAN = re.compile(r"(\$\$.*?\$\$|\$[^$]*\$|\\\(.*?\\\)|\\\[.*?\\\])", re.S)
+# A symbol that a model wrote into a sentence without dollar signs, as in "L\infty-norm".
+BARE_SYMBOL = re.compile(
+    r"(?<![\\\w])[A-Za-z]?_?\\(?:infty|ell|nabla|alpha|beta|gamma|delta|epsilon|theta|lambda|mu|sigma"
+    r"|Delta|Theta|Sigma|Pi)(?![a-zA-Z])(?:[_^](?:\{[^{}$]*\}|\\[a-zA-Z]+|\w))*"
+)
+
+
+def dollar_bare_math(text):
+    """Without its dollar signs, the page would show such a symbol as typed."""
+    parts = MATH_SPAN.split(text)
+    parts[::2] = [
+        BARE_SYMBOL.sub(
+            # "L\infty" is the norm L_∞.
+            lambda m: "$" + re.sub(r"^([Ll])(?=\\infty)", r"\1_", m[0]) + "$", part
+        )
+        for part in parts[::2]
+    ]
+    return "".join(parts)
+
+
 class Claim(BaseModel):
     text: str
     sources: list[int] = []
+
+    @field_validator("text")
+    @classmethod
+    def _math(cls, value):
+        return dollar_bare_math(value)
 
     @field_validator("sources", mode="before")
     @classmethod
@@ -94,6 +121,11 @@ class SectionSummary(BaseModel):
 class Symbol(BaseModel):
     symbol: str
     meaning: str
+
+    @field_validator("meaning")
+    @classmethod
+    def _math(cls, value):
+        return dollar_bare_math(value)
 
 
 class EquationNote(BaseModel):
@@ -126,6 +158,7 @@ class LlmSummarizer:
         self.name = f"llm:{self.model}"
 
     def summarize(self, paper):
+        read = self.add_page_equations(paper) if paper.get("page_images") else None
         equations = paper.get("equations", [])[:MAX_EQUATIONS]
         prompt, sent, truncated = build_prompt(
             paper, paper.get("passages") or number_passages(paper), equations,
@@ -144,7 +177,33 @@ class LlmSummarizer:
                 logger.warning("Invalid model answer (attempt %d): %s", attempt + 1, e)
         else:
             raise ModelUnavailable("The model gave an unusable answer. Please try again.")
-        return self._result(paper, sent, equations, summary, truncated)
+        result = self._result(paper, sent, equations, summary, truncated)
+        if read:
+            result["page_equations"] = read
+        return result
+
+    def read_pages(self, images):
+        """The math on images of pages, as LaTeX."""
+        content = [{"type": "text", "text": pdf_equations.PROMPT}]
+        for number, image in enumerate(images, 1):
+            kind = "png" if image.startswith(b"\x89PNG") else "jpeg"
+            url = f"data:image/{kind};base64," + base64.b64encode(image).decode()
+            content.append({"type": "text", "text": f"Page {number}:"})
+            content.append({"type": "image_url", "image_url": {"url": url}})
+        answer = self._chat([{"role": "user", "content": content}])
+        return parse_json(answer, pdf_equations.Pages)
+
+    def add_page_equations(self, paper):
+        """Fill in the equations of a PDF. Returns "read", "failed" or "unsupported"."""
+        try:
+            pdf_equations.add_to(paper, self.read_pages(paper["page_images"]))
+        except ModelUnavailable as e:
+            logger.warning("The equations of a PDF were not read: %s", e)
+            return "unsupported" if e.rejected else "failed"
+        except ValueError as e:
+            logger.warning("The equations of a PDF were not understood: %s", e)
+            return "failed"
+        return "read"
 
     def _chat(self, messages):
         for wait in (*WAITS, None):
@@ -165,6 +224,9 @@ class LlmSummarizer:
                 break
             logger.warning("Model busy (%s), next try in %s s", res.status_code, wait)
             time.sleep(wait)
+        if res.status_code in (400, 404, 413, 415, 422):  # such as a model without images
+            logger.error("Model error %s: %s", res.status_code, res.text[:500])
+            raise ModelUnavailable("The model returned an error.", rejected=True)
         if res.status_code == 429:
             raise ModelUnavailable("The model's free quota is used up. Please try later.")
         if not res.ok:
@@ -202,6 +264,7 @@ class LlmSummarizer:
         notes = {
             n.equation: n for n in summary.equations if 1 <= n.equation <= len(equations)
         }
+        places = paper.get("equation_places")
         result = {
             "title": paper["title"],
             "authors": paper["authors"],
@@ -216,6 +279,7 @@ class LlmSummarizer:
                     "latex": equations[i - 1],
                     "explanation": checked(note.explanation),
                     "symbols": [s.model_dump() for s in note.symbols],
+                    **({"place": places[i - 1]} if places else {}),
                 }
                 for i, note in notes.items()
             ],
@@ -331,11 +395,15 @@ def escape_latex(text):
     return JSON_ESCAPE.sub(fix, text)
 
 
-def parse_answer(text):
+def parse_json(text, schema):
     text = re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", text)
     # Models often forget to escape LaTeX: "\alpha" is not a valid JSON escape.
     text = escape_latex(text)
     try:
-        return PaperSummary.model_validate(json.loads(text, strict=False))
+        return schema.model_validate(json.loads(text, strict=False))
     except ValidationError as e:
         raise ValueError(str(e)) from e
+
+
+def parse_answer(text):
+    return parse_json(text, PaperSummary)

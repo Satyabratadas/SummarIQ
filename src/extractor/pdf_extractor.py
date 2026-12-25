@@ -47,6 +47,31 @@ TABLE_HEADERS = {"method", "methods", "results", "evaluation", "background"}
 # Top-level only ("2 Method", "IV. Results"); subsections stay in their parent.
 NUMBERED = re.compile(r"^(?:\d{1,2}|[IVX]{1,5})\.?\s+(?=[A-Z])")
 
+# A math font in many journals, by the typesetter Advent, does not say which
+# characters it draws: "1" is printed as ∞ and "¼" as =, and a minus sign comes out
+# as no character at all. Each of these was checked against a printed page.
+ADVENT_MATH = "AdvP4C4E74"
+ADVENT_SYMBOLS = {
+    "1": "∞", "2": "∈", "0": "′", "6": "≠", "7": "↦", "!": "→", ">": "⊤", "’": "≃",
+    "¼": "=", "þ": "+", "ð": "(", "Þ": ")", "½": "[", "[": "∪", "f": "{", "g": "}",
+    "j": "|", "k": "‖", "p": "√",
+    "(cid:2)": "·", "(cid:3)": "−", "(cid:4)": "±", "(cid:5)": "°", "(cid:6)": "×",
+    "(cid:7)": "≤", "(cid:8)": "⊂", "(cid:9)": "≥", "(cid:10)": "]",
+}
+
+
+def symbol(font, text):
+    """The character that is printed, where the font gets it wrong."""
+    return ADVENT_SYMBOLS.get(text, text) if font.endswith(ADVENT_MATH) else text
+
+
+def _fix_symbols(item):
+    if isinstance(item, LTChar):
+        item._text = symbol(item.fontname, item.get_text())  # there is no public way
+    elif hasattr(item, "__iter__"):
+        for child in item:
+            _fix_symbols(child)
+
 
 class PdfError(ValueError):
     """The PDF cannot be read; the message is safe to show to the user."""
@@ -117,6 +142,7 @@ class PdfExtractor:
                 for number, layout in enumerate(
                     extract_pages(path, laparams=LAYOUT), start=1
                 ):
+                    _fix_symbols(layout)
                     visible = self._visibility(doc[number - 1])
                     page_lines = self._text_layer(layout, number, visible)
                     if lines_found := update_lines(layout, visible):
@@ -276,6 +302,8 @@ class PdfExtractor:
         if largest > body_size * 1.1:
             return self._join(x.text for x in first if x.size >= largest - 0.2)
         # OCR: the text above the first gap, unless there is none near the top.
+        # Not the codes of a publisher, such as "0-7695-2597-0/06", which have no word.
+        first = [x for x in first if re.search(r"[A-Za-z]{3}", x.text)] or first
         for end, line in enumerate(first[:MAX_TITLE_LINES], 1):
             if line.gap:
                 return self._join(x.text for x in first[:end])

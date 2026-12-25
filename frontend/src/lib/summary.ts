@@ -37,3 +37,14 @@ export function allClaims(data: Summary): Chosen[] {
     ...(data.sections ?? []).flatMap((s, i) => named(s.section_summary, `section-${i}`)),
   ];
 }
+
+/** For an equation that a language model copied from a page of a PDF. */
+export function placeNote({ page, number }: { page: number; number: string }) {
+  return `Page ${page}${number ? `, equation ${number}` : ""}. Copied from the page by a language model, so check it against your PDF.`;
+}
+
+export function noEquations(data: Summary) {
+  if (data.page_equations === "failed") return "The equations of this PDF could not be read this time. Upload it again to retry.";
+  if (data.page_equations === "unsupported") return "The connected language model cannot read page images, so the equations of this PDF are missing.";
+  return "No key equations were found in this paper.";
+}
