@@ -6,6 +6,8 @@ import { Button } from "./ui/button";
 const RATINGS = ["Not useful", "Slightly useful", "Useful", "Very useful", "Excellent"];
 const FIELD = "mt-1.5 w-full rounded-xl border border-border bg-muted px-3 py-2.5 outline-none focus:border-primary focus:ring-2 focus:ring-primary/40";
 
+type State = "open" | "sending" | "sent";
+
 interface Props {
   /** A link instead of the form, on hosts that have no database for reviews. */
   url: string;
@@ -16,6 +18,14 @@ interface Props {
 
 export function Feedback({ url, paper, className }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [state, setState] = useState<State>("open");
+
+  function show() {
+    // A new form after one that was sent. A form that was only closed keeps its text.
+    if (state === "sent") setState("open");
+    dialog.current?.showModal();
+  }
+
   if (url) {
     return (
       <Button variant="ghost" className={className} asChild>
@@ -25,7 +35,7 @@ export function Feedback({ url, paper, className }: Props) {
   }
   return (
     <>
-      <Button variant="ghost" className={className} onClick={() => dialog.current?.showModal()}>
+      <Button variant="ghost" className={className} onClick={show}>
         <MessageSquare /> Feedback
       </Button>
       <dialog
@@ -34,32 +44,44 @@ export function Feedback({ url, paper, className }: Props) {
         onClick={(e) => e.target === e.currentTarget && dialog.current?.close()}
         className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl bg-card p-0 text-base text-foreground backdrop:bg-black/50"
       >
-        <FeedbackForm paper={paper} onClose={() => dialog.current?.close()} />
+        <FeedbackForm
+          key={paper} // What was written about one paper is not sent for the next.
+          paper={paper}
+          state={state}
+          onState={setState}
+          onClose={() => dialog.current?.close()}
+        />
       </dialog>
     </>
   );
 }
 
-function FeedbackForm({ paper, onClose }: { paper: string | null; onClose: () => void }) {
+interface FormProps {
+  paper: string | null;
+  state: State;
+  onState: (state: State) => void;
+  onClose: () => void;
+}
+
+function FeedbackForm({ paper, state, onState, onClose }: FormProps) {
   const [rating, setRating] = useState(0);
   const [name, setName] = useState("");
   const [comments, setComments] = useState("");
-  const [state, setState] = useState<"open" | "sending" | "sent">("open");
   const [problem, setProblem] = useState<string | null>(null);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!rating) return setProblem("Choose a rating from 1 to 5.");
     setProblem(null);
-    setState("sending");
+    onState("sending");
     try {
       await sendFeedback({ rating, name: name.trim(), comments: comments.trim(), paper });
-      setState("sent");
+      onState("sent");
       setRating(0);
       setComments("");
     } catch (error) {
       setProblem(error instanceof ApiError ? error.message : "Your feedback was not sent. Please try again.");
-      setState("open");
+      onState("open");
     }
   }
 
@@ -83,7 +105,7 @@ function FeedbackForm({ paper, onClose }: { paper: string | null; onClose: () =>
           <p className="mt-2 text-muted-foreground">Your feedback was saved.</p>
           <button
             type="button"
-            onClick={() => setState("open")}
+            onClick={() => onState("open")}
             className="mt-4 h-11 text-sm underline underline-offset-2"
           >
             Send more
