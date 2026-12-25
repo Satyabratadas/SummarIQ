@@ -17,7 +17,7 @@ logger = logging.getLogger("summariq")
 
 MAX_EQUATIONS = 12
 BUSY = (500, 502, 503, 504)
-WAITS = (2, 6)  # seconds before the second and third try of a busy model
+WAITS = (2, 6, 12)  # seconds before each new try of a busy model
 
 SYSTEM = """You summarize scientific papers for researchers and students.
 
@@ -158,7 +158,10 @@ class LlmSummarizer:
         self.name = f"llm:{self.model}"
 
     def summarize(self, paper):
-        read = self.add_page_equations(paper) if paper.get("page_images") else None
+        # A comparison may have read them already.
+        read = paper.get("page_equations")
+        if not read and paper.get("page_images"):
+            read = self.add_page_equations(paper)
         equations = paper.get("equations", [])[:MAX_EQUATIONS]
         prompt, sent, truncated = build_prompt(
             paper, paper.get("passages") or number_passages(paper), equations,
@@ -195,6 +198,10 @@ class LlmSummarizer:
 
     def add_page_equations(self, paper):
         """Fill in the equations of a PDF. Returns "read", "failed" or "unsupported"."""
+        paper["page_equations"] = status = self._add_page_equations(paper)
+        return status
+
+    def _add_page_equations(self, paper):
         try:
             pdf_equations.add_to(paper, self.read_pages(paper["page_images"]))
         except ModelUnavailable as e:

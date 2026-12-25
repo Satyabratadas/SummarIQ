@@ -7,20 +7,20 @@ import { RichText } from "./RichText";
 
 interface Props {
   onSubmit: (first: string | File, second: string | File) => void;
-  /** Null when there is no summarizer. */
-  onSummarize: (() => void) | null;
+  /** Without one, only the equations of optimizers can be compared. */
+  summarizer: boolean;
   error: string | null;
   initial: [string | File, string | File];
   maxUploadMb: number;
   usesGoogle: boolean;
 }
 
-export function CompareHome({ onSubmit, onSummarize, error, initial, maxUploadMb, usesGoogle }: Props) {
+export function CompareHome({ onSubmit, summarizer, error, initial, maxUploadMb, usesGoogle }: Props) {
   const [papers, setPapers] = useState(initial);
   const [problem, setProblem] = useState(error);
   const id = useId();
-  const refused = problem?.includes("cannot be compared");
-  const hasPdf = papers.some((paper) => typeof paper !== "string" && /\.pdf$/i.test(paper.name));
+  const files = papers.filter((paper) => typeof paper !== "string");
+  const hasPdf = files.some((file) => /\.pdf$/i.test(file.name));
 
   function set(i: number, paper: string | File) {
     const next: [string | File, string | File] = [...papers];
@@ -49,10 +49,11 @@ export function CompareHome({ onSubmit, onSummarize, error, initial, maxUploadMb
   return (
     <Landing>
       <div className="mx-auto w-full max-w-3xl px-5 pt-8 pb-12 @xl:px-10 @xl:pt-14">
-        <Headline>See what changed in the math.</Headline>
+        <Headline>{summarizer ? "Compare any two papers." : "See what changed in the math."}</Headline>
         <p className="mt-5 max-w-xl text-lg text-pretty text-muted-foreground">
-          Compare two papers about optimizers, such as Adam and AdamW. SummarIQ lines up their
-          equations step by step and shows the proof for each match.
+          {summarizer
+            ? "See their problems, methods, results, equations and symbols side by side, each with its source. For two optimizers, such as Adam and AdamW, the equations are also lined up step by step."
+            : "Compare two papers about optimizers, such as Adam and AdamW. SummarIQ lines up their equations step by step and shows the proof for each match."}
         </p>
 
         <form
@@ -90,10 +91,11 @@ export function CompareHome({ onSubmit, onSummarize, error, initial, maxUploadMb
 
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
           Not on arXiv? Upload the PDF or LaTeX file.{" "}
-          {hasPdf && (
+          {hasPdf && "A language model copies the equations of a PDF, so check them. "}
+          {(hasPdf || (files.length > 0 && summarizer)) && (
             <>
-              A language model copies the equations of a PDF, so check them.{" "}
-              <strong className="font-medium text-foreground">Privacy:</strong> images of its pages go to{" "}
+              <strong className="font-medium text-foreground">Privacy:</strong> the text of your file
+              {hasPdf && " and images of its pages"} can go to{" "}
               {usesGoogle ? "Google Gemini, which may use them to improve its products" : "an external AI service"}.
               Do not upload unpublished or confidential work.
             </>
@@ -103,15 +105,6 @@ export function CompareHome({ onSubmit, onSummarize, error, initial, maxUploadMb
         <div id={`${id}-problem`} role="alert" className="mt-4 max-w-3xl empty:hidden">
           {problem && (
             <p className="border-l-2 border-warn pl-4 leading-relaxed whitespace-pre-line">{problem}</p>
-          )}
-          {refused && onSummarize && (
-            <button
-              type="button"
-              onClick={onSummarize}
-              className="mt-3 h-11 rounded-xl border border-border bg-card px-4 text-sm font-medium hover:border-muted-foreground"
-            >
-              Summarize a paper instead
-            </button>
           )}
         </div>
 
@@ -132,6 +125,12 @@ export function CompareHome({ onSubmit, onSummarize, error, initial, maxUploadMb
         <details className="group mt-10 max-w-3xl border-t border-border pt-2">
           <summary className="flex h-11 cursor-pointer items-center font-semibold">Which papers work?</summary>
           <div className="space-y-4 pb-4 leading-relaxed text-muted-foreground">
+            {summarizer && (
+              <p>
+                <strong className="text-foreground">Any two papers</strong> can be shown side by side. The
+                lists below are about the comparison of equations step by step, which is for optimizers.
+              </p>
+            )}
             <p>
               <strong className="text-foreground">Checked against an answer key:</strong>{" "}
               <PaperLinks papers={CHECKED} />.
@@ -141,8 +140,8 @@ export function CompareHome({ onSubmit, onSummarize, error, initial, maxUploadMb
               <PaperLinks papers={READABLE} />.
             </p>
             <p>
-              <strong className="text-foreground">Other papers:</strong>{" "}
-              <RichText text={String.raw`many cannot be read yet, and then you get the reason instead of a guess. It works best when a paper has one algorithm of its own, written as equations that start with the gradient, such as $g_t = \nabla f(\theta_{t-1})$, and end with the update of the parameters.`} />
+              <strong className="text-foreground">Other optimizers:</strong>{" "}
+              <RichText text={String.raw`many cannot be lined up yet, and then you get the reason instead of a guess. It works best when a paper has one algorithm of its own, written as equations that start with the gradient, such as $g_t = \nabla f(\theta_{t-1})$, and end with the update of the parameters.`} />
             </p>
           </div>
         </details>

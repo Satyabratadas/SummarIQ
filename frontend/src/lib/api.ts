@@ -1,4 +1,5 @@
 import type { Comparison } from "./compare";
+import type { Overview } from "./overview";
 
 export interface Claim {
   text: string;
@@ -110,13 +111,13 @@ function sendJson<T>(path: string, body: unknown, signal?: AbortSignal) {
 /** Each side is an arXiv link or ID, or an uploaded file. */
 export function compare(first: string | File, second: string | File, signal: AbortSignal) {
   if (typeof first === "string" && typeof second === "string") {
-    return sendJson<Comparison>("/compare-arxiv", { first, second }, signal);
+    return sendJson<Comparison | Overview>("/compare-arxiv", { first, second }, signal);
   }
   const body = new FormData();
   for (const [name, side] of [["first", first], ["second", second]] as const) {
     body.append(typeof side === "string" ? name : `${name}_file`, side);
   }
-  return send<Comparison>("/compare-files", { body, signal });
+  return send<Comparison | Overview>("/compare-files", { body, signal });
 }
 
 export function sendFeedback(feedback: { rating: number; name: string; comments: string; paper: string | null }) {

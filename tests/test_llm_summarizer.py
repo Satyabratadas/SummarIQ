@@ -147,7 +147,7 @@ class Reply:
 
 
 @pytest.mark.parametrize("statuses, message", [
-    ([503, 503, 200], None), ([503] * 3, "busy"), ([429], "quota"), ([400], "an error"),
+    ([503, 503, 200], None), ([503] * 4, "busy"), ([429], "quota"), ([400], "an error"),
 ])
 def test_only_a_busy_model_is_asked_again(monkeypatch, statuses, message):
     left, waits = list(statuses), []

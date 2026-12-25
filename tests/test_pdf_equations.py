@@ -1,4 +1,5 @@
 import json
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -159,6 +160,25 @@ def test_refused_uploads(client, monkeypatch):
     assert res.status_code == 422 and "different" in res.json()["detail"]
     assert compare(client, monkeypatch, Model(), ("a.docx", b"x"), tex).status_code == 415
     # No model that reads images, and no paper in the other box.
-    res = compare(client, monkeypatch, object(), pdf, tex)
+    res = compare(client, monkeypatch, SimpleNamespace(name="t5"), pdf, tex)
     assert res.status_code == 503 and "language model" in res.json()["detail"]
     assert compare(client, monkeypatch, Model(), tex).status_code == 422
+
+
+@pytest.mark.parametrize("answer, status, reason", [
+    ({"equations": [{"page": 1, "number": "(2)", "latex": "a = b"}]}, "read", "No equation for"),
+    ("no JSON", "failed", "could not be read this time"),
+])
+def test_pdfs_without_an_algorithm_are_shown_side_by_side(client, monkeypatch, answer, status, reason):
+    monkeypatch.setattr(config, "LLM_API_KEY", "x")
+    summary = {"tldr": "Short.", "equations": [{"equation": 1, "explanation": "E", "symbols": []}]}
+    # One uploaded PDF. Its pages are read once, for the comparison and for the summary.
+    model = Model(answer, summary, summary)
+    res = compare(
+        client, monkeypatch, model, ("a.pdf", sample("averages.pdf")), ("b.tex", sample("squares.tex")),
+    )
+    found = res.json()
+    assert res.status_code == 200 and found["kind"] == "overview" and reason in found["reason"]
+    assert found["summaries"][0]["page_equations"] == status
+    assert [p["file"] for p in found["papers"]] == ["a.pdf", "b.tex"]
+    assert len(model.asked) == 3

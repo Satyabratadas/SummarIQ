@@ -38,9 +38,17 @@ export function allClaims(data: Summary): Chosen[] {
   ];
 }
 
+/** What the reader should know about how a paper was read. */
+export function readNotes(data: Summary) {
+  return [
+    data.truncated && "This paper is long, so the ends of some sections were not read.",
+    data.ocr_pages?.length && `Read from a scan, so it may contain errors: page ${data.ocr_pages.join(", ")}.`,
+  ].filter((note) => typeof note === "string");
+}
+
 /** For an equation that a language model copied from a page of a PDF. */
 export function placeNote({ page, number }: { page: number; number: string }) {
-  return `Page ${page}${number ? `, equation ${number}` : ""}. Copied from the page by a language model, so check it against your PDF.`;
+  return `Page ${page}${number ? `, equation ${number}` : ""}. Copied from the page by a language model, so check it against the PDF.`;
 }
 
 export function noEquations(data: Summary) {

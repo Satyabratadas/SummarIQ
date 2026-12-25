@@ -61,7 +61,7 @@ export function StudioTabs<T extends string>({ value, onChange, tabs }: TabsProp
   );
 }
 
-function Source({ data, chosen, onChoose }: Pick<Props, "data" | "chosen" | "onChoose">) {
+export function Source({ data, chosen, onChoose }: Pick<Props, "data" | "chosen" | "onChoose">) {
   const passages = data.passages ?? {};
   if (!Object.keys(passages).length) return <Hint>This summary was made without sources, so there is nothing to check it against.</Hint>;
   const doubtful = allClaims(data).filter(({ claim }) => claim.warning);
@@ -102,7 +102,7 @@ function Source({ data, chosen, onChoose }: Pick<Props, "data" | "chosen" | "onC
   );
 }
 
-function Equations({ data, open, onOpen, onChoose }: {
+export function Equations({ data, open, onOpen, onChoose }: {
   data: Summary;
   open: number;
   onOpen: (index: number) => void;
@@ -186,8 +186,8 @@ function XRay({ onOpen }: { onOpen: () => void }) {
 export function EmptyStudio({ compare }: { compare: boolean }) {
   const tools = compare
     ? [
-        [Quote, "As written", "The equation of each step as it stands in both papers."],
-        [Sigma, "Symbols", "How each symbol was matched, with the sentence or equation that shows it."],
+        [Quote, "As written", "The equations as they stand in both papers."],
+        [Sigma, "Symbols", "What the symbols mean in each paper, and which ones both use."],
       ] as const
     : [
         [Quote, "Source", "The passage behind each sentence, with the closest part marked."],
@@ -196,18 +196,17 @@ export function EmptyStudio({ compare }: { compare: boolean }) {
   return (
     <div className="scroll h-full px-5 pt-2 pb-8">
       <p className="text-sm leading-relaxed text-pretty text-muted-foreground">
-        {compare ? "Compare two papers to use the studio." : "Open a paper to use the studio."}
+        {compare ? "After you compare two papers, you find this here:" : "After you open a paper, you find this here:"}
       </p>
-      <ul className="mt-5 space-y-3">
+      <ul className="mt-5 space-y-5">
         {tools.map(([Icon, name, text]) => (
-          <li key={name}>
-            <Feature className="flex gap-3.5">
-              <Icon size={18} className="mt-0.5 shrink-0 text-primary" aria-hidden />
-              <div>
-                <h3 className="text-sm font-semibold">{name}</h3>
-                <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">{text}</p>
-              </div>
-            </Feature>
+          // Plain text on purpose: a card here looks like a button that does nothing.
+          <li key={name} className="flex gap-3.5">
+            <Icon size={18} className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden />
+            <div>
+              <h3 className="text-sm font-semibold">{name}</h3>
+              <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">{text}</p>
+            </div>
           </li>
         ))}
       </ul>
