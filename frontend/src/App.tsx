@@ -1,23 +1,61 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Header } from "./components/Header";
+import { CompareHome } from "./components/CompareHome";
+import { ComparisonView } from "./components/ComparisonView";
+import { Footer } from "./components/Feedback";
+import { Header, type Page } from "./components/Header";
 import { Home } from "./components/Home";
 import { Reading } from "./components/Reading";
 import { SummaryView } from "./components/SummaryView";
-import { ApiError, arxivId, type Summary, summarize } from "./lib/api";
+import { ApiError, arxivId, compare, type Summary, summarize } from "./lib/api";
+import type { Comparison } from "./lib/compare";
+
+type Task =
+  | { page: "summarize"; source: string | File }
+  | { page: "compare"; first: string; second: string };
 
 type State =
-  | { view: "home"; error: string | null; input: string }
-  | { view: "reading"; name: string }
-  | { view: "summary"; data: Summary };
+  | { view: "start"; page: Page; error: string | null; task: Task | null }
+  | { view: "reading"; page: Page; task: Task }
+  | { view: "summary"; page: "summarize"; data: Summary }
+  | { view: "comparison"; page: "compare"; data: Comparison };
 
-const HOME: State = { view: "home", error: null, input: "" };
+const start = (page: Page): State => ({ view: "start", page, error: null, task: null });
 
-function linked() {
-  return arxivId(new URLSearchParams(location.search).get("paper") ?? "");
+/** What the address asks for: /, /?paper=ID, /?compare or /?compare=ID,ID */
+function fromAddress(): Task | Page {
+  const query = new URLSearchParams(location.search);
+  const paper = arxivId(query.get("paper") ?? "");
+  if (paper) return { page: "summarize", source: paper };
+  if (!query.has("compare")) return "summarize";
+  const [first, second] = query.get("compare")!.split(",").map(arxivId);
+  return first && second ? { page: "compare", first, second } : "compare";
+}
+
+function toAddress(task: Task) {
+  if (task.page === "compare") return `/?compare=${task.first},${task.second}`;
+  const id = typeof task.source === "string" ? arxivId(task.source) : null;
+  return id ? `/?paper=${id}` : "/";
+}
+
+function readingText(task: Task) {
+  if (task.page === "compare") {
+    return {
+      title: `Comparing ${task.first} and ${task.second}`,
+      usual: "A new pair takes about half a minute. One that was compared before opens at once.",
+    };
+  }
+  const { source } = task;
+  return {
+    title: `Reading ${typeof source === "string" ? arxivId(source) ?? source : source.name}`,
+    usual: "A new paper usually takes 10 to 20 seconds. One that was read before opens at once.",
+  };
 }
 
 export function App() {
-  const [state, setState] = useState<State>(HOME);
+  const [state, setState] = useState<State>(() => {
+    const wanted = fromAddress();
+    return start(typeof wanted === "string" ? wanted : wanted.page);
+  });
   const running = useRef<AbortController | null>(null);
 
   const stop = useCallback(() => {
@@ -25,35 +63,35 @@ export function App() {
     running.current = null;
   }, []);
 
-  const run = useCallback(async (source: string | File) => {
+  const run = useCallback(async (task: Task) => {
     stop();
-    const controller = new AbortController();
-    running.current = controller;
-    const input = typeof source === "string" ? source : "";
-    setState({ view: "reading", name: typeof source === "string" ? arxivId(source) ?? source : source.name });
+    const { signal } = (running.current = new AbortController());
+    setState({ view: "reading", page: task.page, task });
     scrollTo(0, 0);
     try {
-      const data = await summarize(source, controller.signal);
-      if (controller.signal.aborted) return;
-      setState({ view: "summary", data });
+      const next: State = task.page === "compare"
+        ? { view: "comparison", page: "compare", data: await compare(task.first, task.second, signal) }
+        : { view: "summary", page: "summarize", data: await summarize(task.source, signal) };
+      if (signal.aborted) return;
+      setState(next);
       scrollTo(0, 0);
     } catch (error) {
-      if (controller.signal.aborted) return;
+      if (signal.aborted) return;
       if (!(error instanceof ApiError)) console.error(error);
       const message = error instanceof ApiError ? error.message : "Something went wrong. Please try again.";
-      setState({ view: "home", error: message, input });
+      setState({ view: "start", page: task.page, error: message, task });
     }
   }, [stop]);
 
-  // The address names the paper, so that a link can be shared and "back" works.
+  // The address names the papers, so that a link can be shared and "back" works.
   useEffect(() => {
     const open = () => {
-      const paper = linked();
-      if (paper) return void run(paper);
+      const wanted = fromAddress();
+      if (typeof wanted !== "string") return void run(wanted);
       stop();
-      setState(HOME);
+      setState(start(wanted));
     };
-    if (linked()) open();
+    if (typeof fromAddress() !== "string") open();
     addEventListener("popstate", open);
     return () => {
       removeEventListener("popstate", open);
@@ -62,31 +100,58 @@ export function App() {
   }, [run, stop]);
 
   useEffect(() => {
-    const title = state.view === "summary" ? state.data.title : null;
+    let title = state.page === "compare" ? "Compare equations" : null;
+    if (state.view === "summary") title = state.data.title;
+    if (state.view === "comparison") title = state.data.papers.map((paper) => paper.title).join(" and ");
     document.title = title ? `${title.replace(/\$/g, "")} · SummarIQ` : "SummarIQ";
   }, [state]);
 
-  function submit(source: string | File) {
-    const id = typeof source === "string" ? arxivId(source) : null;
-    history.pushState(null, "", id ? `/?paper=${id}` : "/");
-    run(source);
+  function submit(task: Task) {
+    history.pushState(null, "", toAddress(task));
+    run(task);
   }
 
-  function home() {
+  function open(page: Page) {
     stop();
-    if (location.search) history.pushState(null, "", "/");
-    setState(HOME);
+    const address = page === "compare" ? "/?compare" : "/";
+    if (location.pathname + location.search !== address) history.pushState(null, "", address);
+    setState(start(page));
     scrollTo(0, 0);
+  }
+
+  function view() {
+    if (state.view === "reading") {
+      return <Reading {...readingText(state.task)} onCancel={() => open(state.page)} />;
+    }
+    if (state.view === "summary") return <SummaryView data={state.data} onNew={() => open("summarize")} />;
+    if (state.view === "comparison") return <ComparisonView data={state.data} onNew={() => open("compare")} />;
+    const { task, error } = state;
+    if (state.page === "compare") {
+      return (
+        <CompareHome
+          key={`compare ${error}`}
+          onSubmit={(first, second) => submit({ page: "compare", first, second })}
+          onSummarize={() => open("summarize")}
+          error={error}
+          initial={task?.page === "compare" ? [task.first, task.second] : ["", ""]}
+        />
+      );
+    }
+    return (
+      <Home
+        key={`summarize ${error}`}
+        onSubmit={(source) => submit({ page: "summarize", source })}
+        error={error}
+        initial={task?.page === "summarize" && typeof task.source === "string" ? task.source : ""}
+      />
+    );
   }
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <Header onHome={home} />
-      {state.view === "home" && (
-        <Home key={state.error} onSubmit={submit} error={state.error} initial={state.input} />
-      )}
-      {state.view === "reading" && <Reading name={state.name} onCancel={home} />}
-      {state.view === "summary" && <SummaryView data={state.data} onNew={home} />}
+      <Header page={state.page} onOpen={open} />
+      {view()}
+      <Footer />
     </div>
   );
 }

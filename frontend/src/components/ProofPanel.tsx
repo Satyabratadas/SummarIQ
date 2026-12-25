@@ -47,7 +47,7 @@ function Source({ source, statement }: { source: Passage; statement: string }) {
   return (
     <section>
       <h3 className="text-sm font-semibold">
-        {source.section}
+        <RichText text={source.section} />
         {source.page && <span className="font-normal text-soft">, page {source.page}</span>}
       </h3>
       <blockquote className="mt-2 font-paper text-[1.0625rem] leading-relaxed break-words">
