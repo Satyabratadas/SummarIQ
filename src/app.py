@@ -109,6 +109,15 @@ FEEDBACK_NO_COMMENTS = Counter(
 )
 
 
+@app.get("/settings")
+def settings():
+    """What the page needs to know."""
+    return {
+        "summarizer": bool(config.CHOSEN_BACKEND or config.LLM_API_KEY or config.MODEL_URL),
+        "feedback_url": config.FEEDBACK_URL,
+    }
+
+
 @app.get("/metrics")
 def metrics():
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
@@ -123,6 +132,8 @@ PIPELINE_VERSION = "15"
 
 @app.post("/feedback")
 def feedback_endpoint(fb: FeedbackModel):
+    if config.FEEDBACK_URL:
+        raise HTTPException(404, f"Please send feedback here: {config.FEEDBACK_URL}")
     storage.save_feedback(fb.name, fb.rating, fb.comments)
 
     # Update Prometheus metrics

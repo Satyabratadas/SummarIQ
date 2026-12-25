@@ -6,7 +6,7 @@ from datetime import date
 
 from src import config
 
-HEADER = "X-SummarIQ-Visitor"  # set by the page, which calls the API for its visitors
+HEADER = "X-SummarIQ-Visitor"  # set by deployment.web, never by the visitor
 
 _lock = threading.Lock()
 _day = None
@@ -16,7 +16,7 @@ _used = Counter()
 def take_slot(address):
     """Count one new paper. False when this visitor has reached today's limit."""
     global _day
-    visitor = _network(address)
+    visitor = network(address)
     with _lock:
         if _day != date.today():
             _day = date.today()
@@ -29,13 +29,13 @@ def take_slot(address):
 
 def give_back(address):
     """Take back one counted paper, because it failed."""
-    visitor = _network(address)
+    visitor = network(address)
     with _lock:
         if _used[visitor] > 0:  # zero when a new day has started
             _used[visitor] -= 1
 
 
-def _network(address):
+def network(address):
     """One home has a whole /64 of IPv6 addresses."""
     try:
         ip = ipaddress.ip_address(address)
