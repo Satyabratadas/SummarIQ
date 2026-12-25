@@ -7,7 +7,7 @@ from starlette.staticfiles import StaticFiles
 
 from deployment import web
 from src import app as api
-from src import config, storage, visitors
+from src import config, reviews, visitors
 
 
 @pytest.fixture
@@ -111,6 +111,6 @@ def test_summarizer_is_hidden_without_a_model(client, monkeypatch, backend, key,
 
 def test_feedback_goes_to_the_link_instead(client, monkeypatch):
     monkeypatch.setattr(config, "FEEDBACK_URL", "https://example.org/issues")
-    monkeypatch.setattr(storage, "save_feedback", lambda *args: pytest.fail("saved"))
+    monkeypatch.setattr(reviews, "save", lambda **review: pytest.fail("saved"))
     assert client.get("/api/settings").json()["feedback_url"] == "https://example.org/issues"
     assert client.post("/api/feedback", json={"rating": 5}).status_code == 404

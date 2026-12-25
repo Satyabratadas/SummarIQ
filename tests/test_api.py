@@ -134,7 +134,7 @@ def test_crashes_are_counted(client, monkeypatch):
     def crash(*args):
         raise RuntimeError
 
-    monkeypatch.setattr(api.storage, "save_feedback", crash)
+    monkeypatch.setattr(api.reviews, "save", crash)
     labels = {"method": "POST", "endpoint": "/feedback", "http_status": "500"}
     before = REGISTRY.get_sample_value("summariq_request_count_total", labels) or 0
     client = TestClient(api.app, raise_server_exceptions=False)

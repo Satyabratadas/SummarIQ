@@ -6,8 +6,15 @@ import { Button } from "./ui/button";
 const RATINGS = ["Not useful", "Slightly useful", "Useful", "Very useful", "Excellent"];
 const FIELD = "mt-1.5 w-full rounded-xl border border-border bg-muted px-3 py-2.5 outline-none focus:border-primary focus:ring-2 focus:ring-primary/40";
 
-/** A link to the form, or to `url` on hosts that lose their files. */
-export function Feedback({ url, className }: { url: string; className?: string }) {
+interface Props {
+  /** A link instead of the form, on hosts that have no database for reviews. */
+  url: string;
+  /** What is open now: an arXiv ID, two of them, or "upload". */
+  paper: string | null;
+  className?: string;
+}
+
+export function Feedback({ url, paper, className }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   if (url) {
     return (
@@ -27,13 +34,13 @@ export function Feedback({ url, className }: { url: string; className?: string }
         onClick={(e) => e.target === e.currentTarget && dialog.current?.close()}
         className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl bg-card p-0 text-base text-foreground backdrop:bg-black/50"
       >
-        <FeedbackForm onClose={() => dialog.current?.close()} />
+        <FeedbackForm paper={paper} onClose={() => dialog.current?.close()} />
       </dialog>
     </>
   );
 }
 
-function FeedbackForm({ onClose }: { onClose: () => void }) {
+function FeedbackForm({ paper, onClose }: { paper: string | null; onClose: () => void }) {
   const [rating, setRating] = useState(0);
   const [name, setName] = useState("");
   const [comments, setComments] = useState("");
@@ -46,7 +53,7 @@ function FeedbackForm({ onClose }: { onClose: () => void }) {
     setProblem(null);
     setState("sending");
     try {
-      await sendFeedback({ rating, name: name.trim(), comments: comments.trim() });
+      await sendFeedback({ rating, name: name.trim(), comments: comments.trim(), paper });
       setState("sent");
       setRating(0);
       setComments("");
@@ -127,6 +134,13 @@ function FeedbackForm({ onClose }: { onClose: () => void }) {
               className={`${FIELD} text-base font-normal`}
             />
           </label>
+          {paper && (
+            <p className="text-sm text-pretty text-muted-foreground">
+              {paper === "upload"
+                ? "We save that this is about an uploaded file, but not its name or text."
+                : `We save that this is about ${paper.replace(",", " and ")}, so that we can look at it.`}
+            </p>
+          )}
           <p role="alert" className="text-sm font-medium text-warn empty:hidden">{problem}</p>
           <button
             type="submit"

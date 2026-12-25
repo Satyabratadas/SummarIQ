@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
 from pydantic import BaseModel, Field
 
-from src import arxiv_client, config, examples, parsing, storage, visitors
+from src import arxiv_client, config, examples, parsing, reviews, storage, visitors
 from src.arxiv_client import ArxivError
 from src.equation_diff import NoUpdateRule, compare_papers
 from src.models.errors import ModelUnavailable
@@ -62,6 +62,10 @@ class FeedbackModel(BaseModel):
     name: str | None = Field(None, max_length=config.MAX_NAME)
     rating: int = Field(ge=1, le=5)
     comments: str | None = Field(None, max_length=config.MAX_COMMENTS)
+    paper: str | None = Field(
+        None, max_length=100, pattern=r"^(upload|[\w./-]+(,[\w./-]+)?)$",
+        description='What it is about: an arXiv ID, two with a comma between them, or "upload"',
+    )
 
 
 class ArxivRequest(BaseModel):
@@ -131,10 +135,22 @@ PIPELINE_VERSION = "15"
 
 
 @app.post("/feedback")
-def feedback_endpoint(fb: FeedbackModel):
+def feedback_endpoint(fb: FeedbackModel, http: Request):
     if config.FEEDBACK_URL:
         raise HTTPException(404, f"Please send feedback here: {config.FEEDBACK_URL}")
-    storage.save_feedback(fb.name, fb.rating, fb.comments)
+    visitor = _visitor(http)
+    if not visitors.take_slot(visitor, config.FEEDBACK_LIMIT, " feedback"):
+        raise HTTPException(429, "Thank you, you have sent enough feedback for today.")
+    # Shows later whether a change of the code helped.
+    version = fb.paper and (COMPARE_VERSION if "," in fb.paper else PIPELINE_VERSION)
+    try:
+        reviews.save(
+            rating=fb.rating, comments=fb.comments or None, name=fb.name or None,
+            paper=fb.paper, version=version,
+        )
+    except reviews.NotSaved as e:
+        visitors.give_back(visitor, " feedback")
+        raise HTTPException(503, str(e)) from e
 
     # Update Prometheus metrics
     FEEDBACK_COUNT.inc()

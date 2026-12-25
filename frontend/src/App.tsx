@@ -268,6 +268,10 @@ export function App({ settings }: { settings: Settings }) {
     );
   }
 
+  // Also for a paper that could not be read, because that is worth a review too.
+  const task = "task" in state ? state.task : null;
+  const key = "key" in state ? state.key : task && keyOf(task);
+  const about = key?.startsWith("file:") ? "upload" : key;
   const active = useActivePart(outline.map((part) => part.id), scroller);
   const items: (Recent & { file?: boolean })[] = state.page === "compare"
     ? recent.filter((r) => r.id.includes(","))
@@ -278,12 +282,12 @@ export function App({ settings }: { settings: Settings }) {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
-      <Header page={state.page} onOpen={open} summarizer={summarizer} feedback={wide && <Feedback url={settings.feedback_url} className="px-3" />} />
+      <Header page={state.page} onOpen={open} summarizer={summarizer} feedback={wide && <Feedback url={settings.feedback_url} paper={about} className="px-3" />} />
       <Workspace
         scroller={scroller}
         open={sheet}
         onOpen={setSheet}
-        feedback={<Feedback url={settings.feedback_url} className="h-11 flex-auto px-2" />}
+        feedback={<Feedback url={settings.feedback_url} paper={about} className="h-11 flex-auto px-2" />}
         sources={{
           title: state.page === "compare" ? "Comparisons" : "Sources",
           icon: Library,
