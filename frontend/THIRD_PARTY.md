@@ -1,5 +1,10 @@
 # Code from others
 
+`src/components/react-bits/` has five components of [React Bits](https://reactbits.dev): Aurora, Blur Text,
+Spotlight Card, Shiny Text and Gradual Blur. They are **not** under the MIT licence of SummarIQ, but under
+MIT with the Commons Clause: they may be used in an application, also a commercial one, but not sold or passed
+on as components. See the [licence](src/components/react-bits/LICENSE.md).
+
 `src/components/ui/` is adapted from two libraries. The three-panel layout, with panels that close to a
 narrow strip, follows ideas of [NoobBook](https://github.com/TeacherOp/NoobBook) and
 [Open Notebook](https://github.com/lfnovo/open-notebook), both under the MIT licence. No code of them is used.

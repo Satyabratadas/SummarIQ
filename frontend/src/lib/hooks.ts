@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useState } from "react";
+import { type RefObject, useEffect, useState, useSyncExternalStore } from "react";
 
 export function useMedia(query: string) {
   const [matches, setMatches] = useState(() => matchMedia(query).matches);
@@ -10,6 +10,17 @@ export function useMedia(query: string) {
     return () => media.removeEventListener("change", update);
   }, [query]);
   return matches;
+}
+
+/** For code that needs real colors and cannot use the ones of the style sheet. */
+export function useDark() {
+  return useSyncExternalStore(watchTheme, () => document.documentElement.classList.contains("dark"));
+}
+
+function watchTheme(changed: () => void) {
+  const observer = new MutationObserver(changed);
+  observer.observe(document.documentElement, { attributeFilter: ["class"] });
+  return () => observer.disconnect();
 }
 
 /** The part that is being read: the last one whose heading has passed the top. */

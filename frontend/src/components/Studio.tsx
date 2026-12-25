@@ -1,9 +1,10 @@
 import { Quote, ScanSearch, Sigma, TriangleAlert } from "lucide-react";
 import { motion } from "motion/react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { type Summary, toClaims } from "../lib/api";
 import { allClaims, type Chosen } from "../lib/summary";
 import { Proof } from "./Proof";
+import SpotlightCard from "./react-bits/SpotlightCard";
 import { Formula, RichText } from "./RichText";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 
@@ -172,7 +173,7 @@ function Equations({ data, open, onOpen, onChoose }: {
 
 function XRay({ onOpen }: { onOpen: () => void }) {
   return (
-    <div>
+    <Feature>
       <p className="inline-block rounded-md bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">Planned</p>
       <h3 className="mt-3 text-lg font-semibold">Equation X-ray</h3>
       <p className="mt-2 text-sm leading-relaxed text-pretty text-muted-foreground">
@@ -182,7 +183,7 @@ function XRay({ onOpen }: { onOpen: () => void }) {
       <button type="button" onClick={onOpen} className="mt-3 h-11 text-sm font-medium text-primary underline underline-offset-2">
         Go to the equations
       </button>
-    </div>
+    </Feature>
   );
 }
 
@@ -202,18 +203,41 @@ export function EmptyStudio({ compare }: { compare: boolean }) {
       <p className="text-sm leading-relaxed text-pretty text-muted-foreground">
         {compare ? "Compare two papers to use the studio." : "Open a paper to use the studio."}
       </p>
-      <ul className="mt-6 space-y-6">
+      <ul className="mt-5 space-y-3">
         {tools.map(([Icon, name, text]) => (
-          <li key={name} className="flex gap-3.5">
-            <Icon size={18} className="mt-0.5 shrink-0 text-primary" aria-hidden />
-            <div>
-              <h3 className="text-sm font-semibold">{name}</h3>
-              <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">{text}</p>
-            </div>
+          <li key={name}>
+            <Feature className="flex gap-3.5">
+              <Icon size={18} className="mt-0.5 shrink-0 text-primary" aria-hidden />
+              <div>
+                <h3 className="text-sm font-semibold">{name}</h3>
+                <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">{text}</p>
+              </div>
+            </Feature>
           </li>
         ))}
       </ul>
     </div>
+  );
+}
+
+/** Describes one tool of the studio. A soft light follows the pointer. */
+function Feature({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return (
+    <SpotlightCard
+      className={`rounded-xl p-4 ${className}`}
+      spotlightColor="var(--cyan)"
+      intensity={0.14}
+      spotlightSize={180}
+      proximity={0}
+      flare={false}
+      style={{
+        "--spotlight-card-surface": "var(--muted)",
+        "--spotlight-card-border": "var(--border)",
+        "--spotlight-card-shadow": "none",
+      } as CSSProperties}
+    >
+      {children}
+    </SpotlightCard>
   );
 }
 

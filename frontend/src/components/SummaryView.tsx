@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 import { type Claim, type Claims, type Summary, toClaims } from "../lib/api";
 import { allClaims, type Chosen, parts } from "../lib/summary";
 import { CopyLink } from "./CopyLink";
+import { Reveal } from "./Reveal";
 import { Formula, RichText } from "./RichText";
 import { Button } from "./ui/button";
 
@@ -27,58 +28,58 @@ export function SummaryView({ data, chosen, onChoose, onEquation, onCheck }: Pro
   );
 
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="mx-auto w-full max-w-3xl px-5 pt-7 pb-24 @xl:px-10 @xl:pt-10"
-    >
-      <header id="overview">
-        <h1 className="font-paper text-3xl leading-[1.12] font-semibold text-balance @xl:text-[2.6rem]">
-          <RichText text={data.title || "Untitled paper"} />
-        </h1>
-        {data.authors && data.authors.length > 0 && <Authors names={data.authors} />}
-        <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3 text-sm">
-          {data.source_type && (
-            <Fact name="Read from">
-              {data.source_type === "tex" ? "LaTeX source" : data.ocr_pages?.length ? "Scanned PDF" : "PDF"}
-            </Fact>
+    <article className="mx-auto w-full max-w-3xl px-5 pt-7 pb-24 @xl:px-10 @xl:pt-10">
+      <Reveal>
+        <header id="overview">
+          <h1 className="font-paper text-3xl leading-[1.12] font-semibold text-balance @xl:text-[2.6rem]">
+            <RichText text={data.title || "Untitled paper"} />
+          </h1>
+          {data.authors && data.authors.length > 0 && <Authors names={data.authors} />}
+          <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3 text-sm">
+            {data.source_type && (
+              <Fact name="Read from">
+                {data.source_type === "tex" ? "LaTeX source" : data.ocr_pages?.length ? "Scanned PDF" : "PDF"}
+              </Fact>
+            )}
+            {traced && <Fact name="Statements">{claims.length} with sources</Fact>}
+            {equations.length > 0 && <Fact name="Key equations">{equations.length}</Fact>}
+            {doubtful > 0 && (
+              <Fact name="To check yourself">
+                <button
+                  type="button"
+                  onClick={onCheck}
+                  className="flex items-center gap-1.5 font-medium text-warn underline underline-offset-2"
+                >
+                  <TriangleAlert size={14} aria-hidden /> {doubtful} {doubtful === 1 ? "statement" : "statements"}
+                </button>
+              </Fact>
+            )}
+          </dl>
+          {data.source_url && (
+            <div className="mt-5 flex flex-wrap gap-2">
+              <Button variant="outline" asChild>
+                <a href={data.source_url} target="_blank" rel="noreferrer">Open on arXiv <ArrowUpRight /></a>
+              </Button>
+              <CopyLink />
+            </div>
           )}
-          {traced && <Fact name="Statements">{claims.length} with sources</Fact>}
-          {equations.length > 0 && <Fact name="Key equations">{equations.length}</Fact>}
-          {doubtful > 0 && (
-            <Fact name="To check yourself">
-              <button
-                type="button"
-                onClick={onCheck}
-                className="flex items-center gap-1.5 font-medium text-warn underline underline-offset-2"
-              >
-                <TriangleAlert size={14} aria-hidden /> {doubtful} {doubtful === 1 ? "statement" : "statements"}
-              </button>
-            </Fact>
+          {data.truncated && <Note>This paper is long, so the ends of some sections were not read.</Note>}
+          {data.ocr_pages && data.ocr_pages.length > 0 && (
+            <Note>Read from a scan, so it may contain errors: page {data.ocr_pages.join(", ")}.</Note>
           )}
-        </dl>
-        {data.source_url && (
-          <div className="mt-5 flex flex-wrap gap-2">
-            <Button variant="outline" asChild>
-              <a href={data.source_url} target="_blank" rel="noreferrer">Open on arXiv <ArrowUpRight /></a>
-            </Button>
-            <CopyLink />
-          </div>
-        )}
-        {data.truncated && <Note>This paper is long, so the ends of some sections were not read.</Note>}
-        {data.ocr_pages && data.ocr_pages.length > 0 && (
-          <Note>Read from a scan, so it may contain errors: page {data.ocr_pages.join(", ")}.</Note>
-        )}
-      </header>
+        </header>
+      </Reveal>
 
-      <div className="mt-8">{list(data.tldr ?? data.abstract_summary, "tldr", true)}</div>
-      {traced && <Note>Choose any sentence to see where it comes from.</Note>}
+      <Reveal order={1}>
+        <div className="mt-8">{list(data.tldr ?? data.abstract_summary, "tldr", true)}</div>
+        {traced && <Note>Choose any sentence to see where it comes from.</Note>}
+      </Reveal>
 
-      {parts(data).map(({ id, title }) => {
+      {parts(data).map(({ id, title }, i) => {
         if (id === "overview" || id === "equations" || id === "sections") return null;
         const value = toClaims(data[id]);
         return (
-          <Part key={id} id={id} title={title}>
+          <Part key={id} id={id} title={title} order={i + 1}>
             {value.length > 0
               ? list(value, id)
               : <p className="text-muted-foreground">None were found in the text. The paper may still have some.</p>}
@@ -87,7 +88,7 @@ export function SummaryView({ data, chosen, onChoose, onEquation, onCheck }: Pro
       })}
 
       {equations.length > 0 && (
-        <Part id="equations" title="Key equations">
+        <Part id="equations" title="Key equations" order={5} still>
           <div className="space-y-8">
             {equations.map((equation, i) => (
               <div key={i}>
@@ -108,7 +109,7 @@ export function SummaryView({ data, chosen, onChoose, onEquation, onCheck }: Pro
       )}
 
       {data.sections && data.sections.length > 0 && (
-        <Part id="sections" title="Section by section">
+        <Part id="sections" title="Section by section" order={5}>
           <div className="space-y-7">
             {data.sections.map((section, i) => (
               <div key={i}>
@@ -119,7 +120,7 @@ export function SummaryView({ data, chosen, onChoose, onEquation, onCheck }: Pro
           </div>
         </Part>
       )}
-    </motion.article>
+    </article>
   );
 }
 
@@ -132,11 +133,21 @@ function Fact({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
-function Part({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+interface PartProps {
+  id: string;
+  title: string;
+  order: number;
+  still?: boolean;
+  children: ReactNode;
+}
+
+function Part({ id, title, order, still, children }: PartProps) {
   return (
     <section id={id} className="mt-11 scroll-mt-6">
-      <h2 className="mb-3 font-paper text-2xl font-semibold">{title}</h2>
-      {children}
+      <Reveal order={order} still={still}>
+        <h2 className="mb-3 font-paper text-2xl font-semibold">{title}</h2>
+        {children}
+      </Reveal>
     </section>
   );
 }

@@ -235,4 +235,4 @@ Grafana is at http://localhost:3000 (user `admin`, password from `GRAFANA_PASSWO
 [PROJECT.md](PROJECT.md) has the full plan and what is already done.
 
 ## Licence
-The code is under the [MIT licence](LICENSE). This does not cover text quoted from papers, such as in `src/examples.json`, which belongs to the authors.
+The code is under the [MIT licence](LICENSE). This does not cover text quoted from papers, such as in `src/examples.json`, which belongs to the authors. The components in `frontend/src/components/react-bits` have [their own licence](frontend/src/components/react-bits/LICENSE.md), which does not allow passing them on by themselves. [THIRD_PARTY.md](frontend/THIRD_PARTY.md) lists all code from others.

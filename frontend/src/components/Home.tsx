@@ -1,4 +1,5 @@
 import { motion } from "motion/react";
+import { Headline, Landing } from "./Landing";
 import { PaperInput } from "./PaperInput";
 import { RichText } from "./RichText";
 
@@ -10,19 +11,19 @@ interface Props {
 
 export function Home(props: Props) {
   return (
-    <div className="mx-auto grid w-full max-w-6xl items-center gap-x-14 gap-y-14 px-5 pt-8 pb-14 @xl:px-10 @xl:pt-14 @5xl:grid-cols-[1.1fr_1fr]">
-      <div className="min-w-0">
-        <h1 className="font-paper text-4xl @xl:text-5xl leading-[1.05] font-semibold tracking-tight text-balance">
-          Read the summary. Check it against the paper.
-        </h1>
-        <p className="mt-5 mb-8 max-w-lg text-lg text-pretty text-muted-foreground">
-          SummarIQ explains a research paper in plain English. Click any sentence to see the
-          passage it came from.
-        </p>
-        <PaperInput {...props} />
+    <Landing>
+      <div className="mx-auto grid w-full max-w-6xl items-center gap-x-14 gap-y-14 px-5 pt-8 pb-14 @xl:px-10 @xl:pt-14 @5xl:grid-cols-[1.1fr_1fr]">
+        <div className="min-w-0">
+          <Headline>Read the summary. Check it against the paper.</Headline>
+          <p className="mt-5 mb-8 max-w-lg text-lg text-pretty text-muted-foreground">
+            SummarIQ explains a research paper in plain English. Click any sentence to see the
+            passage it came from.
+          </p>
+          <PaperInput {...props} />
+        </div>
+        <Proof />
       </div>
-      <Proof />
-    </div>
+    </Landing>
   );
 }
 
