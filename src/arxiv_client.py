@@ -25,10 +25,11 @@ MAX_SECONDS = 60  # for one download
 SOURCE_TYPES = (".tex", ".sty", ".cls")
 ATOM = {"a": "http://www.w3.org/2005/Atom"}
 
+# The page has the same rule, in frontend/src/lib/api.ts.
 ARXIV_ID = re.compile(
-    r"(?:^|arxiv\.org/(?:abs|pdf|html|e-print|src)/|arxiv:\s*)"
+    r"(?:^|arxiv\.org/(?:abs|pdf|html|e-print|src)/|arxiv:\s*|10\.48550/arxiv\.)"
     r"(\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?/\d{7})(v\d+)?"
-    r"(?:\.pdf)?/?(?:[?#].*)?$",
+    r"(?:\.pdf)?/?(?:[?#].*|\s*\[[\w.-]+\])?$",
     re.IGNORECASE,
 )
 
