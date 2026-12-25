@@ -99,6 +99,11 @@ def test_same_home_is_one_visitor():
     assert visitors.network("2001:db8:1:2::1") == visitors.network("2001:db8:1:2:ffff::9")
 
 
+def test_ipv4_address_written_as_ipv6():
+    assert visitors.network("::ffff:192.0.2.10") == visitors.network("192.0.2.10") == "192.0.2.10"
+    assert visitors.network("::ffff:192.0.2.10") != visitors.network("::ffff:192.0.2.11")
+
+
 @pytest.mark.parametrize("backend, key, url, on", [
     ("", "", "", False), ("", "key", "", True), ("", "", "http://t5", True), ("local", "", "", True),
 ])
