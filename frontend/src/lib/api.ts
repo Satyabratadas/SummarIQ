@@ -42,10 +42,25 @@ export interface Summary {
 /** An error with a message that is meant for the reader. */
 export class ApiError extends Error {}
 
-const ARXIV_ID = /(\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?\/\d{7})(v\d+)?/;
+// The same rule as in src/arxiv_client.py. Numbers in other links can look like an arXiv ID.
+const ARXIV_ID = new RegExp(
+  String.raw`(?:^|arxiv\.org/(?:abs|pdf|html|e-print|src)/|arxiv:\s*|10\.48550/arxiv\.)` +
+    String.raw`(\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?/\d{7})(v\d+)?` +
+    String.raw`(?:\.pdf)?/?(?:[?#].*|\s*\[[\w.-]+\])?$`,
+  "i",
+);
 
 export function arxivId(text: string) {
-  return text.match(ARXIV_ID)?.[0] ?? null;
+  const found = text.trim().match(ARXIV_ID);
+  return found ? found[1]! + (found[2] ?? "").toLowerCase() : null;
+}
+
+/** The website of a link that is not from arXiv, "a DOI", or null for other text. */
+export function otherSource(text: string) {
+  const link = text.trim();
+  if (/^(doi:\s*|(https?:\/\/)?(dx\.)?doi\.org\/)?10\.\d{4,9}\/\S+$/i.test(link)) return "a DOI";
+  const host = link.match(/^(?:https?:\/\/)?(?:www\.)?((?:[\w-]+\.)+[a-z]{2,})(?:[/?#:]|$)/i)?.[1]?.toLowerCase();
+  return host && !/(^|\.)arxiv\.org$/.test(host) ? host : null;
 }
 
 export const MAX_UPLOAD_MB = 20;

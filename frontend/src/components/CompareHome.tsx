@@ -1,6 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
-import { arxivId } from "../lib/api";
+import { arxivId, otherSource } from "../lib/api";
 import { CHECKED, PAIRS, READABLE } from "../lib/papers";
 import { Headline, Landing } from "./Landing";
 import { RichText } from "./RichText";
@@ -23,6 +23,10 @@ export function CompareHome({ onSubmit, onSummarize, error, initial }: Props) {
     e.preventDefault();
     const [first, second] = papers.map((paper) => arxivId(paper));
     if (!first || !second) {
+      const other = papers.map(otherSource).find(Boolean);
+      if (other) {
+        return setProblem(`Only papers on arXiv can be compared, so ${other === "a DOI" ? "this DOI" : `a link from ${other}`} does not work. Many papers are on arXiv too: search there for the title.`);
+      }
       return setProblem("Paste an arXiv link or ID in both boxes, such as arxiv.org/abs/1412.6980 or 1412.6980.");
     }
     onSubmit(first, second);

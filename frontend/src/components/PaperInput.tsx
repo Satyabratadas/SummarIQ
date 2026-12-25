@@ -1,6 +1,6 @@
 import { ArrowRight, FileText, Paperclip, X } from "lucide-react";
 import { type DragEvent, type FormEvent, useId, useRef, useState } from "react";
-import { arxivId, fileProblem } from "../lib/api";
+import { arxivId, fileProblem, otherSource } from "../lib/api";
 
 const EXAMPLES = [
   ["Attention Is All You Need", "1706.03762"],
@@ -35,6 +35,10 @@ export function PaperInput({ onSubmit, error, initial }: Props) {
     if (file) return onSubmit(file);
     if (!link.trim()) return setProblem("Paste an arXiv link or ID, or choose a file.");
     if (!arxivId(link)) {
+      const other = otherSource(link);
+      if (other) {
+        return setProblem(`SummarIQ can open links from arXiv, but not from ${other === "a DOI" ? "other websites" : other}. Download the PDF and upload it here.`);
+      }
       return setProblem("That is not an arXiv link or ID. They look like arxiv.org/abs/1706.03762 or 1706.03762.");
     }
     onSubmit(link.trim());

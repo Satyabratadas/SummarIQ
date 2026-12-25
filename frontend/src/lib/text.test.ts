@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arxivId, fileProblem, toClaims } from "./api";
+import { arxivId, otherSource, fileProblem, toClaims } from "./api";
 import { closest, parse, sentences } from "./text";
 
 describe("parse", () => {
@@ -52,7 +52,22 @@ describe("input", () => {
   it("reads arXiv links", () => {
     expect(arxivId("https://arxiv.org/pdf/1706.03762v7")).toBe("1706.03762v7");
     expect(arxivId("https://arxiv.org/abs/math.GT/0309136")).toBe("math.GT/0309136");
+    expect(arxivId(" arXiv:1706.03762V5 [cs.CL]")).toBe("1706.03762v5");
+    expect(arxivId("https://doi.org/10.48550/arXiv.2106.09685")).toBe("2106.09685");
     expect(arxivId("hello")).toBeNull();
+  });
+  it("does not take numbers in other links for an arXiv ID", () => {
+    for (const [link, source] of [
+      ["https://ieeexplore.ieee.org/document/4385722", "ieeexplore.ieee.org"],
+      ["www.nature.com/articles/4385722", "nature.com"],
+      ["10.1109/TPAMI.2016.2577031", "a DOI"],
+      ["https://doi.org/10.1145/3292500.3330701", "a DOI"],
+      ["Attention is all you need", null],
+      ["https://arxiv.org/list/cs.CL/recent", null],
+    ] as const) {
+      expect(arxivId(link)).toBeNull();
+      expect(otherSource(link)).toBe(source);
+    }
   });
   it("refuses other files before the upload", () => {
     expect(fileProblem(new File(["x"], "a.docx"))).toMatch("PDF");

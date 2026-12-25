@@ -19,12 +19,17 @@ DOC = r"\documentclass{article}\begin{document}Hi\end{document}"
     ("https://arxiv.org/abs/2510.08387v1", "2510.08387v1"),
     ("http://www.arxiv.org/pdf/2510.08387v1.pdf?download=1", "2510.08387v1"),
     ("https://arxiv.org/abs/math.AG/0601001", "math.AG/0601001"),
+    ("https://doi.org/10.48550/arXiv.2106.09685", "2106.09685"),
+    ("arXiv:2106.09685v2 [cs.CL]", "2106.09685v2"),
 ])
 def test_parse_id(text, expected):
     assert parse_id(text) == expected
 
 
-@pytest.mark.parametrize("text", ["", "hello", "https://example.com/1706.03762/x", "../1706"])
+@pytest.mark.parametrize("text", [
+    "", "hello", "https://example.com/1706.03762/x", "../1706",
+    "https://ieeexplore.ieee.org/document/4385722", "10.1109/TPAMI.2016.2577031",
+])
 def test_parse_id_rejects(text):
     with pytest.raises(ArxivError):
         parse_id(text)
