@@ -264,6 +264,32 @@ BOXED = re.compile(
 )
 
 
+# What only sets the layout, such as "\hskip 0.9em plus 0.3em" or the "{2}{*}" of
+# "\multirow{2}{*}{shown}", and definitions of commands.
+# Only names of lengths, such as "\linewidth": any other command after one of these is text.
+REGISTER = r"\\(?:[a-zA-Z]*(?:sep|skip|indent|width|height|depth)|fill|p@|z@)(?![a-zA-Z@])"
+LENGTH = (
+    rf"(?:[-+]?\s*(?:(?:\d+\.?\d*|\.\d+)\s*(?:(?:em|ex|pt|pc|cm|mm|in|bp|sp)(?![a-zA-Z])|{REGISTER})"
+    rf"|{REGISTER}))"
+)
+GROUP = r"\s*(?:\[[^\]]*\]\s*)*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}"
+LAYOUT = re.compile("|".join((
+    # Commands such as "\noindent" take no length, so a number after them is text.
+    r"\\(?!(?:noindent|smallskip|medskip|bigskip|unskip|removelastskip)(?![a-zA-Z]))"
+    r"(?:[hv]skip|kern|[hv]glue|[a-zA-Z]+(?:sep|skip|indent|width|height))(?![a-zA-Z])\s*=?\s*"
+    rf"(?:\{{\s*{LENGTH}\s*\}}|{LENGTH}(?:\s*plus\s*{LENGTH})?(?:\s*minus\s*{LENGTH})?)",
+    rf"\\specialrule(?:{GROUP}){{3}}",
+    r"\\(?:rule|setlength|addtolength|setcounter|resizebox|multicolumn|multirow|fontsize)\*?"
+    rf"(?:{GROUP}){{2}}",
+    rf"\\(?:(?:re)?newcommand|providecommand|DeclareMathOperator)\*?"
+    rf"(?:\s*\\[a-zA-Z]+|{GROUP}){GROUP}",
+    rf"\\begin\s*\{{(?:wrapfigure|wraptable|tabularx|tabular\*)\}}(?:{GROUP}){{2}}",
+    rf"\\begin\s*\{{(?:tabular|array|minipage|adjustbox|multicols)\}}{GROUP}",
+    rf"\\(?:raisebox|parbox|scalebox|captionsetup|cline|cmidrule\s*(?:\([a-z]*\))?){GROUP}",
+    r"\\(?:addlinespace|\\)\s*\[[^\]]*\]",
+)))
+
+
 def readable(latex):
     """LaTeX prose as text with $math$, close enough to compare with the paper."""
     math = []
@@ -287,6 +313,7 @@ def readable(latex):
         + r"|(?<!\\)\$(?P<inline>[^$]+?)(?<!\\)\$|\\\((?P<paren>.+?)\\\)",
         keep, latex, flags=re.DOTALL,
     )
+    text = LAYOUT.sub(" ", text)
     text = re.sub(r"\\(?:label|vspace|hspace|input|includegraphics|bibitem|color|textcolor)\*?"
                   r"\s*(?:\[[^\]]*\])?\s*\{[^{}]*\}", "", text)
     text = re.sub(r"\\(?:(?:sub)+section|(?:sub)?paragraph)\*?\s*\{([^{}]*)\}",

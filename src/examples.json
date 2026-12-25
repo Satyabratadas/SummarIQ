@@ -1,5 +1,5 @@
 {
-"version": "9",
+"version": "10",
 "results": {
 "1412.6980|1711.05101": {
 "steps": [
@@ -20,7 +20,7 @@
 "marked": null,
 "original": "\\textit{\\textbf{g}}_t \\leftarrow \\nabla f_t(\\bm{\\theta}_{t-1})",
 "quote": "$\\textit{\\textbf{g}}_t \\leftarrow \\nabla f_t(\\bm{\\theta}_{t-1})$",
-"passage": 19,
+"passage": 18,
 "skipped": [
 "$\\displaystyle + \\lambda\\bm{\\theta}_{t-1}$"
 ],
@@ -48,7 +48,7 @@
 "marked": null,
 "original": "\\textit{\\textbf{m}}_t \\leftarrow \\beta_1 \\textit{\\textbf{m}}_{t-1} + (1 - \\beta_1) \\textit{\\textbf{g}}_t",
 "quote": "$\\textit{\\textbf{m}}_t \\leftarrow \\beta_1 \\textit{\\textbf{m}}_{t-1} + (1 - \\beta_1) \\textit{\\textbf{g}}_t$",
-"passage": 19,
+"passage": 18,
 "skipped": [],
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
@@ -74,7 +74,7 @@
 "marked": null,
 "original": "\\textit{\\textbf{v}}_t \\leftarrow \\beta_2 \\textit{\\textbf{v}}_{t-1} + (1 - \\beta_2) \\textit{\\textbf{g}}^2_t",
 "quote": "$\\textit{\\textbf{v}}_t \\leftarrow \\beta_2 \\textit{\\textbf{v}}_{t-1} + (1 - \\beta_2) \\textit{\\textbf{g}}^2_t$",
-"passage": 19,
+"passage": 18,
 "skipped": [],
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
@@ -100,7 +100,7 @@
 "marked": null,
 "original": "\\hat{\\textit{\\textbf{m}}}_t \\leftarrow \\textit{\\textbf{m}}_t/(1 - \\beta_1^t)",
 "quote": "$\\hat{\\textit{\\textbf{m}}}_t \\leftarrow \\textit{\\textbf{m}}_t/(1 - \\beta_1^t)$",
-"passage": 19,
+"passage": 18,
 "skipped": [],
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
@@ -126,7 +126,7 @@
 "marked": null,
 "original": "\\hat{\\textit{\\textbf{{v}}}}_t \\leftarrow \\textit{\\textbf{v}}_t/(1 - \\beta_2^t)",
 "quote": "$\\hat{\\textit{\\textbf{{v}}}}_t \\leftarrow \\textit{\\textbf{v}}_t/(1 - \\beta_2^t)$",
-"passage": 19,
+"passage": 18,
 "skipped": [],
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
@@ -143,7 +143,7 @@
 "marked": null,
 "original": "\\eta_t \\leftarrow \\text{SetScheduleMultiplier}(t)",
 "quote": "$\\eta_t \\leftarrow \\text{SetScheduleMultiplier}(t)$",
-"passage": 19,
+"passage": 18,
 "skipped": [],
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
@@ -169,7 +169,7 @@
 "marked": "\\theta \\leftarrow \\theta - \\frac{\\alpha \\textcolor{#2da44e}{\\eta} \\hat{m}}{\\epsilon + \\sqrt{\\hat{v}}} \\textcolor{#2da44e}{- \\eta \\lambda \\theta}",
 "original": "\\bm{\\theta}_t \\leftarrow \\bm{\\theta}_{t-1} - \\eta_t \\left( \\alpha \\hat{\\textit{\\textbf{m}}}_t / (\\sqrt{\\hat{\\textit{\\textbf{v}}}_t} + \\epsilon) {\\displaystyle + \\lambda\\bm{\\theta}_{t-1}} \\right)",
 "quote": "$\\bm{\\theta}_t \\leftarrow \\bm{\\theta}_{t-1} - \\eta_t \\left( \\alpha \\hat{\\textit{\\textbf{m}}}_t / (\\sqrt{\\hat{\\textit{\\textbf{v}}}_t} + \\epsilon) {\\displaystyle + \\lambda\\bm{\\theta}_{t-1}} \\right)$",
-"passage": 19,
+"passage": 18,
 "skipped": [],
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
@@ -205,7 +205,7 @@
 "symbol": "\\lambda",
 "meaning": "defines the rate of the weight decay per step",
 "quote": "where $\\lambda$ defines the rate of the weight decay per step and $\\nabla f_t(\\bm{\\theta}_t)$ is the $t$-th batch gradient to be multiplied by a learning rate $\\alpha$.",
-"passage": 16,
+"passage": 15,
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
 },
@@ -218,7 +218,7 @@
 "symbol": "\\eta",
 "meaning": "schedule multiplier",
 "quote": "vector $\\bm{\\theta}_{t=0} \\in {\\rm I R}^n$, first moment vector $\\textit{\\textbf{m}}_{t=0} \\leftarrow \\textit{\\textbf{0}}$, schedule multiplier $\\eta_{t=0} \\in {\\rm I R}$ $t \\leftarrow t + 1$ $\\nabla f_t(\\bm{\\theta}_{t-1}) \\leftarrow \\text{SelectBatch}(\\bm{\\theta}_{t-1})$ select batch and return",
-"passage": 18,
+"passage": 17,
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
 },
@@ -238,7 +238,7 @@
 "symbol": "\\theta",
 "meaning": "parameter vector",
 "quote": "weight decay/L$_2$ regularization factor $\\lambda \\in {\\rm I R}$ initialize time step $t \\leftarrow 0$, parameter vector $\\bm{\\theta}_{t=0} \\in {\\rm I R}^n$, first moment vector $\\textit{\\textbf{m}}_{t=0} \\leftarrow \\textit{\\textbf{0}}$, schedule multiplier",
-"passage": 18,
+"passage": 17,
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
 },
@@ -258,7 +258,7 @@
 "symbol": "\\alpha",
 "meaning": "learning rate",
 "quote": "defines the rate of the weight decay per step and $\\nabla f_t(\\bm{\\theta}_t)$ is the $t$-th batch gradient to be multiplied by a learning rate $\\alpha$.",
-"passage": 16,
+"passage": 15,
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
 },
@@ -278,7 +278,7 @@
 "symbol": "f",
 "meaning": "batch loss functions",
 "quote": "SGD, it is equivalent to standard L$_2$ regularization: Standard SGD with base learning rate $\\alpha$ executes the same steps on batch loss functions $f_t(\\bm{\\theta})$ with weight decay $\\lambda$ (defined in Equation [ref]) as it executes without weight decay on",
-"passage": 16,
+"passage": 15,
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
 },
@@ -298,7 +298,7 @@
 "symbol": "t",
 "meaning": "time step",
 "quote": "momentum factor $\\beta_1 \\in {\\rm I R}$, weight decay/L$_2$ regularization factor $\\lambda \\in {\\rm I R}$ initialize time step $t \\leftarrow 0$, parameter vector $\\bm{\\theta}_{t=0} \\in {\\rm I R}^n$, first moment vector $\\textit{\\textbf{m}}_{t=0} \\leftarrow \\textit{\\textbf{0}}$,",
-"passage": 18,
+"passage": 17,
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
 },
@@ -318,7 +318,7 @@
 "symbol": "\\beta_1",
 "meaning": "momentum factor",
 "quote": "and SpringGreenSGD with decoupled weight decay (SGDW), both with momentum given initial learning rate $\\alpha \\in {\\rm I R}$, momentum factor $\\beta_1 \\in {\\rm I R}$, weight decay/L$_2$ regularization factor $\\lambda \\in {\\rm I R}$ initialize time step $t \\leftarrow 0$, parameter vector",
-"passage": 18,
+"passage": 17,
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
 },
@@ -338,7 +338,7 @@
 "symbol": "m",
 "meaning": "first moment vector",
 "quote": "initialize time step $t \\leftarrow 0$, parameter vector $\\bm{\\theta}_{t=0} \\in {\\rm I R}^n$, first moment vector $\\textit{\\textbf{m}}_{t=0} \\leftarrow \\textit{\\textbf{0}}$, schedule multiplier $\\eta_{t=0} \\in {\\rm I R}$ $t \\leftarrow t + 1$",
-"passage": 18,
+"passage": 17,
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
 },
@@ -358,7 +358,7 @@
 "symbol": "g",
 "meaning": "gradient of the log likelihood of the mini batch at time $t$",
 "quote": "filtering distribution's mean: $$\\bm{\\mu}_{post} = \\bm{\\mu}_{prior} + \\bm{\\Sigma}_{post} \\times \\bm{g}$$ where $\\bm{g}$ is the gradient of the log likelihood of the mini batch at time $t$.",
-"passage": 30,
+"passage": 29,
 "section": "Justification of Decoupled Weight Decay via a View of Adaptive Gradient Methods as Bayesian Filtering",
 "page": null
 },
@@ -378,7 +378,7 @@
 "symbol": "\\beta_2",
 "meaning": "decay rate of the moving average $v$",
 "quote": "$\\textit{\\textbf{v}}_t \\leftarrow \\beta_2 \\textit{\\textbf{v}}_{t-1} + (1 - \\beta_2) \\textit{\\textbf{g}}^2_t$",
-"passage": 19,
+"passage": 18,
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
 },
@@ -398,7 +398,7 @@
 "symbol": "\\epsilon",
 "meaning": "added to the square root",
 "quote": "$\\bm{\\theta}_t \\leftarrow \\bm{\\theta}_{t-1} - \\eta_t \\left( \\alpha \\hat{\\textit{\\textbf{m}}}_t / (\\sqrt{\\hat{\\textit{\\textbf{v}}}_t} + \\epsilon) {\\displaystyle + \\lambda\\bm{\\theta}_{t-1}} \\right)$",
-"passage": 19,
+"passage": 18,
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
 },
@@ -418,7 +418,7 @@
 "symbol": "v",
 "meaning": "second moment vector",
 "quote": "first moment vector $\\textit{\\textbf{m}}_{t=0} \\leftarrow \\textit{\\textbf{0}}$, second moment vector $\\textit{\\textbf{v}}_{t=0} \\leftarrow \\textit{\\textbf{0}}$, schedule multiplier $\\eta_{t=0} \\in {\\rm I R}$ $t \\leftarrow t + 1$",
-"passage": 19,
+"passage": 18,
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
 },
@@ -438,7 +438,7 @@
 "symbol": "\\hat{m}",
 "meaning": "$m$ corrected for its start at zero",
 "quote": "$\\hat{\\textit{\\textbf{m}}}_t \\leftarrow \\textit{\\textbf{m}}_t/(1 - \\beta_1^t)$",
-"passage": 19,
+"passage": 18,
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
 },
@@ -458,7 +458,7 @@
 "symbol": "\\hat{v}",
 "meaning": "$v$ corrected for its start at zero",
 "quote": "$\\hat{\\textit{\\textbf{{v}}}}_t \\leftarrow \\textit{\\textbf{v}}_t/(1 - \\beta_2^t)$",
-"passage": 19,
+"passage": 18,
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
 },
@@ -2250,7 +2250,7 @@
 "second": {
 "symbol": "\\theta",
 "meaning": "update model parameters",
-"quote": "$\\hat{v}_t \\leftarrow v_t / (1 - \\beta^t_2)$ update model parameters $\\theta_t \\leftarrow \\theta_{t-1} - \\eta_t(\\hat{m}_t/(\\sqrt{\\hat{v}_t} + \\epsilon) + \\lambda\\theta_{t-1})$ return $\\theta_t$ \\, .48 Lion Optimizer (ours) given $\\beta_1$, $\\beta_2$,",
+"quote": "$\\hat{v}_t \\leftarrow v_t / (1 - \\beta^t_2)$ update model parameters $\\theta_t \\leftarrow \\theta_{t-1} - \\eta_t(\\hat{m}_t/(\\sqrt{\\hat{v}_t} + \\epsilon) + \\lambda\\theta_{t-1})$ return $\\theta_t$ \\, Lion Optimizer (ours) given $\\beta_1$, $\\beta_2$, $\\lambda$,",
 "passage": 96,
 "section": "Pseudocode for AdamW and Lion",
 "page": null
@@ -2296,19 +2296,6 @@
 "page": null
 },
 "reason": "Both are the learning rate, written differently."
-},
-{
-"status": "not sure",
-"first": null,
-"second": {
-"symbol": "c",
-"meaning": "update model parameters",
-"quote": "$\\theta_0$, $m_0\\leftarrow 0$ $\\theta_t$ not converged $g_t \\leftarrow \\nabla_\\theta f(\\theta_{t-1})$ update model parameters $c_t \\leftarrow \\beta_1 m_{t-1} + (1-\\beta_1)g_t$ $\\theta_t \\leftarrow \\theta_{t-1} - \\eta_t(\\text{sign}(c_t) + \\lambda\\theta_{t-1})$ update EMA of $g_t$",
-"passage": 96,
-"section": "Pseudocode for AdamW and Lion",
-"page": null
-},
-"reason": "The first paper uses it without a definition."
 },
 {
 "status": "not sure",
@@ -2409,6 +2396,19 @@
 "page": null
 },
 "reason": "Nothing in the paper defines it."
+},
+{
+"status": "not sure",
+"first": null,
+"second": {
+"symbol": "c",
+"meaning": "update model parameters",
+"quote": "$\\theta_0$, $m_0\\leftarrow 0$ $\\theta_t$ not converged $g_t \\leftarrow \\nabla_\\theta f(\\theta_{t-1})$ update model parameters $c_t \\leftarrow \\beta_1 m_{t-1} + (1-\\beta_1)g_t$ $\\theta_t \\leftarrow \\theta_{t-1} - \\eta_t(\\text{sign}(c_t) + \\lambda\\theta_{t-1})$ update EMA of $g_t$",
+"passage": 96,
+"section": "Pseudocode for AdamW and Lion",
+"page": null
+},
+"reason": "The first paper uses it without a definition."
 }
 ],
 "notation": [
@@ -2457,7 +2457,7 @@
 "marked": null,
 "original": "\\textit{\\textbf{g}}_t \\leftarrow \\nabla f_t(\\bm{\\theta}_{t-1})",
 "quote": "$\\textit{\\textbf{g}}_t \\leftarrow \\nabla f_t(\\bm{\\theta}_{t-1})$",
-"passage": 19,
+"passage": 18,
 "skipped": [
 "$\\displaystyle + \\lambda\\bm{\\theta}_{t-1}$"
 ],
@@ -2485,7 +2485,7 @@
 "marked": null,
 "original": "\\textit{\\textbf{m}}_t \\leftarrow \\beta_1 \\textit{\\textbf{m}}_{t-1} + (1 - \\beta_1) \\textit{\\textbf{g}}_t",
 "quote": "$\\textit{\\textbf{m}}_t \\leftarrow \\beta_1 \\textit{\\textbf{m}}_{t-1} + (1 - \\beta_1) \\textit{\\textbf{g}}_t$",
-"passage": 19,
+"passage": 18,
 "skipped": [],
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
@@ -2511,7 +2511,7 @@
 "marked": null,
 "original": "\\textit{\\textbf{v}}_t \\leftarrow \\beta_2 \\textit{\\textbf{v}}_{t-1} + (1 - \\beta_2) \\textit{\\textbf{g}}^2_t",
 "quote": "$\\textit{\\textbf{v}}_t \\leftarrow \\beta_2 \\textit{\\textbf{v}}_{t-1} + (1 - \\beta_2) \\textit{\\textbf{g}}^2_t$",
-"passage": 19,
+"passage": 18,
 "skipped": [],
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
@@ -2537,7 +2537,7 @@
 "marked": null,
 "original": "\\hat{\\textit{\\textbf{m}}}_t \\leftarrow \\textit{\\textbf{m}}_t/(1 - \\beta_1^t)",
 "quote": "$\\hat{\\textit{\\textbf{m}}}_t \\leftarrow \\textit{\\textbf{m}}_t/(1 - \\beta_1^t)$",
-"passage": 19,
+"passage": 18,
 "skipped": [],
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
@@ -2563,7 +2563,7 @@
 "marked": null,
 "original": "\\hat{\\textit{\\textbf{{v}}}}_t \\leftarrow \\textit{\\textbf{v}}_t/(1 - \\beta_2^t)",
 "quote": "$\\hat{\\textit{\\textbf{{v}}}}_t \\leftarrow \\textit{\\textbf{v}}_t/(1 - \\beta_2^t)$",
-"passage": 19,
+"passage": 18,
 "skipped": [],
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
@@ -2606,7 +2606,7 @@
 "marked": null,
 "original": "\\eta_t \\leftarrow \\text{SetScheduleMultiplier}(t)",
 "quote": "$\\eta_t \\leftarrow \\text{SetScheduleMultiplier}(t)$",
-"passage": 19,
+"passage": 18,
 "skipped": [],
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
@@ -2623,7 +2623,7 @@
 "marked": "\\theta \\leftarrow \\theta \\textcolor{#e5534b}{- \\frac{\\alpha \\eta \\hat{m}}{\\epsilon + \\sqrt{\\hat{v}}}} \\textcolor{#e5534b}{- \\eta \\lambda \\theta}",
 "original": "\\bm{\\theta}_t \\leftarrow \\bm{\\theta}_{t-1} - \\eta_t \\left( \\alpha \\hat{\\textit{\\textbf{m}}}_t / (\\sqrt{\\hat{\\textit{\\textbf{v}}}_t} + \\epsilon) {\\displaystyle + \\lambda\\bm{\\theta}_{t-1}} \\right)",
 "quote": "$\\bm{\\theta}_t \\leftarrow \\bm{\\theta}_{t-1} - \\eta_t \\left( \\alpha \\hat{\\textit{\\textbf{m}}}_t / (\\sqrt{\\hat{\\textit{\\textbf{v}}}_t} + \\epsilon) {\\displaystyle + \\lambda\\bm{\\theta}_{t-1}} \\right)$",
-"passage": 19,
+"passage": 18,
 "skipped": [],
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
@@ -2676,7 +2676,7 @@
 "symbol": "\\eta",
 "meaning": "schedule multiplier",
 "quote": "vector $\\bm{\\theta}_{t=0} \\in {\\rm I R}^n$, first moment vector $\\textit{\\textbf{m}}_{t=0} \\leftarrow \\textit{\\textbf{0}}$, schedule multiplier $\\eta_{t=0} \\in {\\rm I R}$ $t \\leftarrow t + 1$ $\\nabla f_t(\\bm{\\theta}_{t-1}) \\leftarrow \\text{SelectBatch}(\\bm{\\theta}_{t-1})$ select batch and return",
-"passage": 18,
+"passage": 17,
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
 },
@@ -2696,7 +2696,7 @@
 "symbol": "v",
 "meaning": "second moment vector",
 "quote": "first moment vector $\\textit{\\textbf{m}}_{t=0} \\leftarrow \\textit{\\textbf{0}}$, second moment vector $\\textit{\\textbf{v}}_{t=0} \\leftarrow \\textit{\\textbf{0}}$, schedule multiplier $\\eta_{t=0} \\in {\\rm I R}$ $t \\leftarrow t + 1$",
-"passage": 19,
+"passage": 18,
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
 },
@@ -2716,7 +2716,7 @@
 "symbol": "\\lambda",
 "meaning": "defines the rate of the weight decay per step",
 "quote": "where $\\lambda$ defines the rate of the weight decay per step and $\\nabla f_t(\\bm{\\theta}_t)$ is the $t$-th batch gradient to be multiplied by a learning rate $\\alpha$.",
-"passage": 16,
+"passage": 15,
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
 },
@@ -2736,7 +2736,7 @@
 "symbol": "t",
 "meaning": "time step",
 "quote": "momentum factor $\\beta_1 \\in {\\rm I R}$, weight decay/L$_2$ regularization factor $\\lambda \\in {\\rm I R}$ initialize time step $t \\leftarrow 0$, parameter vector $\\bm{\\theta}_{t=0} \\in {\\rm I R}^n$, first moment vector $\\textit{\\textbf{m}}_{t=0} \\leftarrow \\textit{\\textbf{0}}$,",
-"passage": 18,
+"passage": 17,
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
 },
@@ -2756,7 +2756,7 @@
 "symbol": "g",
 "meaning": "gradient of the log likelihood of the mini batch at time $t$",
 "quote": "filtering distribution's mean: $$\\bm{\\mu}_{post} = \\bm{\\mu}_{prior} + \\bm{\\Sigma}_{post} \\times \\bm{g}$$ where $\\bm{g}$ is the gradient of the log likelihood of the mini batch at time $t$.",
-"passage": 30,
+"passage": 29,
 "section": "Justification of Decoupled Weight Decay via a View of Adaptive Gradient Methods as Bayesian Filtering",
 "page": null
 },
@@ -2776,7 +2776,7 @@
 "symbol": "m",
 "meaning": "first moment vector",
 "quote": "initialize time step $t \\leftarrow 0$, parameter vector $\\bm{\\theta}_{t=0} \\in {\\rm I R}^n$, first moment vector $\\textit{\\textbf{m}}_{t=0} \\leftarrow \\textit{\\textbf{0}}$, schedule multiplier $\\eta_{t=0} \\in {\\rm I R}$ $t \\leftarrow t + 1$",
-"passage": 18,
+"passage": 17,
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
 },
@@ -2796,7 +2796,7 @@
 "symbol": "\\beta_1",
 "meaning": "momentum factor",
 "quote": "and SpringGreenSGD with decoupled weight decay (SGDW), both with momentum given initial learning rate $\\alpha \\in {\\rm I R}$, momentum factor $\\beta_1 \\in {\\rm I R}$, weight decay/L$_2$ regularization factor $\\lambda \\in {\\rm I R}$ initialize time step $t \\leftarrow 0$, parameter vector",
-"passage": 18,
+"passage": 17,
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
 },
@@ -2816,7 +2816,7 @@
 "symbol": "\\beta_2",
 "meaning": "decay rate of the moving average $v$",
 "quote": "$\\textit{\\textbf{v}}_t \\leftarrow \\beta_2 \\textit{\\textbf{v}}_{t-1} + (1 - \\beta_2) \\textit{\\textbf{g}}^2_t$",
-"passage": 19,
+"passage": 18,
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
 },
@@ -2836,7 +2836,7 @@
 "symbol": "\\epsilon",
 "meaning": "added to the square root",
 "quote": "$\\bm{\\theta}_t \\leftarrow \\bm{\\theta}_{t-1} - \\eta_t \\left( \\alpha \\hat{\\textit{\\textbf{m}}}_t / (\\sqrt{\\hat{\\textit{\\textbf{v}}}_t} + \\epsilon) {\\displaystyle + \\lambda\\bm{\\theta}_{t-1}} \\right)$",
-"passage": 19,
+"passage": 18,
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
 },
@@ -2856,7 +2856,7 @@
 "symbol": "\\alpha",
 "meaning": "learning rate",
 "quote": "defines the rate of the weight decay per step and $\\nabla f_t(\\bm{\\theta}_t)$ is the $t$-th batch gradient to be multiplied by a learning rate $\\alpha$.",
-"passage": 16,
+"passage": 15,
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
 },
@@ -2876,7 +2876,7 @@
 "symbol": "\\theta",
 "meaning": "parameter vector",
 "quote": "weight decay/L$_2$ regularization factor $\\lambda \\in {\\rm I R}$ initialize time step $t \\leftarrow 0$, parameter vector $\\bm{\\theta}_{t=0} \\in {\\rm I R}^n$, first moment vector $\\textit{\\textbf{m}}_{t=0} \\leftarrow \\textit{\\textbf{0}}$, schedule multiplier",
-"passage": 18,
+"passage": 17,
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
 },
@@ -2896,7 +2896,7 @@
 "second": {
 "symbol": "\\phi",
 "meaning": "scaling function",
-"quote": ".48 $\\text{Lars}$ Input: $x_1 \\in \\mathbb{R}^d$, learning rate $\\{\\eta_t\\}_{t=1}^T$, parameter $0 < \\beta_{1} < 1$, scaling function $\\phi$, $\\epsilon > 0$ Set $m_{0} = 0$ $t=1$ to $T$ Draw b samples $S_t$ from $\\mathbb{P}$ Compute",
+"quote": "$\\text{Lars}$ Input: $x_1 \\in \\mathbb{R}^d$, learning rate $\\{\\eta_t\\}_{t=1}^T$, parameter $0 < \\beta_{1} < 1$, scaling function $\\phi$, $\\epsilon > 0$ Set $m_{0} = 0$ $t=1$ to $T$ Draw b samples $S_t$ from $\\mathbb{P}$ Compute",
 "passage": 26,
 "section": "Algorithms",
 "page": null
@@ -2909,7 +2909,7 @@
 "symbol": "f",
 "meaning": "batch loss functions",
 "quote": "SGD, it is equivalent to standard L$_2$ regularization: Standard SGD with base learning rate $\\alpha$ executes the same steps on batch loss functions $f_t(\\bm{\\theta})$ with weight decay $\\lambda$ (defined in Equation [ref]) as it executes without weight decay on",
-"passage": 16,
+"passage": 15,
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
 },
@@ -2922,7 +2922,7 @@
 "symbol": "\\hat{m}",
 "meaning": "$m$ corrected for its start at zero",
 "quote": "$\\hat{\\textit{\\textbf{m}}}_t \\leftarrow \\textit{\\textbf{m}}_t/(1 - \\beta_1^t)$",
-"passage": 19,
+"passage": 18,
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
 },
@@ -2935,7 +2935,7 @@
 "symbol": "\\hat{v}",
 "meaning": "$v$ corrected for its start at zero",
 "quote": "$\\hat{\\textit{\\textbf{{v}}}}_t \\leftarrow \\textit{\\textbf{v}}_t/(1 - \\beta_2^t)$",
-"passage": 19,
+"passage": 18,
 "section": "Decoupling the Weight Decay from the Gradient-based Update",
 "page": null
 },

@@ -5,7 +5,7 @@ import pytest
 from src.models import llm_summarizer
 from src.models.errors import ModelUnavailable
 from src.models.llm_summarizer import (
-    LlmSummarizer, build_prompt, parse_answer, section_limit,
+    LlmSummarizer, PaperSummary, build_prompt, parse_answer, section_limit,
 )
 from src.passages import number_passages
 
@@ -52,6 +52,12 @@ def test_statements_point_to_passages(llm):
         "section": "Intro", "page": None, "text": "We reach 28.4 BLEU here.",
     }
     assert set(result["passages"]) == {"1", "2"}  # only the cited ones
+
+
+def test_the_abstract_is_the_last_source():
+    claim = PaperSummary(tldr=[{"text": "It works.", "sources": [1, 3, 2]}])
+    result = LlmSummarizer._result(PAPER, number_passages(PAPER), [], claim, False)
+    assert result["tldr"][0]["sources"] == [3, 2, 1]
 
 
 def test_doubtful_statements_are_marked(llm):
