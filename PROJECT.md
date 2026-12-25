@@ -234,7 +234,7 @@ summariq/
   verify/              faithfulness.py
   eval/                datasets.py, metrics.py, run.py
   api/                 main.py, routes/, jobs.py, storage.py, metrics.py
-ui/                    Gradio app (web front end later)
+frontend/              the page
 scripts/               fetch_arxiv.py, build_manifest.py
 tests/                 unit + fixtures (a few tiny .tex / .pdf samples)
 deploy/                Dockerfile, docker-compose.yml, prometheus/, grafana/
@@ -349,6 +349,8 @@ When a paper also prints the algorithm of a baseline, the caption that has the n
 the title shows which one is its own. If that does not settle it, there is no result.
 
 **Phase 3 — Trust**
+- [x] A new page in `frontend/` replaces Gradio. `deployment/web.py` decides what the public can
+  reach, and sets the address of each visitor itself.
 - [x] Each summary point links to its source passage; missing sources and
   numbers are flagged.
 - [ ] Equation X-ray: click a symbol to see its meaning and where it was defined.

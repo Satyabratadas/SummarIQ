@@ -10,6 +10,15 @@ from pathlib import Path
 
 from src.arxiv_client import without_version
 
+# The page offers the same pairs, see frontend/src/lib/papers.ts.
+PAIRS = [
+    ("1412.6980", "1711.05101"),  # Adam, AdamW
+    ("1412.6980", "1904.09237"),  # Adam, AMSGrad
+    ("1412.6980", "1908.03265"),  # Adam, RAdam
+    ("1412.6980", "2010.07468"),  # Adam, AdaBelief
+    ("1412.6980", "2302.06675"),  # Adam, Lion
+    ("1711.05101", "1904.00962"),  # AdamW, LAMB
+]
 PATH = Path(__file__).with_suffix(".json")
 
 
@@ -34,16 +43,14 @@ def find(first, second, version):
 
 
 def main():
-    from deployment.gradio_app import CHECKED, EXAMPLES
     from src import app, arxiv_client
 
     results = {}
-    for pair in EXAMPLES:
-        first, second = (CHECKED[name] for name in pair)
+    for first, second in PAIRS:
         results[f"{first}|{second}"] = app._compare([
             arxiv_client.fetch_metadata(i) for i in (first, second)
         ])
-        print(*pair)
+        print(first, second)
     text = json.dumps({"version": app.COMPARE_VERSION, "results": results}, indent=1)
     PATH.write_text(re.sub(r"\n\s+", "\n", text) + "\n", encoding="utf-8")
 

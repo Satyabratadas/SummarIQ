@@ -103,7 +103,7 @@ export function SummaryView({ data, onNew }: { data: Summary; onNew: () => void 
           transition={{ delay: 0.08 }}
           className="min-w-0"
         >
-          {list(data.tldr, "tldr", true)}
+          {list(data.tldr ?? data.abstract_summary, "tldr", true)}
           {traced && (
             <p className="mt-3 text-sm text-soft">
               {wide ? "Click" : "Tap"} any sentence to see where it comes from.

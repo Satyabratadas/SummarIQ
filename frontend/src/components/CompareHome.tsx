@@ -6,7 +6,8 @@ import { RichText } from "./RichText";
 
 interface Props {
   onSubmit: (first: string, second: string) => void;
-  onSummarize: () => void;
+  /** Null when there is no summarizer. */
+  onSummarize: (() => void) | null;
   error: string | null;
   initial: [string, string];
 }
@@ -77,7 +78,7 @@ export function CompareHome({ onSubmit, onSummarize, error, initial }: Props) {
         {problem && (
           <p className="border-l-2 border-warn pl-4 leading-relaxed whitespace-pre-line">{problem}</p>
         )}
-        {refused && (
+        {refused && onSummarize && (
           <button
             type="button"
             onClick={onSummarize}

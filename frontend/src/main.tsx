@@ -7,11 +7,14 @@ import { MotionConfig } from "motion/react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { loadSettings } from "./lib/api";
+
+const settings = await loadSettings();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <MotionConfig reducedMotion="user" transition={{ duration: 0.25, ease: [0.2, 0.7, 0.2, 1] }}>
-      <App />
+      <App settings={settings} />
     </MotionConfig>
   </StrictMode>,
 );

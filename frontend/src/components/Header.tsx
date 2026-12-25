@@ -6,9 +6,10 @@ export type Page = "summarize" | "compare";
 interface Props {
   page: Page;
   onOpen: (page: Page) => void;
+  summarizer: boolean;
 }
 
-export function Header({ page, onOpen }: Props) {
+export function Header({ page, onOpen, summarizer }: Props) {
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
 
   function toggle() {
@@ -28,11 +29,11 @@ export function Header({ page, onOpen }: Props) {
 
   return (
     <header className="mx-auto flex w-full max-w-6xl items-center gap-4 px-5 py-4 sm:gap-10 sm:px-8">
-      <a {...link("summarize")} className="font-paper text-xl font-semibold">
+      <a {...link(summarizer ? "summarize" : "compare")} className="font-paper text-xl font-semibold">
         Summar<span className="bg-marker px-0.5 text-on-marker">IQ</span>
       </a>
       <nav aria-label="Main" className="flex gap-1 text-[0.9375rem] sm:gap-3">
-        {(["summarize", "compare"] as const).map((to) => (
+        {(summarizer ? (["summarize", "compare"] as const) : []).map((to) => (
           <a
             key={to}
             {...link(to)}

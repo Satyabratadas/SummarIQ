@@ -12,7 +12,7 @@ SummarIQ does two things:
 
 ## 🎥 System Demo Video
 
-This video shows the first version. The page looks different now, and the equation comparison is newer than the video.
+This video shows the first version. The page is new since then, and so is the equation comparison.
 
 [![Watch the demo](https://img.youtube.com/vi/uZSs3ksrZ98/0.jpg)](https://youtu.be/uZSs3ksrZ98)
 
@@ -37,7 +37,8 @@ This video shows the first version. The page looks different now, and the equati
 │   ├── storage.py             SQLite: finished results, daily limits, feedback
 │   ├── visitors.py            daily limit per visitor, in memory only
 │   └── summarizer_kaggle.py   T5 server, run on a GPU machine
-├── deployment                 Gradio page, one-container server, docker-compose.yml
+├── frontend                   the page: React, Tailwind, KaTeX
+├── deployment                 server for the page and the API, docker-compose.yml
 ├── evaluation                 answer key for the equation comparison, and its score
 ├── tests
 ├── docs                       DEPLOY.md, and an early version of the plan as PDF
@@ -86,7 +87,7 @@ This check is simple. A sentence without a warning can still be wrong, so read t
 | `POST /summarize-arxiv` | summary from an arXiv link or ID |
 | `POST /summarize` | summary of a `.pdf` or `.tex` file |
 | `POST /feedback` | saves a rating and a comment |
-| `GET /metrics` | numbers for Prometheus |
+| `GET /metrics` | numbers for Prometheus, not public |
 
 ### Limits and safety
 
@@ -138,41 +139,37 @@ The old T5 baseline still works with `SUMMARIQ_BACKEND=local` (after `pip instal
 All settings are explained in [.env.example](.env.example).
 
 ## Run Locally (without Docker)
-Use two terminals, both in the project folder.
-
-**Terminal 1, the API.** The second line loads your settings. Leave it out if you skipped step 4.
+The page needs [Node.js](https://nodejs.org) 20.19 or newer. Build it once, and again after each change in `frontend/`:
+```
+cd frontend
+npm ci
+npm run build
+cd ..
+```
+Then start SummarIQ in the project folder. The second line loads your settings. Leave it out if you skipped step 4.
 ```
 conda activate summariq
 set -a; source deployment/.env; set +a
-python -m uvicorn src.app:app --port 8000
+python -m deployment.server
 ```
-**Terminal 2, the page:**
-```
-conda activate summariq
-python -m deployment.gradio_app
-```
-Then open http://localhost:7860. After a change in `deployment/.env`, stop the API with Ctrl+C and run the last two lines again.
+Open http://localhost:7860. After a change in `deployment/.env`, stop it with Ctrl+C and run the last two lines again.
 
-**If a port is already in use,** choose others:
-```
-python -m uvicorn src.app:app --port 8010                                          # terminal 1
-PORT=7870 SUMMARIQ_API_URL=http://localhost:8010 python -m deployment.gradio_app   # terminal 2
-```
-Then open http://localhost:7870.
+**If the port is already in use,** choose another: `PORT=7870 python -m deployment.server`, then open http://localhost:7870.
 
 ### Try it
-1. In "Compare equations", click **Adam → AdamW**. The result is saved with the app, so it opens at once.
+1. Open **Compare** and click **Adam → AdamW**. The result is saved with the app, so it opens at once.
 2. Compare another pair, such as `1412.6980` and `1910.12249` (AdaMod). A new pair takes about half a minute.
-3. With a model connected, open "Summarizer", paste `1706.03762` and click a few sentences to check them against the paper.
+3. With a model connected, open **Summarize**, paste `1706.03762` and click a few sentences to check them against the paper.
 
 | Message | What to do |
 |---|---|
-| The SummarIQ API is not reachable | start the API in terminal 1, and check the port |
-| SUMMARIQ_LLM_URL, SUMMARIQ_LLM_API_KEY and SUMMARIQ_LLM_MODEL ... | fill in all three, then load the file and start the API again |
-| No model is configured ... | no key was loaded: load `deployment/.env` first, then start the API again |
+| SummarIQ cannot be reached | start SummarIQ again, and check the port |
+| Build the page first | run the four lines for `frontend` above |
+| SUMMARIQ_LLM_URL, SUMMARIQ_LLM_API_KEY and SUMMARIQ_LLM_MODEL ... | fill in all three, then load the file and start SummarIQ again |
+| Only "Compare" is there | no key was loaded: load `deployment/.env` first, then start SummarIQ again |
 | The model's free quota is used up | wait, or use another model or plan |
 | The model is busy right now | wait a few minutes, or use another model |
-| The model returned an error | check the key and the model name. Terminal 1 shows the details |
+| The model returned an error | check the key and the model name. The terminal shows the details |
 
 ## Run with Docker
 To run only the page and the API, in one container as on a public host:
@@ -180,7 +177,7 @@ To run only the page and the API, in one container as on a public host:
 docker build -t summariq .
 docker run -p 7860:7860 summariq
 ```
-Then open http://localhost:7860. The "Summarizer" tab is hidden until a model is set: add `--env-file deployment/.env` after `docker run`.
+Then open http://localhost:7860. "Summarize" is hidden until a model is set: add `--env-file deployment/.env` after `docker run`.
 
 To run everything, with monitoring:
 ```
@@ -188,8 +185,7 @@ cd deployment
 docker compose up --build
 ```
 This reads `deployment/.env` if it exists, and starts:
-- **Gradio page** → http://localhost:7860
-- **FastAPI** → http://localhost:8000
+- **SummarIQ** → http://localhost:7860
 - **Prometheus** → http://localhost:9090
 - **Grafana** → http://localhost:3000
 
@@ -197,19 +193,22 @@ This reads `deployment/.env` if it exists, and starts:
 [docs/DEPLOY.md](docs/DEPLOY.md) has the steps for Google Cloud Run and Render, and how to check the limit per visitor.
 
 ## API Usage
-With the API on port 8000:
+With SummarIQ on port 7860:
 ```
-curl -H 'Content-Type: application/json' -d '{"paper": "1706.03762"}' http://localhost:8000/summarize-arxiv
-curl -H 'Content-Type: application/json' -d '{"first": "1412.6980", "second": "1711.05101"}' http://localhost:8000/compare-arxiv
-curl -F "file=@paper.pdf" http://localhost:8000/summarize
+curl -H 'Content-Type: application/json' -d '{"paper": "1706.03762"}' http://localhost:7860/api/summarize-arxiv
+curl -H 'Content-Type: application/json' -d '{"first": "1412.6980", "second": "1711.05101"}' http://localhost:7860/api/compare-arxiv
+curl -F "file=@paper.pdf" http://localhost:7860/api/summarize
 ```
-Interactive documentation is at http://localhost:8000/docs.
+The page's server lets only these three, feedback and settings through. For the interactive documentation, run `python -m uvicorn src.app:app --port 8010` and open http://localhost:8010/docs.
+
+To work on the page itself, keep that API running and start `npm run dev` in `frontend/`. Then open http://localhost:5180, which shows each change at once.
 
 ## Tests
 ```
 conda activate summariq
 python -m pytest
 python -m ruff check .
+cd frontend && npm test
 ```
 The tests need no API key. GitHub runs them for every pull request, builds the Docker image and looks for secrets in new commits.
 

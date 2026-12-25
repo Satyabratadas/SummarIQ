@@ -6,7 +6,7 @@ import { Header, type Page } from "./components/Header";
 import { Home } from "./components/Home";
 import { Reading } from "./components/Reading";
 import { SummaryView } from "./components/SummaryView";
-import { ApiError, arxivId, compare, type Summary, summarize } from "./lib/api";
+import { ApiError, arxivId, compare, type Settings, type Summary, summarize } from "./lib/api";
 import type { Comparison } from "./lib/compare";
 
 type Task =
@@ -22,8 +22,9 @@ type State =
 const start = (page: Page): State => ({ view: "start", page, error: null, task: null });
 
 /** What the address asks for: /, /?paper=ID, /?compare or /?compare=ID,ID */
-function fromAddress(): Task | Page {
+function fromAddress(summarizer: boolean): Task | Page {
   const query = new URLSearchParams(location.search);
+  if (!summarizer && !query.has("compare")) return "compare";
   const paper = arxivId(query.get("paper") ?? "");
   if (paper) return { page: "summarize", source: paper };
   if (!query.has("compare")) return "summarize";
@@ -51,9 +52,10 @@ function readingText(task: Task) {
   };
 }
 
-export function App() {
+export function App({ settings }: { settings: Settings }) {
+  const { summarizer } = settings;
   const [state, setState] = useState<State>(() => {
-    const wanted = fromAddress();
+    const wanted = fromAddress(summarizer);
     return start(typeof wanted === "string" ? wanted : wanted.page);
   });
   const running = useRef<AbortController | null>(null);
@@ -86,18 +88,18 @@ export function App() {
   // The address names the papers, so that a link can be shared and "back" works.
   useEffect(() => {
     const open = () => {
-      const wanted = fromAddress();
+      const wanted = fromAddress(summarizer);
       if (typeof wanted !== "string") return void run(wanted);
       stop();
       setState(start(wanted));
     };
-    if (typeof fromAddress() !== "string") open();
+    if (typeof fromAddress(summarizer) !== "string") open();
     addEventListener("popstate", open);
     return () => {
       removeEventListener("popstate", open);
       stop();
     };
-  }, [run, stop]);
+  }, [run, stop, summarizer]);
 
   useEffect(() => {
     let title = state.page === "compare" ? "Compare equations" : null;
@@ -131,7 +133,7 @@ export function App() {
         <CompareHome
           key={`compare ${error}`}
           onSubmit={(first, second) => submit({ page: "compare", first, second })}
-          onSummarize={() => open("summarize")}
+          onSummarize={summarizer ? () => open("summarize") : null}
           error={error}
           initial={task?.page === "compare" ? [task.first, task.second] : ["", ""]}
         />
@@ -149,9 +151,9 @@ export function App() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <Header page={state.page} onOpen={open} />
+      <Header page={state.page} onOpen={open} summarizer={summarizer} />
       {view()}
-      <Footer />
+      <Footer feedbackUrl={settings.feedback_url} />
     </div>
   );
 }

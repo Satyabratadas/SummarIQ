@@ -17,7 +17,8 @@ LLM_TIMEOUT = float(os.getenv("SUMMARIQ_LLM_TIMEOUT", "180"))
 LLM_MAX_CHARS = int(os.getenv("SUMMARIQ_LLM_MAX_CHARS", "120000"))
 
 # "llm"; "remote" calls T5 at MODEL_URL; "local" runs T5 in this process.
-BACKEND = os.getenv("SUMMARIQ_BACKEND") or (
+CHOSEN_BACKEND = os.getenv("SUMMARIQ_BACKEND", "")
+BACKEND = CHOSEN_BACKEND or (
     "llm" if LLM_API_KEY else "remote" if MODEL_URL else "local"
 )
 MODEL_NAME = os.getenv("SUMMARIQ_MODEL_NAME", "google-t5/t5-small")
@@ -26,7 +27,10 @@ MODEL_TIMEOUT = float(os.getenv("SUMMARIQ_MODEL_TIMEOUT", "60"))
 MAX_UPLOAD_MB = int(os.getenv("SUMMARIQ_MAX_UPLOAD_MB", "20"))
 # Seconds to read one PDF, OCR included. LaTeX never gets more than 30.
 PARSE_TIMEOUT = float(os.getenv("SUMMARIQ_PARSE_TIMEOUT", "120"))
-CORS_ORIGINS = _list("SUMMARIQ_CORS_ORIGINS", "http://localhost:7860")
+# Other websites that may call the API. The page itself does not need it.
+CORS_ORIGINS = _list("SUMMARIQ_CORS_ORIGINS", "")
+# On hosts that lose their files, feedback goes here instead of into the database.
+FEEDBACK_URL = os.getenv("SUMMARIQ_FEEDBACK_URL", "")
 
 # Characters in one feedback message.
 MAX_NAME = 100

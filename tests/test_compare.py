@@ -1,12 +1,8 @@
 from collections import Counter
-from types import SimpleNamespace
 
-import gradio as gr
 import pytest
 from fastapi.testclient import TestClient
 
-from deployment import gradio_app
-from deployment.gradio_app import render_diff
 from src import app as api
 from src import arxiv_client, config, examples, parsing, storage, visitors
 from src.equation_diff import diff, update_rule, why_unread
@@ -76,38 +72,12 @@ def test_what_cannot_be_compared(client, first, second, message):
     assert answer.status_code == 422 and message in answer.json()["detail"]
 
 
-def page(first, second):
-    found = diff(first, second)
-    found["papers"] = [
-        {"title": p["title"], "url": "https://arxiv.org/abs/1", "source_type": "tex"}
-        for p in (first, second)
-    ]
-    return render_diff(found)
-
-
-def test_page():
-    text = page(PAPERS["1412.6980"], PAPERS["1711.05101"])
-    assert "same results when $\\eta = 1$ and $\\lambda = 0$" in text
-    assert "**New term:** $- \\eta \\lambda \\theta$" in text
-    assert "<script" not in text and "Method <b>" not in text
-    # Everything opens and closes on one line, so Markdown leaves it alone.
-    for line in text.split("\n"):
-        assert line.count("<details>") == line.count("</details>")
-        assert line.count("$") % 2 == 0
-
-
-def test_page_says_what_is_not_proven():
+def test_what_nothing_proves_is_named():
     start = r"learning rate $\alpha$ $g_t = \nabla f(\theta_{t-1})$ "
     unclear = paper(start + r"$\theta_t = \theta_{t-1} - \alpha g_t / \kappa$", "A")
-    text = page(unclear, unclear)
-    assert "Nothing proves that these mean the same in both papers: $\\kappa$." in text
-    assert "only if $\\kappa$ means the same in both papers, which nothing proves" in text
-
-
-def test_formulas_cannot_break_out():
-    from deployment.gradio_app import formula
-
-    assert formula("a $ <img src=x>\n\n b") == r"$a  \lt img src=x\gt b$"
+    found = diff(unclear, unclear)
+    assert found["check"]["assumed"] == ["\\kappa"]
+    assert ["\\kappa"] in [step["unsure"] for step in found["steps"]]
 
 
 def test_refusals_are_remembered(client):
@@ -160,16 +130,6 @@ def test_refusal_says_why(text, reason):
     assert reason in why_unread(unread)
 
 
-def test_refusal_is_shown_on_the_page(monkeypatch):
-    def refuse(*args, **kwargs):
-        raise gr.Error("“A <b>” cannot be compared.\n\n“B” cannot be compared.")
-
-    monkeypatch.setattr(gradio_app, "post", refuse)
-    assert gradio_app.compare("1", "2") == (
-        "### No comparison\n\n“A &lt;b&gt;” cannot be compared.\n\n“B” cannot be compared."
-    )
-
-
 def test_limit_of_one_visitor(client, monkeypatch):
     monkeypatch.setattr(config, "VISITOR_LIMIT", 1)
 
@@ -196,22 +156,6 @@ def test_address_behind_proxies(forwarded, proxies, found):
     assert visitors.address("10.0.0.9", forwarded, proxies) == found
 
 
-def test_page_says_who_asks(monkeypatch):
-    sent = {}
-
-    def post(url, headers, **kwargs):
-        sent.update(headers)
-        raise gradio_app.requests.ConnectionError
-
-    monkeypatch.setattr(gradio_app.requests, "post", post)
-    monkeypatch.setattr(gradio_app, "PROXIES", 1)
-    request = SimpleNamespace(
-        client=SimpleNamespace(host="10.0.0.9"), headers={"x-forwarded-for": "192.0.2.7"}
-    )
-    assert "not reachable" in gradio_app.compare("1", "2", request)
-    assert sent == {visitors.HEADER: "192.0.2.7"}
-
-
 def test_examples_by_version():
     saved = examples.find("1412.6980", "1711.05101", api.COMPARE_VERSION)
     adam, adamw = (paper["url"].rsplit("/", 1)[-1] for paper in saved["papers"])
@@ -220,11 +164,10 @@ def test_examples_by_version():
     assert examples.find("1412.6980v1", "1711.05101", api.COMPARE_VERSION) is None
 
 
-@pytest.mark.parametrize("pair", gradio_app.EXAMPLES)
+@pytest.mark.parametrize("pair", examples.PAIRS)
 def test_examples_are_shipped(pair):
     """If this fails after a new COMPARE_VERSION, run python -m src.examples."""
-    found = examples.find(*(gradio_app.CHECKED[name] for name in pair), api.COMPARE_VERSION)
-    assert "Checked with numbers" in render_diff(found) or "Not checked" in render_diff(found)
+    assert examples.find(*pair, api.COMPARE_VERSION)["steps"]
 
 
 def test_examples_need_neither_arxiv_nor_a_slot(client, monkeypatch):

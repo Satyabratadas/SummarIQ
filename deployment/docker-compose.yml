@@ -1,10 +1,9 @@
 services:
-  summar_api:
+  summariq:
     build:
       context: ..          
       dockerfile: Dockerfile
-    container_name: summar-iq-api
-    command: ["uvicorn", "src.app:app", "--host", "0.0.0.0", "--port", "8000"]
+    container_name: summariq
     environment:
       SUMMARIQ_LLM_URL: ${SUMMARIQ_LLM_URL:-}
       SUMMARIQ_LLM_API_KEY: ${SUMMARIQ_LLM_API_KEY:-}
@@ -17,25 +16,13 @@ services:
       SUMMARIQ_BACKEND: ${SUMMARIQ_BACKEND:-}
       SUMMARIQ_MAX_UPLOAD_MB: ${SUMMARIQ_MAX_UPLOAD_MB:-20}
       SUMMARIQ_PARSE_TIMEOUT: ${SUMMARIQ_PARSE_TIMEOUT:-120}
-      SUMMARIQ_CORS_ORIGINS: ${SUMMARIQ_CORS_ORIGINS:-http://localhost:7860}
+      SUMMARIQ_FEEDBACK_URL: ${SUMMARIQ_FEEDBACK_URL:-}
+      # For Prometheus only, so it is not listed under ports.
+      SUMMARIQ_METRICS_PORT: 8000
     volumes:
       - summariq-data:/data
     ports:
-      - "8000:8000"
-    restart: always
-
-  gradio_ui:
-    build:
-      context: ..           
-      dockerfile: Dockerfile
-    container_name: summar-iq-gradio
-    command: ["python", "-m", "deployment.gradio_app"]
-    environment:
-      SUMMARIQ_API_URL: http://summar_api:8000
-    ports:
       - "7860:7860"
-    depends_on:
-      - summar_api
     restart: always
 
   prometheus:
@@ -47,7 +34,7 @@ services:
     ports:
       - "9090:9090"
     depends_on:
-      - summar_api
+      - summariq
 
   grafana:
     image: grafana/grafana:latest

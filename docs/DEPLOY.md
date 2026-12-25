@@ -1,7 +1,8 @@
 # Put SummarIQ online
 
-One container has the page and the API. Only the page is public. It works without a model or an
-API key: the "Summarizer" tab stays hidden until a model is set.
+One container has the page and the API. The public can reach the page and the parts of the API that
+it uses, with the limits. It works without a model or an API key: "Summarize" stays hidden until a
+model is set.
 
 ## Which host
 
@@ -42,8 +43,6 @@ You need a Google account with billing turned on.
    |---|---|
    | `SUMMARIQ_FEEDBACK_URL` | `https://github.com/Satyabratadas/SummarIQ/issues` |
    | `SUMMARIQ_PROXIES` | `1`, then check it as described below |
-
-An open browser tab can keep the instance busy, and that time counts too.
 
 ## Render
 

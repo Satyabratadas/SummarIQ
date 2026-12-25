@@ -19,6 +19,8 @@ export interface Summary {
   title: string | null;
   authors?: string[];
   tldr?: Claims;
+  /** From the T5 backend, instead of `tldr`. */
+  abstract_summary?: Claims;
   problem?: Claims;
   contributions?: Claims;
   method?: Claims;
@@ -94,6 +96,23 @@ export function compare(first: string, second: string, signal: AbortSignal) {
 
 export function sendFeedback(feedback: { rating: number; name: string; comments: string }) {
   return sendJson<unknown>("/feedback", feedback);
+}
+
+export interface Settings {
+  /** False when no language model is connected. */
+  summarizer: boolean;
+  /** Where feedback goes instead of the form, or empty. */
+  feedback_url: string;
+}
+
+export async function loadSettings(): Promise<Settings> {
+  try {
+    const response = await fetch("/api/settings", { signal: AbortSignal.timeout(5000) });
+    if (response.ok) return await response.json();
+  } catch {
+    // The page still opens, and says what is wrong when it is used.
+  }
+  return { summarizer: true, feedback_url: "" };
 }
 
 export function toClaims(value: Claims): Claim[] {

@@ -5,17 +5,28 @@ import { ApiError, sendFeedback } from "../lib/api";
 const RATINGS = ["Not useful", "Slightly useful", "Useful", "Very useful", "Excellent"];
 const FIELD = "mt-1.5 w-full rounded-xl border border-line bg-page px-3 py-2.5 outline-none focus:border-accent focus:ring-2 focus:ring-accent/40";
 
-export function Footer() {
+export function Footer({ feedbackUrl }: { feedbackUrl: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   return (
     <footer className="mx-auto mt-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 px-5 py-4 text-sm text-soft sm:px-8">
-      <button
-        type="button"
-        onClick={() => dialog.current?.showModal()}
-        className="h-11 underline underline-offset-2 hover:text-ink"
-      >
-        Send feedback
-      </button>
+      {feedbackUrl ? (
+        <a
+          href={feedbackUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="flex h-11 items-center underline underline-offset-2 hover:text-ink"
+        >
+          Report a mistake or suggest a paper
+        </a>
+      ) : (
+        <button
+          type="button"
+          onClick={() => dialog.current?.showModal()}
+          className="h-11 underline underline-offset-2 hover:text-ink"
+        >
+          Send feedback
+        </button>
+      )}
       <a
         href="https://github.com/Satyabratadas/SummarIQ"
         target="_blank"
