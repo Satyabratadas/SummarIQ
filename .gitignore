@@ -9,3 +9,4 @@ venv/
 equations_images/
 videos/
 /data/
+.neon
